@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="384" viewBox="0 0 920 384" role="img">
+<rect x="260" y="60" width="400" height="44" rx="10" fill="#ffffff" stroke="#b59244" stroke-width="1.5" />
+<text x="285" y="88" font-family="Georgia,serif" font-size="13" fill="#8d6e63" font-weight="normal" text-anchor="start">⌘  Escribe un comando o busca…</text>
+<rect x="260" y="116" width="400" height="30" rx="6" fill="#faf6e9" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="136" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Abrir documento</text>
+<text x="640" y="136" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">⌘K</text>
+<rect x="260" y="150" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="170" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Preparar análisis</text>
+<text x="640" y="170" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+<rect x="260" y="184" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="204" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Exportar DOCX</text>
+<text x="640" y="204" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+<rect x="260" y="218" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="238" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Modo lectura</text>
+<text x="640" y="238" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+<rect x="260" y="252" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="272" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Traducir</text>
+<text x="640" y="272" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+<rect x="260" y="286" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="306" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Glosario</text>
+<text x="640" y="306" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+<rect x="260" y="320" width="400" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="278" y="340" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">Imprimir</text>
+<text x="640" y="340" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start"></text>
+</svg>

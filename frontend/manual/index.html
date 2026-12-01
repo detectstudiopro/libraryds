@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Este manual explica lo que LibraryDS sabe hacer hoy: ni más ni menos. Cada capítulo describe una parte real de la aplicación, con los pasos en orden y los avisos que conviene conocer antes de pulsar un botón.">
+<title>Manual de LibraryDS · cómo usar el detector de IA, el traductor, el análisis literario, el corrector y el escritor</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../img/icono-32.png?v={{LDS_VERSION}}">
+<style>
+  :root{
+    --marron:#3e2723; --marron-claro:#5d4037; --crema:#faf6e9;
+    --crema-sombra:#f5f0ea; --oro:#b59244; --borde:#d7ccc8;
+    --texto:#4e342e; --gris:#8d6e63;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--crema);color:var(--texto);
+    font-family:Georgia,"Times New Roman",serif;line-height:1.65}
+  header.man-cab{background:linear-gradient(160deg,var(--marron-claro),var(--marron));
+    color:var(--crema);padding:20px 24px}
+  .man-caja{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;
+    gap:14px;align-items:center;justify-content:space-between}
+  .man-cab h1{margin:0;font-size:22px;letter-spacing:.3px}
+  .man-cab .sub{margin:2px 0 0;font-size:13px;opacity:.85}
+  .man-herra{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .man-herra input[type=search]{padding:7px 10px;border:1px solid var(--borde);
+    border-radius:8px;min-width:230px;font-size:13px;background:#fff;color:var(--texto)}
+  .man-herra select{padding:7px 8px;border:1px solid var(--borde);border-radius:8px;
+    font-size:13px;background:#fff;color:var(--texto)}
+  .man-btn{border:0;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600;
+    background:var(--crema);color:var(--marron);cursor:pointer;text-decoration:none}
+  .man-btn2{border:1px solid var(--oro);border-radius:8px;padding:7px 12px;
+    font-size:13px;font-weight:600;background:transparent;color:var(--crema);cursor:pointer}
+  .man-layout{max-width:1180px;margin:0 auto;display:grid;
+    grid-template-columns:270px 1fr;gap:22px;padding:22px 20px 60px}
+  aside.indice{position:sticky;top:16px;align-self:start;background:#fff;
+    border:1px solid var(--borde);border-radius:12px;padding:14px 16px;max-height:86vh;overflow:auto}
+  aside.indice h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;
+    color:var(--gris);margin:0 0 8px}
+  aside.indice ol{list-style:none;margin:0;padding:0}
+  aside.indice li{margin:2px 0}
+  aside.indice a{display:block;padding:6px 8px;border-radius:7px;color:var(--texto);
+    text-decoration:none;font-size:14px}
+  aside.indice a:hover{background:var(--crema-sombra)}
+  aside.indice a.activo{background:var(--marron);color:var(--crema)}
+  main{min-width:0}
+  section.cap{background:#fff;border:1px solid var(--borde);border-radius:14px;
+    padding:24px 26px;margin:0 0 20px}
+  section.cap h2{margin:0 0 6px;font-size:21px;color:var(--marron)}
+  section.cap h3{margin:20px 0 6px;font-size:16px;color:var(--marron-claro);
+    border-bottom:2px solid var(--oro);padding-bottom:3px;display:inline-block}
+  section.cap p{margin:8px 0}
+  section.cap p.intro{font-size:15px;color:var(--texto)}
+  section.cap ol,section.cap ul{margin:8px 0 8px 22px;padding:0}
+  section.cap li{margin:5px 0}
+  .tip,.aviso{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:14px}
+  .tip{background:var(--crema-sombra);border:1px solid var(--borde)}
+  .aviso{background:#fdf3e3;border:1px solid var(--oro)}
+  figure{margin:16px 0;text-align:center}
+  figure img{max-width:100%;height:auto;border:1px solid var(--borde);border-radius:10px;
+    background:#fff}
+  figcaption{font-size:12.5px;color:var(--gris);margin-top:6px}
+  .busqueda{background:#fff;border:1px solid var(--borde);border-radius:12px;
+    padding:14px 16px;margin:0 0 18px;display:none}
+  .busqueda.on{display:block}
+  .busqueda ul{margin:8px 0 0;padding-left:18px}
+  .busqueda a{color:var(--marron)}
+  .pie{text-align:center;color:var(--gris);font-size:12.5px;padding:10px 0 30px}
+  mark{background:#ffe9a8;padding:0 2px;border-radius:3px}
+  @media (max-width:900px){
+    .man-layout{grid-template-columns:1fr}
+    aside.indice{position:static;max-height:none}
+  }
+  @media print{
+    aside.indice,.man-herra,.busqueda{display:none!important}
+    .man-layout{grid-template-columns:1fr;padding:0}
+    section.cap{border:0;page-break-inside:avoid}
+    header.man-cab{background:#fff;color:#000;border-bottom:2px solid #000}
+    .man-btn,.man-btn2{display:none!important}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+<header class="man-cab">
+  <div class="man-caja">
+    <div>
+      <h1>📚 <span data-mk="man_titulo">Manual de LibraryDS</span></h1>
+      <p class="sub"><span data-mk="man_subtitulo">Análisis literario y editorial de manuscritos</span> · <span id="man-version" data-mk="man_version">Versión del manual</span></p>
+    </div>
+    <div class="man-herra">
+      <input type="search" id="buscar-input" data-mk-ph="man_buscar_ph" placeholder="Escribe un término (p. ej. exportar, invitado, OCR)…">
+      <select id="sel-idioma" aria-label="Idioma">
+        <option value="es">ES</option><option value="ca">CA</option><option value="en">EN</option>
+      </select>
+      <button class="man-btn2" id="btn-imprimir" data-mk="man_imprimir">Imprimir el manual</button>
+      <a class="man-btn" id="btn-volver" href="../" data-mk="man_volver">← Volver a LibraryDS</a>
+    </div>
+  </div>
+</header>
+
+<div class="man-layout">
+  <aside class="indice">
+    <h2 data-mk="man_indice">Índice</h2>
+    <ol id="indice-lista">
+        <li><a href="#cap-bienvenida" data-cap="cap-bienvenida">1 · Bienvenida</a></li>
+        <li><a href="#cap-interfaz" data-cap="cap-interfaz">2 · La interfaz de un vistazo</a></li>
+        <li><a href="#cap-acceso" data-cap="cap-acceso">3 · Entrar en la aplicación</a></li>
+        <li><a href="#cap-perfiles" data-cap="cap-perfiles">4 · Los cuatro perfiles</a></li>
+        <li><a href="#cap-documento" data-cap="cap-documento">5 · La pestaña Documento</a></li>
+        <li><a href="#cap-editorial" data-cap="cap-editorial">6 · Análisis editorial</a></li>
+        <li><a href="#cap-literario" data-cap="cap-literario">7 · Análisis literario</a></li>
+        <li><a href="#cap-correccion" data-cap="cap-correccion">8 · Corrección</a></li>
+        <li><a href="#cap-traduccion" data-cap="cap-traduccion">9 · Traducción</a></li>
+        <li><a href="#cap-ia" data-cap="cap-ia">10 · Análisis con IA</a></li>
+        <li><a href="#cap-consultas" data-cap="cap-consultas">11 · Consultas IA</a></li>
+        <li><a href="#cap-escritor" data-cap="cap-escritor">12 · Escritor</a></li>
+        <li><a href="#cap-glosario" data-cap="cap-glosario">13 · Glosario</a></li>
+        <li><a href="#cap-exportacion" data-cap="cap-exportacion">14 · Exportar e imprimir</a></li>
+        <li><a href="#cap-lectura" data-cap="cap-lectura">15 · Modo lectura</a></li>
+        <li><a href="#cap-comandos" data-cap="cap-comandos">16 · Paleta de comandos y atajos</a></li>
+        <li><a href="#cap-config" data-cap="cap-config">17 · Configuración de la aplicación</a></li>
+        <li><a href="#cap-admin" data-cap="cap-admin">18 · Administración (⚙️ → Servidor)</a></li>
+        <li><a href="#cap-problemas" data-cap="cap-problemas">19 · Cuando algo no funciona</a></li>
+        <li><a href="#cap-cierre" data-cap="cap-cierre">Buen trabajo</a></li>
+    </ol>
+  </aside>
+  <main>
+    <div class="busqueda" id="busqueda">
+      <strong data-mk="man_resultados">Capítulos que lo tratan</strong>
+      <ul id="busqueda-lista"></ul>
+    </div>
+
+    <section class="cap" id="cap-bienvenida">
+      <h2 data-mk="cap_bienvenida_titulo">1 · Bienvenida</h2>
+      <p class="intro" data-mk="cap_bienvenida_intro">LibraryDS es un taller de análisis literario y editorial: abres un manuscrito, la aplicación lo mide, lo corrige, lo traduce, te deja preguntarle por él y devuelve el resultado en un documento listo para llevar.</p>
+      <p data-mk="cap_bienvenida_para">Para quién es: escritores, correctoras, traductoras, clubs de lectura y cualquier persona que necesite una segunda opinión medible sobre un texto largo.</p>
+      <p data-mk="cap_bienvenida_no">Para quién no es: no es un procesador de texto completo ni un editor de imágenes; el editor incluido (DSWORD) sirve para preparar y ajustar el texto que vas a analizar.</p>
+      <h3 data-mk="cap_bienvenida_3pasos">Tres pasos para empezar</h3>
+      <ol>
+        <li data-mk="cap_bienvenida_3p1">Entra con tu cuenta (o como invitado) desde la pantalla de acceso.</li>
+        <li data-mk="cap_bienvenida_3p2">Importa tu documento en la pestaña 📄 Documento.</li>
+        <li data-mk="cap_bienvenida_3p3">Pulsa «Preparar análisis» y recorre las pestañas de análisis.</li>
+      </ol>
+      <figure>
+        <img src="img/esquema-flujo.svg" alt="">
+        <figcaption data-mk="cap_flujo_fig">Figura 0: el recorrido habitual, de la entrada a la exportación.</figcaption>
+      </figure>
+      <div class="tip" data-mk="cap_bienvenida_tip">Consejo: trabaja con un documento de prueba la primera vez. Todo lo que hace LibraryDS se puede deshacer pulsando «Borrar», que limpia los resultados sin tocar el archivo original.</div>
+    </section>
+
+    <section class="cap" id="cap-interfaz">
+      <h2 data-mk="cap_interfaz_titulo">2 · La interfaz de un vistazo</h2>
+      <p class="intro" data-mk="cap_interfaz_intro">La pantalla tiene cuatro zonas fijas: cabecera, cinta de herramientas (ribbon), navegación por pestañas y el panel de trabajo.</p>
+      <ul>
+        <li data-mk="cap_interfaz_cabecera">Cabecera: el título de la aplicación, el indicador discreto de la versión, tu nombre de usuario y el botón ⚙️ de configuración (solo administradores) con «Cerrar sesión» justo debajo.</li>
+        <li data-mk="cap_interfaz_ribbon">Ribbon: los grupos de herramientas del editor (Portapapeles, Texto, Párrafo, Insertar y Ayuda). En móvil se desplaza en horizontal.</li>
+        <li data-mk="cap_interfaz_nav">Navegación: las pestañas 📄 Documento, 📊 Editorial, ✨ Literario, 🔤 Corrección, 🌐 Traducciones, 🤖 Análisis IA y 💬 Consultas IA. Desde ⚙️ puedes ocultar las que no uses.</li>
+      </ul>
+      <figure>
+        <img src="img/esquema-interfaz.svg" alt="">
+        <figcaption data-mk="cap_interfaz_fig">Figura 1: las cuatro zonas de la pantalla principal.</figcaption>
+      </figure>
+      <div class="tip" data-mk="cap_interfaz_tip">Consejo: si una pestaña no aparece, no está rota: comprueba en ⚙️ → «Pestañas visibles». La pestaña Documento no se puede ocultar (es la base del trabajo).</div>
+    </section>
+
+    <section class="cap" id="cap-acceso">
+      <h2 data-mk="cap_acceso_titulo">3 · Entrar en la aplicación</h2>
+      <p class="intro" data-mk="cap_acceso_intro">La pantalla de acceso es independiente: hasta que no entras, la aplicación no se muestra detrás. Tiene dos caminos.</p>
+      <ul>
+        <li data-mk="cap_acceso_cuenta">Con cuenta: escribe usuario y contraseña y pulsa «Entrar». Es el camino de los perfiles Free, Pro y Administrador.</li>
+        <li data-mk="cap_acceso_pro">Con clave Pro: si tienes una clave Pro (LDS-…), escríbela junto a tu usuario y contraseña; se valida al entrar y queda activada en tu cuenta.</li>
+        <li data-mk="cap_acceso_invitado">Como invitado: la entrada de prueba sin cuenta. Sirve para mirar y probar la aplicación sin registrar a nadie.</li>
+      </ul>
+      <figure>
+        <img src="img/esquema-login.svg" alt="">
+        <figcaption data-mk="cap_acceso_fig">Figura 2: la pantalla de acceso, con cuenta o con clave Pro.</figcaption>
+      </figure>
+      <div class="aviso" data-mk="cap_acceso_aviso">Aviso: tras varios intentos fallidos, el acceso se bloquea unos minutos por seguridad. Si has olvidado la contraseña, pide al administrador que la restaure desde ⚙️ → Servidor.</div>
+    </section>
+
+    <section class="cap" id="cap-perfiles">
+      <h2 data-mk="cap_perfiles_titulo">4 · Los cuatro perfiles</h2>
+      <p class="intro" data-mk="cap_perfiles_intro">LibraryDS distingue cuatro perfiles. Las funciones de análisis, corrección, traducción y exportación son las mismas para Free, Pro e Invitado; lo que cambia es la administración.</p>
+      <figure>
+        <img src="img/esquema-roles.svg" alt="">
+        <figcaption data-mk="cap_perfiles_fig">Figura 3: qué puede hacer cada perfil.</figcaption>
+      </figure>
+      <ul>
+        <li data-mk="cap_perfiles_admin">Administrador: además de todo lo anterior, gestiona usuarios, roles, claves Pro y la clave de IA desde ⚙️ → Servidor.</li>
+        <li data-mk="cap_perfiles_pro">Pro: todas las funciones del taller. Se activa con una clave Pro generada por el administrador.</li>
+        <li data-mk="cap_perfiles_free">Free: el perfil habitual. Mismas funciones de análisis y documentos que Pro.</li>
+        <li data-mk="cap_perfiles_invitado">Invitado: entrada de prueba sin cuenta, con las funciones básicas para evaluar la aplicación.</li>
+      </ul>
+      <div class="aviso" data-mk="cap_perfiles_aviso">Aviso: una clave Pro es de un solo uso. Una vez activada en una cuenta, no se puede reutilizar en otra.</div>
+    </section>
+
+    <section class="cap" id="cap-documento">
+      <h2 data-mk="cap_documento_titulo">5 · La pestaña Documento</h2>
+      <p class="intro" data-mk="cap_documento_intro">Aquí se carga el texto y se prepara para el análisis. Es la única pestaña que no se puede ocultar.</p>
+      <ul>
+        <li data-mk="cap_documento_importar">Para importar: pulsa «Seleccionar archivo» y elige tu documento. Formatos admitidos: txt, md, docx, pdf, rtf, odt e imágenes (png, jpg, jpeg, tif, bmp, webp, heic).</li>
+        <li data-mk="cap_documento_imagen">Las imágenes pasan por OCR: si la foto contiene texto, se extrae y se coloca en el editor. Necesita que el servicio de reconocimiento esté disponible.</li>
+        <li data-mk="cap_documento_editor">El editor (DSWORD) es un editor con ribbon: cortar, copiar, pegar, deshacer, fuente, tamaño, negrita, cursiva, subrayado, tachado, listas, alineación y compatibilidad con portapapeles enriquecido.</li>
+        <li data-mk="cap_documento_preparar">Pulsa «Preparar análisis» cuando el texto esté listo: a partir de ahí las pestañas de análisis trabajan sobre él.</li>
+        <li data-mk="cap_documento_contador">El contador bajo el nombre del archivo muestra palabras y caracteres del documento cargado.</li>
+        <li data-mk="cap_documento_borrar">«Borrar» vacía el documento y los resultados de todas las pestañas (pide confirmación y no toca el archivo original ni la configuración).</li>
+      </ul>
+      <figure>
+        <img src="img/captura-pendiente.svg" alt="">
+        <figcaption data-mk="man_nota_capturas">Las figuras de esta versión son esquemas dibujados con la paleta de la aplicación. Las capturas reales de cada pantalla se añadirán en la carpeta img/capturas/ en cuanto se puedan tomar.</figcaption>
+      </figure>
+      <div class="aviso" data-mk="cap_documento_aviso">Aviso: un .docx que no es un documento Word válido, o uno sin texto, se rechaza con un mensaje claro en lugar de dejar la pantalla en blanco.</div>
+    </section>
+
+    <section class="cap" id="cap-editorial">
+      <h2 data-mk="cap_editorial_titulo">6 · Análisis editorial</h2>
+      <p class="intro" data-mk="cap_editorial_intro">La pestaña 📊 Editorial mide la arquitectura del texto: escenas, personajes, legibilidad y ritmo de párrafos.</p>
+      <p data-mk="cap_editorial_informe">Pulsa «Analizar» (o «Preparar análisis» desde Documento) para obtener el informe. Cada indicador trae una explicación de qué mira y cómo leerlo.</p>
+      <p data-mk="cap_editorial_personajes">Los personajes son una pista estadística, no una verdad: el propio informe lo advierte. Nombres que el texto escribe siempre en minúscula no aparecen.</p>
+      <p data-mk="cap_editorial_indices">Los índices (legibilidad, riqueza léxica, estallido) son orientativos: miden el texto, no la calidad literaria.</p>
+      <div class="aviso" data-mk="cap_editorial_aviso">Aviso: en documentos muy cortos, algunos indicadores pueden marcar 0 %: significa que no ha encontrado coincidencias, no que la categoría no exista.</div>
+    </section>
+
+    <section class="cap" id="cap-literario">
+      <h2 data-mk="cap_literario_titulo">7 · Análisis literario</h2>
+      <p class="intro" data-mk="cap_literario_intro">La pestaña ✨ Literario trabaja el manuscrito como obra: capítulos, developer de personajes, resumen y frases repetidas.</p>
+      <p data-mk="cap_literario_capitulos">El manuscrito se divide en capítulos y bloques proporcionados. Las anclas de capítulo se pueden inserting sin romper el texto: el recuento de caracteres no cambia.</p>
+      <p data-mk="cap_literario_resumen">El resumen y las frases repetidas usan el mismo criterio de recuento (apariciones reales), para que las cifras del panel y del informe coincidan.</p>
+      <p data-mk="cap_literario_autoria">El análisis de autoría separa narración, diálogo y encabezados: las intervenciones de diálogo no contaminan el recuento de inicios.</p>
+      <div class="tip" data-mk="cap_literario_tip">Consejo: si el informe marca personajes que no lo son, revisa si el texto los escribe en minúscula a mitad de frase; el detector está afinado para esos casos pero no es infalible.</div>
+    </section>
+
+    <section class="cap" id="cap-correccion">
+      <h2 data-mk="cap_correccion_titulo">8 · Corrección</h2>
+      <p class="intro" data-mk="cap_correccion_intro">La pestaña 🔤 Corrección revisa ortografía y estilo, y clasifica cada error por regla para que sepas por qué salta.</p>
+      <p data-mk="cap_correccion_usar">Pulsa «Corregir»: los errores quedan resaltados en el texto. Haz clic en uno para ver la sugerencia y, si corresponde, aplicarla.</p>
+      <p data-mk="cap_correccion_reglas">Cada aviso indica su categoría (ortografía, gramática, estilo, repetición…). Puedes corregir uno a uno o los de una categoría completa.</p>
+      <div class="tip" data-mk="cap_correccion_tip">Consejo: la corrección respeta el idioma del documento. Si lo escribes en catalán, ajústate desde el selector de idioma antes de corregir.</div>
+    </section>
+
+    <section class="cap" id="cap-traduccion">
+      <h2 data-mk="cap_traduccion_titulo">9 · Traducción</h2>
+      <p class="intro" data-mk="cap_traduccion_intro">La pestaña 🌐 Traducciones traduce el documento (o un fragmento) entre los idiomas admitidos y explica por qué un intento falla si falla.</p>
+      <p data-mk="cap_traduccion_usar">Elige idioma de origen y destino, pulsa «Traducir» y el resultado aparece en el panel, listo para copiar o exportar.</p>
+      <p data-mk="cap_traduccion_motor">El motor gratuito (MyMemory) tiene límite diario: si lo alcanzas, la aplicación lo dice en vez de quedarse callada. Con clave de IA configurada, la traducción usa el modelo de lenguaje.</p>
+      <div class="aviso" data-mk="cap_traduccion_aviso">Aviso: el idioma de la interfaz, el idioma del documento y el idioma de traducción son tres cosas distintas. Puedes tener la interfaz en catalán, el documento en español y traducirlo al inglés.</div>
+    </section>
+
+    <section class="cap" id="cap-ia">
+      <h2 data-mk="cap_ia_titulo">10 · Análisis con IA</h2>
+      <p class="intro" data-mk="cap_ia_intro">Las pestañas 🤖 Análisis IA y 💬 Consultas IA usan un modelo de lenguaje cuando el administrador ha configurado una clave. Sin clave, la aplicación funciona igual: sólo esas funciones quedan inactivas y lo dicen.</p>
+      <p data-mk="cap_ia_analisis">Análisis IA da una segunda opinión sobre el documento: temas, tono y observaciones, con el mismo texto que ya tienes cargado.</p>
+      <p data-mk="cap_ia_consultas">Consultas IA responde preguntas sobre el documento cargado: qué pasa en un capítulo, qué dice de un personaje, resume un fragmento.</p>
+      <p data-mk="cap_ia_estado">El estado real de la IA se muestra siempre (activa o «no configurada»), para que ninguna función prometa lo que no puede cumplir.</p>
+      <p data-mk="cap_ia_calidad">Antes de mostrarse, el informe pasa por una capa de calidad interna: quita el relleno y señala las afirmaciones que el documento no respalda (por ejemplo, una cifra que no aparece en el texto). Las conclusiones válidas y los datos del análisis no cambian; si la revisión mejora algo, verás una nota debajo del informe.</p>
+      <div class="aviso" data-mk="cap_ia_aviso">Aviso: las respuestas de IA son una opinión útil, no una verdad. Contrasta siempre los datos concretos con el texto.</div>
+    </section>
+
+    <section class="cap" id="cap-consultas">
+      <h2 data-mk="cap_consultas_titulo">11 · Consultas IA</h2>
+      <p class="intro" data-mk="cap_consultas_intro">Desde 💬 Consultas IA preguntas lo que quieras sobre el documento cargado: la aplicación responde con el texto como contexto.</p>
+      <p data-mk="cap_consultas_usar">Escribe la pregunta y pulsa «Consultar». Si no hay documento cargado, la aplicación te lo recuerda antes de gastar la consulta.</p>
+      <div class="tip" data-mk="cap_consultas_tip">Consejo: las preguntas concretas dan respuestas concretas. «¿Qué personajes aparecen en el capítulo 3?» funciona mejor que «háblame del libro».</div>
+    </section>
+
+    <section class="cap" id="cap-escritor">
+      <h2 data-mk="cap_escritor_titulo">12 · Escritor</h2>
+      <p class="intro" data-mk="cap_escritor_intro">✍️ Escritor es el espacio para organizar y escribir un libro entero sin salir de LibraryDS. No es una aplicación aparte: usa tu misma cuenta, tu mismo almacenamiento y tus mismos permisos.</p>
+      <p data-mk="cap_escritor_universos">Tiene tres universos, cada uno con sus propias categorías: Universo del libro (personajes, lugares, objetos, cronología, relaciones y documentación), Universo Manuscrito (partes, capítulos, escritura, notas y versiones) y Asistente (consultas, continuidad, análisis y herramientas).</p>
+      <p data-mk="cap_escritor_libro">Puedes crear tantos libros como quieras y trabajar con uno a la vez. Los elementos se ordenan, se relacionan entre sí y se buscan dentro del libro; la cronología ordena los acontecimientos por su posición para que no se repitan sin querer.</p>
+      <p data-mk="cap_escritor_manuscrito">El manuscrito se escribe capítulo a capítulo, dentro de partes si el libro las tiene. Las notas se enganchan a un capítulo o a una parte, y el editor guarda versiones del capítulo: puedes recuperar el contenido anterior en cualquier momento.</p>
+      <p data-mk="cap_escritor_asistente">El Asistente parte de un análisis del libro hecho en tu propio entorno (palabras, capítulos vacíos, repeticiones) y de una revisión de continuidad que avisa cuando algo no cuadra. Los motores IA solo se usan si los activas, y nunca leen más allá del libro abierto.</p>
+      <p data-mk="cap_escritor_datos">En 🧰 Herramientas → «Mis datos» puedes comprobar la integridad de tus almacenes, crear una copia de seguridad, exportar todo tu contenido a un JSON o borrarlo. El borrado pide que escribas BORRAR y elimina solo tus datos: la cuenta sigue funcionando.</p>
+      <p data-mk="cap_escritor_privado">El modo privado total desactiva todos los motores IA para que los datos no salgan de este entorno. Con él activo, el análisis y las revisiones locales siguen funcionando igual.</p>
+      <div class="aviso" data-mk="cap_escritor_aviso">Aviso: Escritor guarda tu trabajo en este entorno, pero conviene exportar de vez en cuando. Si vacías los datos del navegador o cambias de instalación, la copia en JSON es tu salvavidas.</div>
+    </section>
+
+    <section class="cap" id="cap-glosario">
+      <h2 data-mk="cap_glosario_titulo">13 · Glosario</h2>
+      <p class="intro" data-mk="cap_glosario_intro">El glosario recoge los términos propios del documento y los explica por identidad: la misma entrada se mantiene aunque cambies de pestaña.</p>
+      <p data-mk="cap_glosario_usar">Se genera a partir del documento cargado y respeta el idioma del documento. Puedes consultarlo mientras lees sin perder tu sitio.</p>
+    </section>
+
+    <section class="cap" id="cap-exportacion">
+      <h2 data-mk="cap_exportacion_titulo">14 · Exportar e imprimir</h2>
+      <p class="intro" data-mk="cap_exportacion_intro">El resultado sale de LibraryDS en formatos que entiende cualquier programa: DOCX, PDF, RTF y TXT, además de la impresión en papel.</p>
+      <ul>
+        <li data-mk="cap_exportacion_docx">DOCX: el documento con el formato que ves en el editor (negritas, cursivas, títulos, listas y alineación).</li>
+        <li data-mk="cap_exportacion_pdf">PDF: pensado para leer o entregar. Si el servicio de PDF avanzado no está configurado, se genera un PDF correcto por la vía de respaldo.</li>
+        <li data-mk="cap_exportacion_rtf">RTF: compatible con Word y la mayoría de procesadores de texto.</li>
+        <li data-mk="cap_exportacion_txt">TXT: el texto limpio, sin formato, para llevar a cualquier sitio.</li>
+        <li data-mk="cap_exportacion_imprimir">Imprimir: la vista de impresión (@media print) ajusta el documento al papel sin elementos de la aplicación.</li>
+      </ul>
+      <div class="tip" data-mk="cap_exportacion_tip">Consejo: exporta también en TXT. Es el formato más seguro para archivar y el que menos sorpresas da dentro de unos años.</div>
+    </section>
+
+    <section class="cap" id="cap-lectura">
+      <h2 data-mk="cap_lectura_titulo">15 · Modo lectura</h2>
+      <p class="intro" data-mk="cap_lectura_intro">El modo lectura muestra el documento a pantalla completa, sin ribbon ni paneles, para leerlo o revisarlo con calma.</p>
+      <p data-mk="cap_lectura_usar">Se activa desde el Ribbon o la paleta de comandos, y se sale con «Escape» o el mismo botón.</p>
+      <figure>
+        <img src="img/esquema-lectura.svg" alt="">
+        <figcaption data-mk="cap_lectura_fig">Figura 4: el modo lectura; Escape devuelve a la edición.</figcaption>
+      </figure>
+    </section>
+
+    <section class="cap" id="cap-comandos">
+      <h2 data-mk="cap_comandos_titulo">16 · Paleta de comandos y atajos</h2>
+      <p class="intro" data-mk="cap_comandos_intro">La paleta de comandos (⌘K en Mac, Ctrl+K en Windows/Linux) abre cualquier acción sin buscar el botón: escribir, buscar, analizar, exportar, traducir, glosario, imprimir o modo lectura.</p>
+      <p data-mk="cap_comandos_permisos">La paleta respeta tus permisos: si tu perfil no puede hacer algo, esa acción no aparece en la lista.</p>
+      <figure>
+        <img src="img/esquema-paleta.svg" alt="">
+        <figcaption data-mk="cap_comandos_fig">Figura 5: la paleta de comandos en acción.</figcaption>
+      </figure>
+      <div class="tip" data-mk="cap_comandos_tip">Consejo: con el documento cargado, «Escape» sale del modo lectura y de las ventanas; no hace falta buscar la X.</div>
+    </section>
+
+    <section class="cap" id="cap-config">
+      <h2 data-mk="cap_config_titulo">17 · Configuración de la aplicación</h2>
+      <p class="intro" data-mk="cap_config_intro">El botón ⚙️ abre la configuración: qué pestañas se ven, en qué idioma está la interfaz y cómo se comporta la IA.</p>
+      <p data-mk="cap_config_pestanas">Pestañas visibles: marca las que uses. Documento no se puede ocultar (es la base del trabajo) y la interfaz lo indica con honestidad en lugar de fallar en silencio.</p>
+      <p data-mk="cap_config_idioma">Idioma de la interfaz: español, catalán o inglés. No cambia el idioma del documento ni el de traducción: son ajustes independientes.</p>
+      <p data-mk="cap_config_ia">IA: muestra el estado real de los proveedores (activo o no configurado). La configuración de la clave la hace el administrador en ⚙️ → Servidor.</p>
+    </section>
+
+    <section class="cap" id="cap-admin">
+      <h2 data-mk="cap_admin_titulo">18 · Administración (⚙️ → Servidor)</h2>
+      <p class="intro" data-mk="cap_admin_intro">El panel Servidor, dentro de ⚙️, es el centro de mando del administrador: usuarios, roles, claves Pro y la clave de IA.</p>
+      <ul>
+        <li data-mk="cap_admin_usuarios">Usuarios: crea cuentas, cambia su rol (Free, Pro, Administrador), bloquea el acceso o restablece una contraseña. Nunca se muestra el hash ni la sal.</li>
+        <li data-mk="cap_admin_claves">Claves Pro: genera claves nuevas para quien pague la suscripción, consulta cuáles están usadas y revoca las que ya hayan servido.</li>
+        <li data-mk="cap_admin_ia">IA: guarda o quita la clave del proveedor de lenguaje. Se guarda cifrada en el servidor (permisos 0600) y nunca se muestra en pantalla.</li>
+        <li data-mk="cap_admin_cuenta">Mi cuenta: cambia tu propia contraseña y vincula o desvincula métodos de acceso (Google o Apple, si el administrador los ha configurado).</li>
+      </ul>
+      <div class="aviso" data-mk="cap_admin_aviso">Aviso: el sistema protege al último administrador: no puedes borrarlo, bloquearte ni quitarte el rol a ti mismo si eres el único.</div>
+    </section>
+
+    <section class="cap" id="cap-problemas">
+      <h2 data-mk="cap_problemas_titulo">19 · Cuando algo no funciona</h2>
+      <p class="intro" data-mk="cap_problemas_intro">Los mensajes de LibraryDS explican qué pasa. Esta es la traducción de los más frecuentes.</p>
+      <ul>
+        <li data-mk="cap_problemas_docx">«El archivo .docx no es válido o está corrupto»: el fichero no es un documento Word. Ábrelo, guárdalo de nuevo como .docx y vuelve a importarlo.</li>
+        <li data-mk="cap_problemas_vacio">«El documento no contiene texto extraíble»: el archivo está vacío o sólo contiene imágenes sin texto reconocible.</li>
+        <li data-mk="cap_problemas_ocr">Si una imagen no devuelve texto: la foto puede estar borrosa o el reconocimiento no está disponible en ese momento.</li>
+        <li data-mk="cap_problemas_ia">«IA no configurada»: nadie ha puesto la clave. El resto de la aplicación funciona igual; solo las funciones de IA quedan inactivas.</li>
+        <li data-mk="cap_problemas_cache">Si la aplicación se ve antigua en el iPhone: es la caché de Safari. Recarga la página (o borra los datos del sitio) y volverá a la versión actual.</li>
+        <li data-mk="cap_problemas_sesion">Si te vuelve la pantalla de acceso: tu sesión caducó. Entra de nuevo; no se pierde nada de tu configuración.</li>
+      </ul>
+    </section>
+
+    <section class="cap" id="cap-cierre">
+      <h2 data-mk="man_cierre_titulo">Buen trabajo</h2>
+      <p data-mk="man_cierre_texto">Si este manual se ha quedado corto en algo, cuéntalo: la siguiente versión saldrá con tu caso dentro.</p>
+      <p data-mk="man_intro">Este manual explica lo que LibraryDS sabe hacer hoy: ni más ni menos. Cada capítulo describe una parte real de la aplicación, con los pasos en orden y los avisos que conviene conocer antes de pulsar un botón.</p>
+      <p class="pie" data-mk="man_nota_capturas">Las figuras de esta versión son esquemas dibujados con la paleta de la aplicación. Las capturas reales de cada pantalla se añadirán en la carpeta img/capturas/ en cuanto se puedan tomar.</p>
+    </section>
+  </main>
+</div>
+
+<script src="dic_manual.js?v={{LDS_VERSION}}"></script>
+<script>
+(function () {
+  "use strict";
+  var IDIOMA_DEFECTO = "es";
+  function $(s) { return document.querySelector(s); }
+  function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+
+  function idiomaGuardado() {
+    try {
+      var cfg = JSON.parse(localStorage.getItem("libraryds_config") || "{}");
+      if (cfg && ["es", "ca", "en"].indexOf(cfg.idioma) >= 0) return cfg.idioma;
+    } catch (e) { /* ignora */ }
+    return IDIOMA_DEFECTO;
+  }
+  function guardarIdioma(v) {
+    try {
+      var cfg = {};
+      try { cfg = JSON.parse(localStorage.getItem("libraryds_config") || "{}"); } catch (e2) { cfg = {}; }
+      cfg.idioma = v;
+      localStorage.setItem("libraryds_config", JSON.stringify(cfg));
+    } catch (e3) { /* sin localStorage: no persiste */ }
+  }
+
+  function aplicar(idioma) {
+    var dic = (window.MANUAL || {})[idioma] || {};
+    $$("[data-mk]").forEach(function (el) {
+      var t = dic[el.getAttribute("data-mk")];
+      if (t !== undefined) el.textContent = t;
+    });
+    $$("[data-mk-ph]").forEach(function (el) {
+      var t = dic[el.getAttribute("data-mk-ph")];
+      if (t !== undefined) el.setAttribute("placeholder", t);
+    });
+    document.documentElement.setAttribute("lang", idioma);
+    pintarIndice(dic);
+  }
+
+  var CAPITULOS = [
+    ["cap-bienvenida", "cap_bienvenida_titulo"],
+    ["cap-interfaz", "cap_interfaz_titulo"],
+    ["cap-acceso", "cap_acceso_titulo"],
+    ["cap-perfiles", "cap_perfiles_titulo"],
+    ["cap-documento", "cap_documento_titulo"],
+    ["cap-editorial", "cap_editorial_titulo"],
+    ["cap-literario", "cap_literario_titulo"],
+    ["cap-correccion", "cap_correccion_titulo"],
+    ["cap-traduccion", "cap_traduccion_titulo"],
+    ["cap-ia", "cap_ia_titulo"],
+    ["cap-consultas", "cap_consultas_titulo"],
+    ["cap-escritor", "cap_escritor_titulo"],
+    ["cap-glosario", "cap_glosario_titulo"],
+    ["cap-exportacion", "cap_exportacion_titulo"],
+    ["cap-lectura", "cap_lectura_titulo"],
+    ["cap-comandos", "cap_comandos_titulo"],
+    ["cap-config", "cap_config_titulo"],
+    ["cap-admin", "cap_admin_titulo"],
+    ["cap-problemas", "cap_problemas_titulo"],
+    ["cap-cierre", "man_cierre_titulo"]
+  ];
+
+  function pintarIndice(dic) {
+    var lista = $("#indice-lista");
+    if (!lista) return;
+    lista.innerHTML = "";
+    CAPITULOS.forEach(function (par) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "#" + par[0];
+      a.textContent = dic[par[1]] || par[0];
+      a.setAttribute("data-cap", par[0]);
+      li.appendChild(a);
+      lista.appendChild(li);
+    });
+  }
+
+  /* ---- Buscador: índice sobre el diccionario activo ---- */
+  function buscar(texto) {
+    var caja = $("#busqueda");
+    var ul = $("#busqueda-lista");
+    var q = (texto || "").trim().toLowerCase();
+    if (q.length < 2) { caja.classList.remove("on"); ul.innerHTML = ""; return; }
+    var idioma = $("#sel-idioma").value;
+    var dic = (window.MANUAL || {})[idioma] || {};
+    var encontrados = [];
+    CAPITULOS.forEach(function (par) {
+      var titulo = dic[par[1]] || "";
+      var textos = Object.keys(dic).filter(function (k) {
+        return k.indexOf(par[1].replace("_titulo", "")) === 0 || k === par[1];
+      }).map(function (k) { return dic[k]; }).join(" ");
+      if ((titulo + " " + textos).toLowerCase().indexOf(q) >= 0) {
+        encontrados.push([par[0], titulo]);
+      }
+    });
+    ul.innerHTML = "";
+    if (!encontrados.length) {
+      var liV = document.createElement("li");
+      liV.textContent = dic["man_buscar_vacio"] || "";
+      ul.appendChild(liV);
+    } else {
+      encontrados.forEach(function (e) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = "#" + e[0];
+        a.textContent = e[1];
+        ul.appendChild(li).appendChild(a);
+      });
+    }
+    caja.classList.add("on");
+  }
+
+  /* ---- Índice activo al desplazar ---- */
+  function activarIndice() {
+    var y = window.scrollY + 120;
+    var actual = CAPITULOS[0][0];
+    CAPITULOS.forEach(function (par) {
+      var el = document.getElementById(par[0]);
+      if (el && el.offsetTop <= y) actual = par[0];
+    });
+    $$("#indice-lista a").forEach(function (a) {
+      a.classList.toggle("activo", a.getAttribute("data-cap") === actual);
+    });
+  }
+
+  /* ---- Versión real desde /health (fuente única del servidor) ---- */
+  function version() {
+    fetch("../health", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && j.version) {
+          var el = document.getElementById("man-version");
+          if (el) el.textContent = (window.MANUAL[document.documentElement.getAttribute("lang")] || {})["man_version"] + " " + j.version;
+        }
+      })
+      .catch(function () { /* sin conexión: queda la etiqueta */ });
+  }
+
+  var idioma = idiomaGuardado();
+  var sel = $("#sel-idioma");
+  sel.value = idioma;
+  sel.addEventListener("change", function () {
+    guardarIdioma(sel.value);
+    aplicar(sel.value);
+    version();
+  });
+  $("#buscar-input").addEventListener("input", function (e) { buscar(e.target.value); });
+  $("#btn-imprimir").addEventListener("click", function () { window.print(); });
+  window.addEventListener("scroll", activarIndice, { passive: true });
+  aplicar(idioma);
+  version();
+  activarIndice();
+})();
+</script>
+</body>
+</html>

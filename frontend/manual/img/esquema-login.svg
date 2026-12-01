@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img">
+<rect x="300" y="60" width="320" height="300" rx="14" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="300" y="60" width="320" height="74" rx="14" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="380" y="92" font-family="Georgia,serif" font-size="20" fill="#faf6e9" font-weight="bold" text-anchor="start">📚 LibraryDS</text>
+<text x="380" y="114" font-family="Georgia,serif" font-size="11" fill="#d7ccc8" font-weight="normal" text-anchor="start">Análisis literario y editorial</text>
+<text x="320" y="168" font-family="Georgia,serif" font-size="12" fill="#3e2723" font-weight="bold" text-anchor="start">Usuario</text>
+<rect x="320" y="176" width="280" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="320" y="216" font-family="Georgia,serif" font-size="12" fill="#3e2723" font-weight="bold" text-anchor="start">Contraseña</text>
+<rect x="320" y="224" width="280" height="30" rx="6" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="320" y="272" width="280" height="36" rx="8" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="460" y="295" font-family="Georgia,serif" font-size="14" fill="#faf6e9" font-weight="bold" text-anchor="middle">Entrar</text>
+<text x="455" y="340" font-family="Georgia,serif" font-size="11" fill="#8d6e63" font-weight="normal" text-anchor="middle">o activa tu Clave Pro</text>
+</svg>

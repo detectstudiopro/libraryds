@@ -1,0 +1,3398 @@
+
+/* ══════════════════════════════════════════════════════════════
+   ACCESIBILIDAD · FOCO (v2.7.0, Bloque C)
+   Antes solo el ribbon tenia foco visible. Ahora TODO elemento
+   interactivo muestra un anillo terracota (6:1 sobre fondo) con
+   offset, visible tambien en Safari y en iPhone (teclado externo).
+   ══════════════════════════════════════════════════════════════ */
+:focus-visible {
+    outline: 2px solid var(--terracota);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+:focus:not(:focus-visible) { outline: none; }   /* raton: sin anillo */
+.doc-editor:focus-visible { outline-offset: -2px; }
+/* ══════════════════════════════════════════════════════════════
+   TIPOGRAFÍA — «Libre Baskerville» AUTOALOJADA (v2.7.0, Bloque A)
+   Licencia SIL OFL 1.1 (google/fonts). Se declaraba en 5 reglas pero
+   NUNCA se cargaba: la app componía con serif genérico y la identidad
+   visual no se veía. Ahora: webfont propia, sin dependencias externas
+   en tiempo de ejecución, font-display:swap (nunca bloquea el pintado)
+   y unicode-range (latin + latin-ext: cubre es/ca/en y el euro).
+   Pesos: fichero variable 400–700 (cubre 400, 600 y 700 sin sintetizar).
+   ══════════════════════════════════════════════════════════════ */
+@font-face {
+    font-family: 'Libre Baskerville';
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/libre-baskerville-400-italic-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Libre Baskerville';
+    font-style: italic;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/libre-baskerville-400-italic-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Libre Baskerville';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/libre-baskerville-400-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Libre Baskerville';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('fonts/libre-baskerville-400-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* LibraryDS - Identidad visual editorial mejorada - CSS v2.1
+   Responsive: pistas minmax(0,1fr) + min-width:0 en items de grid (sin desbordes),
+   Ribbon con márgenes laterales alineados al contenido (24px / 15px en ≤768px).
+   Ribbon Safari (v2.1, estructural): scrollbar del Ribbon declarado con altura 0
+   (::-webkit-scrollbar + scrollbar-width:none) — la barra nativa ya no consume
+   espacio dentro de la caja; sin medición de gutter (CSS v1.9/v2.0 retirado).
+   Admin (v1.8): ventana superpuesta fija y fluida con fondo oscuro, cierre ×/Esc/
+   clic-fuera, cabecera sticky y adaptación a viewport dinámico y áreas seguras.
+   v2.0: checkbox de la pestaña Documento deshabilitado (vista base no desactivable). */
+:root {
+    --marfil: #f5f0ea;
+    --marrón-tinta: #2c1810;
+    --verde-savia: #88b04b;
+    --terracota: #a04000;
+    --blanco-crema: #faf6e9;
+    --texto-principal: #3e2723;
+    --texto-secundario: #5d4037;
+    --acerca-de: #795548;
+    --border-suave: #e0d5c5;
+    --hover-fondo: #d7ccc8;
+    /* v2.7.0 · Bloque A (contraste WCAG medido con contrast.py):
+       borde de campos 3,8:1 sobre fondo; success/aviso como TEXTO 4,7:1.
+       Los tonos claros (verde-savia, oro) siguen siendo de uso para
+       fondos, iconos y acentos: son identidad, no texto. */
+    --borde-campo: #8f7a52;
+    /* v2.7.0 · Bloque A (espaciado): escala 4/8. Los valores finos de
+       componentes (2,3,4,6px) se mantienen donde el diseno lo pide; la
+       migracion cubre los contenedores (cabecera, nav, main, paneles). */
+    --esp-1: 4px;  --esp-2: 8px;  --esp-3: 12px;  --esp-4: 16px;
+    --esp-5: 24px; --esp-6: 32px; --esp-7: 48px;
+
+    --exito-texto: #527a1c;
+    --aviso-texto: #8a6a1f;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Libre Baskerville', serif, system-ui, -apple-system, BlinkMacSystemFont;
+    background-color: var(--marfil);
+    color: var(--texto-principal);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Header */
+.app-header {
+    background: var(--marrón-tinta);
+    color: white;
+    padding: var(--esp-5) var(--esp-6);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    border-bottom: 1px solid var(--border-suave);
+}
+
+.app-header h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 24px;
+    font-weight: normal;
+}
+
+.app-header .icon {
+    font-size: 32px;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+}
+
+.app-header .btn-config {
+    background: transparent;
+    color: white;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 5px 10px;
+    transition: transform 0.2s ease;
+}
+
+.app-header .btn-config:hover {
+    transform: scale(1.1);
+}
+
+/* Selector de idioma de interfaz (v2.5.18) con iconos originales de
+   DetectStudio (v2.5.19): frontend/img/banderas/{espana,senyera,inglaterra}.png.
+   Lista propia porque un <option> nativo no admite imágenes. La lógica de
+   cambio de idioma no cambia. */
+.lds-idioma { position: relative; display: inline-block; margin-right: 8px; }
+/* v3.8.0: transparente, como el resto de la cabecera. Se distingue como
+   desplegable por la bandera, el nombre del idioma y la flecha, nunca por un
+   cuadro de color alrededor. */
+.lds-idioma-disparador {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    color: #fff;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    min-height: 40px;
+    cursor: pointer;
+    opacity: .82;
+}
+.lds-idioma-disparador:hover {
+    background: rgba(255, 255, 255, .14);
+    border-color: rgba(255, 255, 255, .28);
+    opacity: 1;
+}
+
+.lds-idioma-disparador:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .55);
+    outline-offset: 1px;
+}
+.bandera-idioma {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 50%;
+    object-fit: cover;          /* no deforma ni recorta la bandera */
+    display: block;
+    background: #fff;           /* fondo claro: visible en cabecera oscura */
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .18);
+}
+.lds-idioma-flecha { font-size: 10px; opacity: .8; }
+.lds-idioma-lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: #fff;
+    color: #3e2723;
+    border: 1px solid #d7ccc8;
+    border-radius: 10px;
+    box-shadow: 0 14px 34px rgba(62, 39, 35, .22);
+    min-width: 100%;
+    z-index: 100000;
+}
+.lds-idioma-lista li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.lds-idioma-lista li:hover { background: #f5ece2; }
+.lds-idioma-lista li.elegido { background: #efe3d6; }
+/* Pantalla de acceso: fondo claro, control oscuro. */
+#lds-login .lds-idioma-disparador {
+    background: #fff;
+    color: #5d4037;
+    border-color: #d7ccc8;
+}
+#lds-login .lds-idioma-disparador:hover { background: #faf5ee; }
+#lds-login .lds-idioma { display: block; }
+#lds-login .lds-idioma-lista { left: 0; right: auto; }
+
+/* v3.8.0: fondo y borde TRANSPARENTES en los controles de la cabecera.
+   Antes se veían como un bloque («pegote») sobre la cabecera; se siguen
+   reconociendo como botones por el hover, el foco y el borde que aparece al
+   pasar el ratón. */
+.app-titulo-barra .btn-config {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    opacity: .82;
+}
+
+.app-titulo-barra .btn-config:hover {
+    background: rgba(255, 255, 255, .14);
+    border-color: rgba(255, 255, 255, .28);
+    color: #fff;
+    opacity: 1;
+}
+
+.app-titulo-barra .btn-config:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .55);
+    outline-offset: 1px;
+}
+
+/* En móvil los dos controles siguen juntos, solo más compactos. */
+@media (max-width: 480px) {
+    .app-titulo-barra { gap: 6px; }
+    .app-titulo-barra .btn-config { width: 38px; height: 38px; font-size: 16px; }
+    .lds-idioma-disparador { font-size: 12px; padding: 5px 8px; }
+    .bandera-idioma { width: 20px; height: 20px; min-width: 20px; }
+}
+
+
+/* Nav */
+.app-nav {
+    background: var(--marrón-tinta);
+    padding: var(--esp-3) var(--esp-6);
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-scrollbar-width: none;
+}
+
+.app-nav::-webkit-scrollbar {
+    display: none;
+}
+
+/* v3.8.0: el texto sin foco era #d7ccc8 sobre el marrón oscuro de la
+   cabecera: costaba leer qué decía cada pestaña. Crema (el color del
+   resto de la interfaz) con opacidad .82; la activa sigue en blanco. */
+.nav-btn {
+    background: transparent;
+    color: var(--blanco-crema);
+    opacity: .82;
+    border: none;
+    padding: 12px 20px;
+    margin-right: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.3s ease;
+    border-radius: 0;
+}
+
+.nav-btn:hover:not(.active) {
+    color: white;
+    opacity: 1;
+    background: var(--hover-fondo);
+}
+
+.nav-btn.active {
+    color: white;
+    opacity: 1;
+    background: var(--marrón-tinta);
+    font-weight: bold;
+    box-shadow: -2px 0 0 var(--verde-savia), 2px 0 0 var(--terracota);
+}
+
+/* Contenedor principal: ocupa todo el espacio disponible del navegador */
+.app-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* Main container */
+/* v3.20.13 · «La distribución en pantalla grande (Mac) no es la adecuada»:
+   el contenido se estiraba a todo el ancho, así que las líneas de texto y las
+   imágenes crecían sin límite y la lectura se hacía incómoda (medido: 1317 px
+   de contenido con columnas de 571 y 726 px). Ahora el contenido va CENTRADO
+   con un ancho máximo de 1180 px en todas las pantallas: la distribución es la
+   misma en un Mac grande que en un portátil, y en pantalla estrecha siguen
+   mandando los media queries. */
+.app-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: var(--esp-4) var(--esp-5);
+}
+
+/* Panels: un solo panel visible por vez, a ancho completo
+   minmax(0,1fr): evita que el min-content de un hijo estire la pista
+   (y por tanto el documento) más allá del espacio disponible */
+.panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+    margin-top: 10px;}
+
+.panels > .panel,
+.ed-dashboard > *,
+.lit-grid > *,
+.consultas-layout > *,
+.trad-idiomas > div {
+    min-width: 0;
+}
+
+@media (max-width: 900px) {
+    .panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+.panel {
+    background: white;
+    border-radius: 10px;
+    padding: var(--esp-5);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: none;}
+
+.panel.active {
+    display: block;}
+
+
+.panel.disabled {
+    display: none !important;
+}
+.panel:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);}
+
+/* Cajas informativas y chips (estilo DetectStudio, paleta LibraryDS) */
+.nav-icon {
+    margin-right: 4px;
+}
+
+.info-box {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.chip {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: #e6ded2;
+    color: var(--texto-secundario);
+    font-size: 13px;
+    margin: 2px 6px 2px 0;
+}
+
+.chip strong {
+    color: var(--marrón-tinta);
+}
+
+#editorial-diagnostico {
+    margin-top: 10px;
+}
+
+#editorial-diagnostico ul {
+    margin: 8px 0 0 18px;
+}
+
+.check-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 10px 10px 0;
+    font-size: 14px;
+    color: var(--texto-secundario);
+    cursor: pointer;
+}
+
+.panel-content .btn-accion {
+    margin-right: 8px;
+}
+
+#lib-stats-editorial {
+    margin-bottom: 14px;
+}
+
+/* v3.8.0: cabecera en COLUMNA en todos los paneles, no solo en Documento.
+   Antes `.panel-header` era una fila: la descripción se colocaba a la derecha
+   del título (y el título se estiraba hasta 144 px de alto por `align-items:
+   center`). Con columna, todas las pestañas quedan iguales: título, descripción
+   debajo y, si la tiene, la herramienta (exportar datos, herramientas del
+   documento) después. */
+.panel-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border-suave);}
+
+/* Los botones que viven en la cabecera mantienen su tamaño natural. */
+.panel-header .btn-menu-datos,
+.panel-header .btn-accion { align-self: flex-start; }
+
+.panel-header h2 {
+    font-size: 18px;
+    color: var(--marrón-tinta);
+    margin: 0;
+    font-family: 'Libre Baskerville', serif;}
+
+/* Descripción de la cabecera (v2.9.10): una línea bajo el título que explica
+   qué hace la herramienta, en el idioma de la interfaz. */
+.panel-header .panel-desc {
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+    margin: 0 0 4px;
+    max-width: 78ch;
+    line-height: 1.35;
+}
+
+.panel-header .modal-close {
+    background: transparent;
+    color: var(--texto-secundario);
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 5px;
+    transition: color 0.2s;}
+
+.panel-header .modal-close:hover {    color: var(--marrón-tinta);}
+
+/* Indicadores */
+.indicadores-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 20px;
+    margin-bottom: 25px;}
+
+.indicador {
+    background: var(--blanco-crema);
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    border-left: 4px solid var(--verde-savia);
+    transition: border-left-color 0.3s ease, transform 0.2s ease;}
+
+.indicador:hover {
+    border-left-color: var(--terracota);
+    transform: translateX(4px);}
+
+.indicador-nombre {
+    color: var(--texto-secundario);
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 12px;    display: block;}
+
+.indicador-barra {
+    height: 10px;
+    background: var(--border-suave);
+    border-radius: 5px;
+    overflow: hidden;    margin-bottom: 10px;}
+
+.indicador-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--verde-savia), #a8e6cf);
+    width: 0%;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1) enjoyment;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);}
+
+.indicador-valor {
+    color: var(--marrón-tinta);
+    font-weight: 600;
+    font-size: 14px;
+    text-align: right;
+    margin-top: 8px;}
+
+/* Checklist */
+.checklist {    background: var(--blanco-crema);
+    padding: 20px;
+    border-radius: 8px;    margin-bottom: 25px;    border: 1px solid var(--border-suave);}
+
+.checklist h3 {    color: var(--marrón-tinta);
+    margin-bottom: 18px;    font-size: 15px;    font-weight: normal;    padding-bottom: 8px;    border-bottom: 1px solid var(--border-suave);}
+
+.checklist-item {    display: block;    margin-bottom: 10px;    cursor: pointer;    color: var(--texto-secundario);}
+
+.checklist-item input {    margin-right: 8px;    transform: translateY(2px);}
+
+/* Scene cards */
+.scene-cards {    margin-top: 20px;    padding-top: 20px;    border-top: 1px solid var(--border-suave);}
+
+.scene-cards h3 {    color: var(--marrón-tinta);    margin-bottom: 15px;    font-size: 14px;    font-weight: normal;}
+
+.scene-row {    display: flex;    justify-content: between;    margin-bottom: 12px;    padding-bottom: 12px;    border-bottom: 1px solid var(--border-suave);}
+
+.scene-row:last-child {    border-bottom: none;    margin-bottom: 0;    padding-bottom: 0;}
+
+.scene-label {    font-size: 13px;    color: var(--texto-secundario);    font-weight: 500;}
+
+.scene-barra {    flex: 1;    height: 8px;    background: var(--border-suave);    border-radius: 4px;    overflow: hidden;    margin-left: 15px;}
+
+.scene-fill {    height: 100%;    background: linear-gradient(90deg, var(--verde-savia), #a8e6cf);    width: 0%;    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);}
+
+.scene-porcentaje {    min-width: 40px;    font-size: 12px;    color: var(--texto-secundario);    text-align: right;    white-space: nowrap;}
+
+/* Textarea styles */
+textarea {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid var(--borde-campo);
+    border-radius: 8px;
+    background: var(--blanco-crema);
+    font-family: 'Libre Baskerville', serif;
+    font-size: 15px;
+    resize: vertical;
+    min-height: 120px;
+    color: var(--texto-principal);}
+
+textarea:focus {
+    border-color: var(--terracota);
+    outline: none;    box-shadow: 0 0 0 3px rgba(136, 176, 75, 0.15);}
+
+/* Buttons */
+/* ══════════════════════════════════════════════════════════
+   SISTEMA DE BOTONES UNIFICADO (v2.5.10)
+   Referencia visual: los botones «Exportar» de Literario y Análisis IA.
+   Reglas comunes: radio 8px, tipografía heredada, peso 600, espaciado
+   7px 12px, sombra ligera y los MISMOS estados hover / activo /
+   deshabilitado. El color sigue marcando el ROL (principal, secundario,
+   exportar, Ribbon) sin cambiar la función de cada botón.
+   ══════════════════════════════════════════════════════════ */
+.btn-accion,
+.btn-menu-datos,
+.accion-secundaria,
+.lds-btn,
+.lds-btn2 {
+    border-radius: 8px;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter .12s ease, transform .06s ease, box-shadow .12s ease;
+}
+.btn-accion:disabled,
+.btn-menu-datos:disabled,
+.accion-secundaria:disabled,
+.lds-btn:disabled,
+.lds-btn2:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
+    box-shadow: none;
+}
+.btn-accion:hover:not(:disabled),
+.btn-menu-datos:hover:not(:disabled),
+.accion-secundaria:hover:not(:disabled),
+.lds-btn:hover:not(:disabled),
+.lds-btn2:hover:not(:disabled) { filter: brightness(1.06); }
+.btn-accion:active:not(:disabled),
+.btn-menu-datos:active:not(:disabled),
+.accion-secundaria:active:not(:disabled),
+.lds-btn:active:not(:disabled),
+.lds-btn2:active:not(:disabled) { transform: translateY(1px); }
+
+.btn-accion {
+    background: var(--marrón-tinta);
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    font-size: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);;
+    margin: 8px 0;
+    transition: all 0.2s ease;}
+
+.btn-accion:hover:not(:disabled) { background: #3e2723; }
+
+.btn-accion:active:not(:disabled) { background: #2d1a15; }
+
+.btn-config {    background: transparent;
+    color: white;    border: none;    font-size: 18px;    cursor: pointer;    padding: 8px;    transition: color 0.2s, transform 0.2s;}
+
+.btn-config:hover {    color: #ffd8b1;}
+
+/* Result display areas */
+.resultado-ia {    background: var(--blanco-crema);    padding: 20px;    border-radius: 8px;    margin: 8px 0;    border: 1px solid var(--border-suave);}
+
+.resultado-ia .label {    font-weight: bold;    color: var(--marrón-tinta);    margin-bottom: 8px;    display: block;}
+
+.porcentaje {    width: 80px;    height: 8px;    background: var(--border-suave);    border-radius: 4px;    overflow: hidden;    margin-top: 8px;}
+
+.porcentaje fill {    width: 100%;    height: 100%;    background: var(--verde-savia);}
+
+/* ─── Exportar datos (Editorial / Literario) ─── */
+.btn-menu-datos {
+    align-self: center;
+    margin-left: auto;
+    background: var(--verde-savia);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+}
+.btn-menu-datos:hover { filter: brightness(1.06); }
+.btn-menu-datos:active { transform: translateY(1px); }
+.btn-menu-datos[aria-expanded="true"] { filter: brightness(.94); }
+.ed-cabecera-exportar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ed-cabecera-exportar .ed-titulo { margin: 0; }
+/* Menú de formatos de exportación. `position: fixed` sobre el VIEWPORT: con
+   `absolute` (relativo al documento) el menú aparecía lejos del botón en
+   cuanto la página tenía scroll — justo el defecto de «aparece en la parte
+   de arriba de la pantalla». Con fixed, las coordenadas del botón
+   (getBoundingClientRect) coinciden siempre con el menú. */
+.menu-formatos {
+    position: fixed;
+    z-index: 10050;          /* por encima del modal de Admin (99998 no: este vive dentro) */
+    background: #fff;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(62, 39, 35, .16);
+    padding: 8px;
+    min-width: 232px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+.menu-formatos[hidden] { display: none; }
+.menu-formatos .mf-grupo {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--texto-secundario);
+    margin: 4px 4px 3px;
+}
+.menu-formatos button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--texto-principal);
+}
+.menu-formatos button:hover { background: var(--blanco-crema); }
+.menu-formatos button .mf-ext {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--terracota);
+    min-width: 40px;
+}
+.menu-formatos .mf-nota {
+    font-size: 10.5px;
+    color: var(--texto-secundario);
+    margin: 6px 4px 2px;
+    line-height: 1.4;
+}
+
+/* Translation result */
+#resultado-traduccion {    background: var(--blanco-crema);    padding: 20px;    border-radius: 8px;    margin-top: 15px;    border: 1px solid var(--border-suave);    min-height: 80px;}
+
+/* ─── Análisis de autoría IA ─── */
+.ia-estado-vacio {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    line-height: 1.6;
+}
+.ia-estado-vacio p { margin: 0 0 8px; }
+.ia-estado-vacio .ia-aviso { color: var(--texto-secundario); font-size: 12.5px; margin-bottom: 0; }
+.ia-categorias {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.ia-cat {
+    background: #fff;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.ia-cat-label { display: block; font-size: 12.5px; font-weight: 700; color: var(--texto-principal); margin-bottom: 8px; }
+.ia-cat-barra { height: 10px; background: var(--border-suave); border-radius: 5px; overflow: hidden; }
+.ia-cat-fill { height: 100%; width: 0%; border-radius: 5px; transition: width .6s ease; }
+.ia-cat-pct { display: block; margin-top: 6px; font-size: 18px; font-weight: 700; }
+.ia-humano .ia-cat-fill { background: linear-gradient(90deg, var(--verde-savia), #a8e6cf); }
+.ia-humano .ia-cat-pct { color: var(--exito-texto); }
+.ia-humano.ia-dominante { border-color: var(--verde-savia); box-shadow: 0 0 0 2px rgba(122, 158, 126, .25); }
+.ia-ambiguo .ia-cat-fill { background: linear-gradient(90deg, #b59244, #dccfa0); }
+.ia-ambiguo .ia-cat-pct { color: #8a6d2f; }
+.ia-ambiguo.ia-dominante { border-color: var(--aviso-texto); box-shadow: 0 0 0 2px rgba(181, 146, 68, .25); }
+.ia-ia .ia-cat-fill { background: linear-gradient(90deg, var(--terracota), #e8a87c); }
+.ia-ia .ia-cat-pct { color: var(--terracota); }
+.ia-ia.ia-dominante { border-color: var(--terracota); box-shadow: 0 0 0 2px rgba(193, 106, 60, .25); }
+.ia-informe .ia-categoria-linea { font-size: 15px; margin: 0 0 6px; }
+.ia-informe .ia-sub { font-weight: 700; color: var(--texto-principal); margin: 12px 0 4px; }
+.ia-informe ul { margin: 0 0 8px; padding-left: 20px; }
+.ia-informe li { margin-bottom: 6px; line-height: 1.5; }
+.ia-informe .ia-exp, .ia-informe .ia-fragmento { color: var(--texto-secundario); font-size: 12.5px; }
+.ia-informe .ia-fragmento { font-style: italic; }
+.ia-informe .ia-groq { background: var(--blanco-crema); border-radius: 8px; padding: 10px 12px; }
+.ia-informe .ia-calidad { font-size: 12.5px; color: var(--texto-secundario);
+    border-left: 3px solid var(--borde-campo, #d7ccc8); padding-left: 10px; }
+.ia-informe .ia-pie { color: var(--texto-secundario); font-size: 12px; margin: 0; }
+.ia-informe .ia-limitaciones .ia-sub { color: var(--terracota); }
+
+/* Traducciones: cuadro de resultado identificado, botones y Borrar del panel */
+.trad-caja-resultado {
+    margin-top: 15px;
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+.trad-caja-resultado .trad-subtitulo {
+    margin: 0;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--texto-principal);
+    background: var(--blanco-crema);
+    border-bottom: 1px solid var(--border-suave);
+}
+.trad-caja-resultado #resultado-traduccion {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    min-height: 90px;
+}
+.trad-placeholder { color: var(--texto-secundario); font-style: italic; margin: 0; }
+.trad-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.trad-botones .btn-accion { margin-top: 0; }
+.trad-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+/* Admin panel specific */
+.pestanas-grid {    display: grid;    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));    gap: 12px;    margin: 15px 0;}
+
+.pestana-opcion {    background: var(--blanco-crema);    padding: 12px;    border-radius: 8px;    border: 1px solid var(--border-suave);    cursor: pointer;}
+
+.pestana-opcion:hover {    border-color: var(--verde-savia);}
+
+.pestana-opcion input {    transform: translateY(1px);}
+
+.label-pestana {    font-size: 13px;    color: var(--texto-secundario);    display: block;    white-space: nowrap;    overflow: hidden;    text-overflow: ellipsis;}
+
+/* Modal overlay */
+.modal-backdrop {    position: fixed;    top: 0; left: 0; right: 0; bottom: 0;    background: rgba(0,0,0,0.5);    display: flex;    justify-content: center;    align-items: center;    z-index: 100;}
+
+.modal-close {    position: absolute;    top: 10px; right: 20px;    background: transparent;    color: var(--marrón-tinta);    border: none;    font-size: 24px;    cursor: pointer;    transition: color 0.2s;}
+
+.modal-close:hover {    color: var(--terracota);}
+
+/* Versión visible en la cabecera (fuente única: backend/version.txt, servida
+   por /health). Discreta, marrón/crema, no compite con el título ni el ⚙️. */
+/* Título principal: el número de versión queda JUSTO DEBAJO (en columna),
+   discreto y legible, sin competir con el ⚙️ de la derecha. */
+.app-titulo {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+/* v3.8.0 (Mejora 3) · barra bajo la versión: selector de idioma + lupa.
+   Agrupados y alineados; el botón de administración sigue en la esquina. */
+.app-titulo-barra {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    flex-wrap: wrap;
+}
+
+
+.app-titulo-barra .btn-config:hover {
+    background: rgba(255, 255, 255, .24);
+    color: #fff;
+}
+
+/* v3.8.0 · botones de la cabecera: «Mi cuenta», «Cerrar sesión» e
+   «Identificarme». Antes llevaban fondo marrón sólido pintado desde
+   JavaScript y se veían como pegotes. Ahora son transparentes y se
+   reconocen como botones por el hover y el foco. */
+.lds-btn-cabecera {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--blanco-crema);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: .82;
+}
+
+.lds-btn-cabecera:hover {
+    background: rgba(255, 255, 255, .14);
+    border-color: rgba(255, 255, 255, .28);
+    color: #fff;
+    opacity: 1;
+}
+
+.lds-btn-cabecera:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .55);
+    outline-offset: 1px;
+}
+
+.app-titulo-barra #zona-idioma-ui {
+    display: inline-flex;
+    align-items: center;
+}
+
+.app-version {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-secundario);
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 999px;
+    padding: 2px 9px;
+    margin-left: 0;
+    align-self: flex-start;
+    white-space: nowrap;
+}
+
+/* Selector de archivo: label «Seleccionar archivo» + input nativo oculto
+   visualmente (conserva el diálogo real del sistema y el foco por teclado;
+   elimina el texto nativo «cap arxiu seleccionat» del navegador). */
+.input-file-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Zona superior de la pestaña Documento: selector+nombre a la izquierda y
+   columna Borrar/Exportar a la derecha. flex:1 la reparte tras el <h2> sin
+   tocar .panel-header (compartido por otras pestañas). */
+/* Cabecera del panel Documento: título ARRIBA y controles DEBAJO (columna),
+   estable al cargar/borrar: el título no se desplaza y los botones no saltan.
+   Solo afecta a este panel; las demás cabeceras mantienen su fila original. */
+.panel-header-documento {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+/* Logo de LibraryDS: el MISMO recurso que el acceso directo del iPhone
+   (apple-touch-icon, img/icono-180.png). Proporción 1:1 y nítido al escalar. */
+.logo-app {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    vertical-align: middle;
+    margin-right: 8px;
+    flex: none;
+}
+.panel-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    /* nowrap en escritorio: los botones NUNCA pasan debajo del nombre, por
+       largo que sea (el nombre se acota a 2 líneas y el resto se desplaza). */
+    flex-wrap: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+.doc-tools-izq {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.doc-tools-izq label[for="file-upload"] {
+    white-space: nowrap;
+    flex: none;
+}
+/* v3.18.0: título del documento en su propia línea, encima del selector */
+.doc-tools-izq .doc-titulo-linea {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--texto-principal, #3b2f2f);
+    overflow-wrap: anywhere;
+}
+.doc-tools-izq #file-name {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+    /* máximo dos líneas: el nombre largo nunca desplaza los controles */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.doc-tools-izq #lib-contador-documento {
+    flex-basis: 100%;
+    margin-top: -2px;
+}
+.doc-tools-der {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+/* Responsive */
+@media (max-width: 768px) {    .nav-btn {        padding: 10px 12px;        font-size: 12px;    }    .app-main {        padding: var(--esp-4);    }    .panel {        padding: var(--esp-4);    }    .indicadores-grid {        grid-template-columns: 1fr;    }    .scene-row {        flex-direction: column;        align-items: flex-start;}    .scene-label {        margin-bottom: 8px;}    .scene-barra {        margin-left: 0;    margin-top: 8px;    width: 100%;}    .scene-porcentaje {        width: 100%;    margin-top: 4px;}    .indicador-valor {        text-align: left;    }    .checklist-item {        font-size: 13px;    }    .pestanas-grid {        grid-template-columns: 1fr;    }    .app-header {        padding: var(--esp-4) var(--esp-4);    }    .app-nav {        padding: var(--esp-2) var(--esp-4);    }    .app-main {        padding: var(--esp-3);    }    .panel-tools {        flex-direction: column;        align-items: stretch;    }    .doc-tools-der {        flex-direction: row;    }    .doc-tools-der > * {        flex: 1 1 0;    }    .ed-ind-icon { width: 20px; height: 20px; }    .ed-cat-icon { width: 22px; height: 22px; }}
+
+/* Ribbon – estilo Word‑like
+   Márgenes laterales = margen del contenido (24px; 15px en pantallas ≤768px).
+   Causa del recorte en Safari (diagnóstico consolidado): con barras CLÁSICAS
+   la barra horizontal se dibuja dentro del padding box de .ribbon y consume
+   ~15px, dejando el scrollport más corto que el contenido (los botones se
+   recortan por abajo y el eje Y oculto queda desplazable por el gesto).
+   Corrección estructural ÚNICA: el Ribbon declará su scrollbar con altura 0
+   (custom ::-webkit-scrollbar → tamaño 100% CSS; scrollbar-width estándar),
+   de modo que la barra NATIVA ya no ocupa espacio en ningún motor: el
+   scrollport siempre mide exactamente el contenido. Sin medición ni reserva
+   de gutter (ajustarRibbonGutter retirado con esta versión) ni alturas
+   dinámicas. El desplazamiento horizontal se conserva (trackpad, ⇧+rueda,
+   gestos táctiles); solo desaparece la barra visible dentro del Ribbon. */
+.ribbon {
+    display: block;
+    overflow-x: auto;
+    overflow-y: hidden;
+    font-size: 0;
+    white-space: nowrap;
+    scrollbar-width: none;   /* estándar (Chrome/Firefox); Safari lo ignora */
+    background: var(--marfil);
+    border: 1px solid var(--border-suave);
+    border-radius: 9px;
+    margin: 8px 24px;
+}
+.ribbon::-webkit-scrollbar {
+    height: 0;
+    width: 0;
+    display: none;           /* WebKit (Safari/Chrome): la barra no ocupa espacio */
+}
+
+/* En pantallas medianas y pequeñas el margen sigue al padding de app-main (15px).
+   Colocado DESPUÉS de la regla base para ganarla por orden de cascada. */
+@media (max-width: 768px) {
+    .ribbon {
+        margin: 8px 15px;
+    }
+}
+.ribbon::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+.ribbon .ribbon-grupo {
+    display: inline-block;
+    vertical-align: top;   /* sin hueco de descendiente: la línea mide lo que el grupo */
+    font-size: initial;
+    white-space: normal;
+}
+.ribbon .ribbon-grupo:first-child {
+    margin-left: 0;
+}
+/* Título del grupo (v2.8.2): antes salía de `content: attr(data-grupo)`,
+   que no se puede traducir; ahora es un <span class="ribbon-grupo-tit"> con
+   su clave de traducción. */
+.ribbon .ribbon-grupo:before {
+    content: none;
+}
+.ribbon .ribbon-grupo-tit {
+    color: var(--texto-secundario);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 4px;
+    background: var(--marfil);
+    border-radius: 6px 6px 0 0;
+    margin: 0 0 4px;
+    display: block;
+}
+.ribbon .ribbon-grupo:first-child:before {
+    border-radius: 6px 6px 0 0;
+}
+.ribbon .ribbon-grupo:last-child {
+    margin-right: 0;
+}
+.ribbon .ribbon-btn {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 5px;
+    color: var(--marrón-tinta);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 6px;
+    min-width: 30px;
+    text-align: center;
+    margin: 1px;
+    white-space: nowrap;
+    display: inline-block;
+    /* v3.20.22 (SEO-MANUAL-PUBLICO-001): el botón del manual es ya un <a>; los
+       enlaces llevan subrayado por defecto y aquí no lo queremos. */
+    text-decoration: none;
+}
+.ribbon .ribbon-btn:hover {
+    background: var(--hover-fondo);
+}
+.ribbon .ribbon-btn:focus-visible {
+    outline: 2px solid var(--marrón-tinta);
+}
+.ribbon .ribbon-btn span {
+    font-size: 10px;
+    margin-top: 1px;
+    display: block;
+}
+.ribbon .ribbon-combo, .ribbon .ribbon-spin {
+    background: var(--blanco-crema);
+    border: 1px solid var(--borde-campo);
+    border-radius: 5px;
+    color: var(--texto-secundario);
+    font-size: 12px;
+    padding: 3px 6px;
+    min-height: 30px;
+    max-height: 33px;
+    min-width: 80px;
+    margin: 1px;
+    display: inline-block;
+    white-space: nowrap;
+}
+/* Separador entre grupos de controles del Ribbon.
+   Antes usaba `float: left`: sacado del flujo, los separadores se apilaban en
+   el borde izquierdo del grupo (solapando los primeros botones) y la fila de
+   alineación quedaba visualmente descentrada. Como inline-block fluye ENTRE
+   los botones, con el mismo alto y separación que el resto de controles. */
+.ribbon .ribbon-sep {
+    display: inline-block;
+    vertical-align: middle;
+    width: 1px;
+    height: 1.5em;
+    background: var(--border-suave);
+    margin: 0 4px;
+}
+.ribbon .ribbon-grupo .grupo-titulo-legacy {
+    display: none;
+}
+/* Grupo TEXTO: una sola fila siempre y controles centrados verticalmente.
+   1) white-space: nowrap — antes los controles se ENVOLVÍAN en 2-3 filas en
+      pantallas estrechas (iPhone: selector y botones caían a líneas distintas
+      y cada fila se alineaba por su cuenta). Ahora el grupo mide lo que mide
+      y, si no cabe, desplaza el scroll horizontal del ribbon (≤480px ya lo
+      tiene), como los grupos de escritorio.
+   2) vertical-align: middle — alinea los puntos medios de controles de
+      distinta altura (selector/input 30px, botones B/I/U/S 24px, Color/
+      Resaltar 39px con emoji + texto) a la misma línea: quedan centrados
+      como en PÁRRAFO y ESTILOS.
+   No se tocan alturas, márgenes globales, modelo de caja ni otros grupos. */
+.ribbon .ribbon-grupo[data-grupo="TEXTO"] {
+    white-space: nowrap;
+}
+.ribbon .ribbon-grupo[data-grupo="TEXTO"] > * {
+    vertical-align: middle;
+}
+
+/* Para ancho completo (1200px): la ribbon ocupa todo el ancho disponible */
+/* El ribbon ya respeta márgenes como bloque; no se fuerza width:100%
+   porque anularía los márgenes laterales en pantallas grandes. */
+@media (max-width: 480px) {
+    .ribbon {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ribbon .ribbon-grupo {
+        flex: 0 0 auto;
+    }
+}
+
+.pestana-opcion input:disabled { cursor: not-allowed; }
+.pestana-checkbox:disabled { cursor: not-allowed; opacity: 0.6; }
+.pestana-checkbox:disabled + .label-pestana { opacity: 0.6; }
+
+/* ══════════════════════════════════════════════════════════════
+   Admin como ventana superpuesta (CSS v1.8)
+   Ventana centrada fluida (min) que sale del flujo del grid: nunca se apila
+   bajo la vista activa. En móvil se adapta al viewport dinámico (dvh) y a las
+   áreas seguras; el contenido se desplaza dentro y la cabecera con la × es
+   sticky para que el cierre quede siempre accesible. Sin dependencia de una
+   anchura concreta: las medidas son fluidas en todos los tamaños.
+   ══════════════════════════════════════════════════════════════ */
+#admin-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(44, 24, 16, 0.45);
+    display: none;
+}
+#panel-admin {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1200;
+    width: min(660px, calc(100vw - 32px));
+    /* La cabecera es fija dentro del panel: sin este margen, cualquier salto
+       a una sección dejaba su título POR DEBAJO de la cabecera, tapado
+       (v3.20.8, medido: la cabecera se comía «Gestión de novedades»).
+       75 px = cabecera real de 69 px + 6 px de aire (medido en el navegador,
+       no calculado). */
+    scroll-padding-top: 75px;
+    max-height: min(85vh, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0;
+    box-shadow: 0 18px 50px rgba(44, 24, 16, 0.35);
+}
+#panel-admin .panel-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--blanco-crema);
+    border-radius: 9px 9px 0 0;
+    /* v3.20.8: título a la izquierda y acceso directo a la gestión de
+       novedades a la derecha, visible mientras se hace scroll. El `padding-right`
+       deja hueco al ×, que va posicionado absolutamente sobre esta cabecera.
+       v3.20.10 (medido en producción): con el panel estrecho el botón se salía
+       y quedaba pegado al ×. Ahora el TÍTULO es el que se acorta (puntos
+       suspensivos) y el botón nunca se mueve de sitio ni crece la cabecera,
+       así el `scroll-padding-top` de 75 px sigue valiendo. */
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding-right: 44px;
+}
+#panel-admin .panel-header h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+}
+/* v3.20.11 · La cabecera del panel es MARRÓN OSCURO: la pinta auth.js en
+   tiempo de ejecución (`#panel-admin .panel-header{background:linear-gradient…}`),
+   que gana a esta hoja por orden de llegada. Con fondo transparente y texto
+   marrón oscuro el botón quedaba ILEGIBLE (lo vio el propietario). Ahora es una
+   pastilla crema con texto oscuro: se lee sobre el marrón y en cualquier estado. */
+.admin-ir-novedades {
+    flex: 0 0 auto;
+    max-width: 46%;
+    background: var(--blanco-crema, #faf6e9);
+    border: 1px solid var(--border-suave, #e0d5c5);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--marrón-tinta, #2c1810);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.2s, color 0.2s;
+}
+.admin-ir-novedades:hover { background: #ffffff; color: var(--terracota, #a04000); }
+.admin-ir-novedades:focus-visible {
+    outline: 2px solid var(--blanco-crema, #faf6e9); outline-offset: 2px; }
+
+/* ══════════════════════════════════════════════════════════════
+   LibraryDS v1.6 – Superficie tipo DetectStudio
+   (Dashboard editorial, Literario, Corrección, Traducciones,
+    Consultas, editor de documento y vistas)
+   Selectores nuevos; no sobrescriben reglas anteriores.
+   ══════════════════════════════════════════════════════════════ */
+
+/* --- Editor de documento (contenteditable) --- */
+.doc-editor {
+    width: 100%;
+    min-height: 60vh;
+    padding: 24px 28px;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--texto-principal);
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.7;
+    outline: none;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+}
+.doc-editor:focus {
+    border-color: var(--verde-savia);
+    box-shadow: 0 0 0 3px rgba(136, 176, 75, 0.15);
+}
+.doc-editor:empty::before {
+    content: attr(data-placeholder);
+    color: var(--texto-secundario);
+    display: block;
+}
+.doc-editor .comentario-marca {
+    background: #ffe9a8;
+    border-bottom: 2px dotted var(--terracota);
+    cursor: pointer;
+}
+
+/* Vistas del documento (combo VISTAS del Ribbon) */
+.doc-editor.vista-libro {
+    background: var(--blanco-crema);
+    padding: 32px 40px;
+    font-size: 17px;
+    line-height: 1.9;
+}
+.doc-editor.vista-paginas {
+    background: repeating-linear-gradient(
+        transparent, transparent calc(24 * 1.9), #ddd6c8 calc(24 * 1.9) calc(24 * 1.9 + 22px));
+    padding: 32px 40px;
+}
+.doc-editor.vista-tipografia {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-size: 15px;
+    line-height: 2.1;
+    letter-spacing: 0.02em;
+    background: #f7f7f5;
+    color: #222;
+}
+
+/* --- Dashboard Editorial (3 columnas, estilo DetectStudio) --- */
+.ed-dashboard {
+    display: grid;
+    /* Dos columnas equilibradas: indicadores y diagnóstico a la izquierda,
+       presencia por categorías y coherencia a la derecha. Los «aspectos»
+       van en una franja de ancho completo bajo la rejilla (sin columna
+       estrecha que repetía las advertencias). */
+    grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.25fr);
+    gap: 18px;
+    align-items: start;
+    margin-top: 14px;
+}
+.ed-aspectos-ancho { margin-top: 18px; }
+
+/* ─── Análisis literario: manuscrito protagonista ─── */
+/* ── Análisis Literario (v3.12.0) ─────────────────────────────────────
+   Indicadores SUPERIORES equilibrados: cinco tarjetas de la misma altura,
+   misma tipografía y una línea de «qué mide» para que la cifra no dependa
+   de adivinarla. Sin recortes ni solapes. */
+.lit-franja {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.lit-metrica {
+    min-width: 0;
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 12px 14px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    justify-content: flex-start;
+}
+.lit-metrica b {
+    font-size: 11px; color: var(--texto-secundario);
+    text-transform: uppercase; letter-spacing: .5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lit-metrica span { font-size: 19px; font-weight: 600; color: var(--texto-principal); line-height: 1.2; }
+.lit-metrica small { font-size: 11px; color: var(--texto-secundario); line-height: 1.35; }
+@media (max-width: 1024px) {
+    .lit-franja { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+    .lit-franja { grid-template-columns: 1fr; }
+}
+.lit-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+.lit-texto-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lit-cap-nav { font-size: 12px; color: var(--texto-secundario); display: inline-flex; align-items: center; gap: 6px; }
+.lit-cap-nav select { font: inherit; font-size: 12px; padding: 3px 6px; border: 1px solid var(--borde-campo); border-radius: 6px; background: #fff; }
+.lit-texto-resaltado {
+    /* manuscrito ancho y con scroll propio: no alarga la página sin límite */
+    max-height: 58vh;
+    overflow-y: auto;
+    padding: 14px 16px;
+    background: #fffdf9;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    line-height: 1.75;
+    font-size: 15px;
+    white-space: pre-wrap;
+}
+#lit-detalle, #lit-leyenda {
+    background: #fff;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+@media (min-width: 1181px) {
+    /* escritorio ancho (v3.12.0): manuscrito protagonista, Detalle amplio y
+       Leyenda proporcionada, las tres cajas en la misma fila */
+    .lit-grid {
+        grid-template-columns: minmax(340px, 1.5fr) minmax(300px, 1.15fr)
+                               minmax(150px, .55fr);
+    }
+    #lit-texto { grid-column: 1; }
+    #lit-detalle { grid-column: 2; }
+    #lit-leyenda { grid-column: 3; }
+}
+.ed-titulo { font-size: 16px; color: var(--marrón-tinta); margin: 0 0 2px; }
+.ed-subtitulo { font-size: 12.5px; color: var(--texto-secundario); margin: 0 0 10px; line-height: 1.45; }
+.ed-subtitulo-2 { font-size: 12px; color: var(--texto-secundario); margin: 6px 0 8px; }
+.ed-footer { font-size: 12px; color: var(--texto-secundario); margin-top: 14px; }
+
+.ed-caja {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+.ed-caja h4 { margin: 0 0 6px; font-size: 14px; color: var(--marrón-tinta); }
+.ed-nota { font-size: 12px; color: var(--texto-secundario); margin: 8px 0 0; }
+
+/* Indicadores editoriales verticales */
+.ed-indicador {
+    background: var(--blanco-crema);
+    border-left: 4px solid var(--verde-savia);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+.ed-indicador.bajo { border-left-color: var(--terracota); }
+.ed-indicador.medio { border-left-color: var(--aviso-texto); }
+.ed-indicador-fila {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13.5px; margin-bottom: 6px;
+}
+.ed-indicador-nombre { font-weight: bold; color: var(--texto-principal); }
+/* Iconos originales DetectStudio (SVG) junto al nombre: tamaño estable y
+   legible de un vistazo, sin desequilibrar la tarjeta ni la barra de color. */
+.ed-ind-icon { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; flex: none; }
+.ed-indicador-valor { color: var(--texto-principal); font-weight: 600; }
+.ed-indicador-mensaje { font-size: 12.5px; color: var(--texto-secundario); line-height: 1.5; margin-bottom: 8px; }
+.ed-indicador-recomendacion { font-size: 12.5px; color: var(--acerca-de); font-style: italic; }
+.ed-barra {
+    height: 8px; background: var(--border-suave); border-radius: 5px;
+    overflow: hidden; margin-bottom: 6px;
+}
+.ed-barra-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--verde-savia), #a8e6cf);
+    border-radius: 5px;
+    transition: width 0.6s ease;
+}
+.ed-indicador.bajo .ed-barra-fill {
+    background: linear-gradient(90deg, var(--terracota), #e8a87c);
+}
+.ed-indicador.medio .ed-barra-fill {
+    background: linear-gradient(90deg, #b59244, #dccfa0);
+}
+.ed-diagnostico {
+    background: var(--blanco-crema);
+    border: 1px dashed var(--border-suave);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+}
+.ed-diagnostico .dg-puntuacion { font-size: 22px; font-weight: bold; color: var(--marrón-tinta); }
+.ed-diagnostico .dg-texto { font-size: 13px; color: var(--texto-secundario); margin: 6px 0; }
+.ed-diagnostico ul { margin: 6px 0 0 18px; font-size: 12.5px; color: var(--acerca-de); }
+
+/* Categorías de escena (centro del dashboard) */
+.ed-categoria {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+.ed-categoria-fila {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; margin-bottom: 5px;
+}
+.ed-categoria-nombre { font-weight: bold; }
+.ed-cat-icon { width: 24px; height: 24px; vertical-align: middle; margin-right: 7px; flex: none; }
+.ed-categoria-escenas { font-size: 11.5px; color: var(--texto-secundario); }
+.ed-categoria-barra {
+    height: 8px; background: var(--border-suave); border-radius: 5px; overflow: hidden;
+}
+.ed-categoria-fill { height: 100%; border-radius: 5px; transition: width 0.6s ease; }
+
+.ed-coherencia-item {
+    background: #fff;
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+}
+
+/* --- Panel Literario (4 cajas) --- */
+/* El manuscrito es el elemento PRINCIPAL, el Detalle tiene su propia
+   columna amplia y la Leyenda queda proporcionada. Las tres cajas comparten
+   la fila y ninguna se solapa con las demás. */
+.lit-grid {
+    display: grid;
+    grid-template-columns: minmax(340px, 1.5fr) minmax(300px, 1.15fr) minmax(150px, .55fr);
+    gap: 16px;
+    align-items: stretch;
+    margin-top: 4px;
+}
+.lit-caja {
+    background: #ffffff;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 14px 16px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+.lit-texto { grid-column: 1; }
+.lit-detalle { grid-column: 2; }
+.lit-leyenda { grid-column: 3; }
+.lit-caja h4 { margin: 0 0 8px; color: var(--marrón-tinta); font-size: 15px; }
+.lit-subtitulo { font-size: 12.5px; color: var(--texto-secundario); margin: 0 0 8px; }
+.lit-html { font-size: 13px; line-height: 1.65; }
+.lit-html ul { margin: 6px 0 6px 18px; }
+.lit-html p { margin: 0 0 8px; }
+.lit-texto-resaltado {
+    /* manuscrito ancho y con scroll propio: no alarga la página sin límite */
+    max-height: 62vh;
+    overflow-y: auto;
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.lit-marca {
+    border-radius: 3px;
+    padding: 0 2px;
+    cursor: pointer;
+    color: #222;
+}
+.lit-marca:hover, .lit-marca.lit-activa { box-shadow: 0 0 0 2px rgba(44, 24, 16, 0.45); }
+/* Detalle ENRIQUECIDO de un elemento: bloque propio bajo el resumen */
+.lit-elemento {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-left: 4px solid var(--terracota);
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+.lit-elemento h5 { margin: 0 0 8px; font-size: 13px; color: var(--marrón-tinta); }
+.lit-elemento dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+.lit-elemento dt { color: var(--texto-secundario); font-weight: 600; }
+.lit-elemento dd { margin: 0; }
+.lit-elemento .lit-ctx {
+    display: block; margin: 4px 0; padding: 6px 9px;
+    background: #fff; border: 1px solid var(--border-suave);
+    border-radius: 6px; font-style: italic; color: #4a3728;
+}
+.lit-elemento .lit-accion { margin-top: 8px; font-weight: 600; }
+/* Lectura de la IA en segundo plano */
+.lit-ia {
+    margin-top: 12px; padding: 10px 12px;
+    background: #fff; border: 1px solid var(--border-suave);
+    border-left: 4px solid #6b8e23; border-radius: 8px;
+    font-size: 12.5px; line-height: 1.6;
+}
+.lit-ia h5 { margin: 0 0 6px; font-size: 13px; color: var(--marrón-tinta); }
+.lit-ia ul { margin: 6px 0 6px 16px; }
+.lit-ia-cargando { color: var(--texto-secundario); font-style: italic; }
+@media (max-width: 1180px) {
+    .lit-grid { grid-template-columns: minmax(300px, 1fr) minmax(280px, 1fr); }
+    .lit-leyenda { grid-column: 2; }
+}
+@media (max-width: 880px) {
+    /* móvil: cuadros en columna y en el orden útil */
+    .lit-grid { grid-template-columns: 1fr; }
+    .lit-texto, .lit-detalle, .lit-leyenda { grid-column: 1; }
+    .lit-texto-resaltado { max-height: 70vh; }
+}
+
+/* --- Panel Corrección --- */
+.corr-contador {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--texto-principal);
+    margin-bottom: 12px;
+}
+.corr-texto-caja {
+    background: #ffffff;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+.corr-texto-caja .lit-subtitulo { margin-bottom: 10px; }
+.corr-sugerencia {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-left: 4px solid var(--verde-savia);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    font-size: 13px;
+}
+.corr-marca-error {
+    background: #fdecec;
+    border-bottom: 2px solid var(--terracota);
+    cursor: pointer;
+    border-radius: 3px;
+}
+.corr-marca-error.seleccionada { background: #ffd4cf; }
+.corr-btn-aplicar {
+    display: inline-block; margin: 6px; padding: 6px 14px;
+    background: var(--verde-savia); color: #fff;
+    border: none; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+}
+
+/* --- Panel Traducciones --- */
+.trad-seccion {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.trad-seccion select {
+    background: var(--blanco-crema);
+    border: 1px solid var(--borde-campo);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 13px;
+}
+.trad-idiomas { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.trad-idiomas > div { display: flex; flex-direction: column; gap: 4px; }
+.trad-idiomas label { font-size: 12px; color: var(--texto-secundario); }
+.trad-flecha { font-size: 18px; color: var(--terracota); }
+.trad-instrucciones textarea { min-height: 60px; }
+.trad-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.trad-cabecera { font-size: 13px; color: var(--texto-secundario); margin: 8px 0; }
+
+/* --- Panel Consultas IA (2 columnas, bloque FUENTE) --- */
+.consultas-layout {
+    display: grid;
+    grid-template-columns: minmax(280px, 1.1fr) minmax(300px, 1.4fr);
+    gap: 20px;
+    align-items: start;
+}
+/* v3.20.12 · El cuadro de «estado vacío» se inserta al principio del
+   contenido; cuando el contenido es la rejilla de dos columnas debe ocupar
+   las DOS (medido: si no, la distribución se rompía y FUENTE caía a la
+   derecha con el resultado debajo del cuadro). */
+.consultas-layout > .estado-vacio { grid-column: 1 / -1; }
+.fuente-caja {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.fuente-titulo {
+    font-size: 12px; letter-spacing: 0.08em; font-weight: bold;
+    color: var(--texto-secundario); margin-bottom: 8px;
+}
+.radio-opcion {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; padding: 5px 4px; border-radius: 6px; cursor: pointer;
+}
+.radio-opcion:hover { background: rgba(136, 176, 75, 0.08); }
+.radio-opcion input:disabled { cursor: not-allowed; }
+/* Zonas de entrada del panel Consultes IA (v3.20.4).
+   La IMAGEN y la INSTRUCCIÓN son tarjetas del mismo estilo que FUENTE, para
+   que el recorrido se lea de un vistazo: modo → imagen → instrucción →
+   Analitzar. Antes la imagen estaba al final de la columna derecha, DEBAJO
+   del resultado: el usuario tenía que buscar el cargador después de leer. */
+#zona_imagen, #zona_instruccion {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 12px;
+}
+#zona_imagen label, #zona_instruccion label {
+    display: block; font-size: 12px; letter-spacing: .08em; font-weight: bold;
+    color: var(--texto-secundario); margin-bottom: 8px;
+}
+#zona_imagen input[type="file"] { width: 100%; font-size: 12.5px; }
+#nombre_imagen { font-size: 12px; color: var(--texto-secundario); margin-top: 6px; }
+#zona_instruccion textarea { width: 100%; min-height: 66px; resize: vertical; }
+
+.accion-secundaria {
+    background: var(--blanco-crema); color: var(--marrón-tinta);
+    border: 1px solid var(--border-suave);
+    padding: 7px 12px; font-size: 12.5px;
+}
+.parametro-mejora { margin-bottom: 10px; }
+.parametro-mejora label { display: block; font-size: 12px; color: var(--texto-secundario); margin-bottom: 4px; }
+.parametro-mejora select { width: 100%; }
+.estado-fuente {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+    margin-bottom: 12px;
+}
+.estado-fuente.ok { border-left: 4px solid var(--verde-savia); }
+.estado-fuente.aviso { border-left: 4px solid var(--terracota); }
+.resultado-cabecera {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+}
+.exportar select { font-size: 12px; margin-right: 6px; }
+.resultado-caja {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    max-height: 52vh;
+    overflow-y: auto;
+    white-space: pre-wrap;
+}
+/* v3.20.13 · Defecto del propietario: «el campo resultado se corta» (Imagen →
+   Imagen). El cuadro tenía `max-height: 52vh` con scroll interno, así que una
+   imagen alta quedaba RECORTADA y había que hacer scroll dentro del cuadro para
+   verla. Cuando el resultado ES una imagen, el cuadro se ajusta a ella: sin
+   recorte y sin scroll, con la imagen limitada al alto de la ventana para que
+   nunca desborde la página. Medido con una imagen de 600×1600. */
+.resultado-caja img { max-width: 100%; max-height: 74vh; object-fit: contain;
+    border-radius: 8px; margin-top: 10px; }
+.resultado-caja.con-imagen { max-height: none; overflow: visible; }
+.zona-imagen-imagen {
+    display: block; max-width: 100%; border-radius: 8px;
+    border: 1px solid var(--border-suave); margin: 8px 0;
+}
+.nombre-imagen { font-size: 12px; color: var(--texto-secundario); margin-top: 4px; }
+
+/* --- Modal genérico (Ribbon: ortografía, comentarios, ayuda, recuento, idioma) --- */
+.lib-modal-fondo {
+    position: fixed; inset: 0;
+    background: rgba(44, 24, 16, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+}
+.lib-modal {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    max-width: 640px;
+    width: min(94vw, 640px);
+    max-height: 82vh;
+    overflow-y: auto;
+    padding: 20px 24px;
+}
+.lib-modal h3 { color: var(--marrón-tinta); font-size: 17px; margin: 0 0 6px; }
+.lib-modal .lib-modal-cerrar {
+    background: transparent; border: none; font-size: 20px;
+    float: right; cursor: pointer; color: var(--texto-secundario);
+}
+.lib-modal .fila-error {
+    padding: 8px 10px; border: 1px solid var(--border-suave);
+    border-radius: 8px; margin-bottom: 6px; font-size: 13px;
+}
+.lib-modal .fila-error strong { color: var(--terracota); }
+.lib-modal p, .lib-modal li { font-size: 13.5px; line-height: 1.6; }
+
+/* --- Indicador IA actualizado --- */
+.resultados-ia .porcentaje {
+    height: 10px; background: var(--border-suave);
+    border-radius: 5px; overflow: hidden;
+}
+.resultados-ia .porcentaje::after {
+    content: ""; display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--verde-savia), #a8e6cf);
+    transition: width 0.6s ease;
+}
+.resultados-ia .ia .porcentaje::after { background: linear-gradient(90deg, var(--terracota), #e8a87c); }
+.resultados-ia .ambiguo .porcentaje::after { background: linear-gradient(90deg, #b59244, #dccfa0); }
+
+/* --- Responsive de superficie DetectStudio --- */
+@media (max-width: 1024px) {
+    .ed-dashboard {
+        grid-template-columns: 1fr;
+    }
+    /* La rejilla literaria tiene su propio responsive (v3.12.0): a partir de
+       881 px conserva dos columnas y NO apila el manuscrito. */
+    .consultas-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ══════════════════════════════════════════════════════════════
+   ESTADOS VACIOS Y PROGRESO (v2.7.0, Bloque B)
+   Un unico componente para todos los paneles: explica que ocurre y
+   que puede hacer el usuario. El progreso es INDETERMINADO salvo
+   donde hay calculo real; nunca falso.
+   ══════════════════════════════════════════════════════════════ */
+.estado-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--esp-2);
+    padding: var(--esp-6) var(--esp-4);
+    margin: var(--esp-2) 0 var(--esp-3);
+    background: var(--blanco-crema);
+    border: 1px dashed var(--border-suave);
+    border-radius: 10px;
+    color: var(--texto-secundario);
+}
+.estado-vacio-icono { font-size: 30px; line-height: 1; }
+.estado-vacio-titulo {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--texto-principal);
+    font-family: 'Libre Baskerville', Georgia, serif;
+}
+.estado-vacio-texto { margin: 0; font-size: 13px; max-width: 46ch; }
+.estado-vacio-accion { margin-top: var(--esp-1); }
+
+/* Progreso indeterminado: banda + etapa en curso (aria-live) */
+#lds-progreso {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    gap: var(--esp-3);
+    padding: var(--esp-2) var(--esp-4);
+    background: var(--marrón-tinta);
+    color: var(--blanco-crema);
+    font-size: 13px;
+}
+#lds-progreso.activo { display: flex; }
+#lds-progreso-etapa { flex: 1; min-width: 0; }
+#lds-progreso-barra {
+    flex: 0 0 120px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(250, 246, 233, .25);
+    overflow: hidden;
+}
+#lds-progreso-barra::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: 40%;
+    border-radius: 999px;
+    background: var(--verde-savia);
+    animation: lds-indeterminado 1.1s ease-in-out infinite;
+}
+@keyframes lds-indeterminado {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #lds-progreso-barra::after { animation: none; width: 100%; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BUSCADOR DE ACCIONES (v2.7.0, Bloque D) — paleta Cmd+K
+   ══════════════════════════════════════════════════════════════ */
+#paleta-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12vh 16px 16px;
+    background: rgba(44, 24, 16, .45);
+}
+#paleta-caja {
+    width: min(560px, 100%);
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(44, 24, 16, .35);
+    overflow: hidden;
+}
+#paleta-buscador {
+    width: 100%;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid var(--border-suave);
+    padding: var(--esp-4);
+    font-size: 15px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--texto-principal);
+}
+#paleta-buscador:focus { outline: none; }
+#paleta-lista {
+    list-style: none;
+    margin: 0;
+    padding: var(--esp-1);
+    max-height: 46vh;
+    overflow-y: auto;
+}
+.paleta-opcion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: 10px var(--esp-3);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--texto-principal);
+}
+.paleta-opcion.paleta-activa,
+.paleta-opcion:hover { background: var(--hover-fondo); }
+.paleta-op-cat {
+    font-size: 11.5px;
+    color: var(--texto-secundario);
+    white-space: nowrap;
+}
+.paleta-vacio { padding: var(--esp-4); text-align: center; color: var(--texto-secundario); font-size: 13px; }
+#paleta-pie {
+    margin: 0;
+    padding: var(--esp-2) var(--esp-3);
+    font-size: 11.5px;
+    color: var(--texto-secundario);
+    border-top: 1px solid var(--border-suave);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CORRECCIÓN CON CATEGORÍAS (v2.7.0, Bloque E) — chips accesibles
+   Texto sobre fondo tintado: todas las combinaciones >= 4.5:1
+   (medido con contrast.py sobre los tokens reales).
+   ══════════════════════════════════════════════════════════════ */
+.corr-chip {
+    display: inline-block;
+    padding: 1px 9px;
+    margin-right: 6px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    vertical-align: middle;
+}
+.corr-cat-ortografia { background: rgba(160, 64, 0, .12); color: var(--terracota); }
+.corr-cat-puntuacion { background: rgba(138, 106, 31, .14); color: var(--aviso-texto); }
+.corr-cat-duplicado  { background: rgba(82, 122, 28, .14); color: var(--exito-texto); }
+.corr-cat-revisar    { background: var(--hover-fondo); color: var(--texto-secundario); }
+
+/* ══════════════════════════════════════════════════════════════
+   MODO LECTURA SIN DISTRACCIONES (v2.7.0, Bloque G)
+   Solo se oculta cromo visual; el documento y su estado no cambian.
+   ══════════════════════════════════════════════════════════════ */
+body.modo-lectura .ribbon,
+body.modo-lectura .app-nav,
+body.modo-lectura .panel-header .panel-titulo .panel-descripcion,
+body.modo-lectura #btn-paleta,
+body.modo-lectura #btn-abrir-admin { display: none !important; }
+body.modo-lectura .app-header { padding: var(--esp-2) var(--esp-4); }
+body.modo-lectura .app-main { padding: var(--esp-4) var(--esp-2); }
+body.modo-lectura .panel { box-shadow: none; border: 0; }
+body.modo-lectura .doc-editor,
+body.modo-lectura .doc-contenido {
+    max-width: 44rem;
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.75;
+    box-shadow: none;
+    border: 0;
+}
+#lds-salir-lectura {
+    position: fixed;
+    top: var(--esp-2);
+    right: var(--esp-2);
+    z-index: 60;
+    padding: 8px 14px;
+    border: 1px solid var(--borde-campo);
+    border-radius: 999px;
+    background: var(--blanco-crema);
+    color: var(--marrón-tinta);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(44, 24, 16, .2);
+}
+#lds-salir-lectura:hover { background: var(--hover-fondo); }
+
+/* ══════════════════════════════════════════════════════════════
+   IMPRESIÓN (v2.7.0, Bloque G) — antes no existía @media print
+   Imprime SOLO el panel activo y sin estados vacíos: el resultado
+   del «Guardar como PDF» del navegador es un documento legible.
+   ══════════════════════════════════════════════════════════════ */
+@media print {
+    @page { margin: 18mm 16mm; }
+    html, body { background: #fff !important; }
+    .app-header, .app-nav, .ribbon, #lds-progreso, .estado-vacio,
+    #btn-paleta, #btn-abrir-admin, #lds-salir-lectura, #paleta-fondo,
+    .header-actions, .doc-tools-der, .doc-tools-izq, .panel-acciones,
+    .btn-menu-datos, .ribbon-btn, .menu-formatos { display: none !important; }
+    .app-main { padding: 0 !important; }
+    .panel { display: none !important; }
+    .panel.active {
+        display: block !important;
+        box-shadow: none !important;
+        border: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+    }
+    .panel-header { border: 0 !important; padding: 0 0 var(--esp-3) !important; }
+    .doc-editor, .doc-contenido, .lit-manuscrito, .resultado-caja {
+        box-shadow: none !important;
+        border: 0 !important;
+        background: #fff !important;
+        font-size: 11.5pt !important;
+        line-height: 1.6 !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    h1, h2, h3, h4 { page-break-after: avoid; break-after: avoid; }
+    p, li { orphans: 3; widows: 3; }
+    .scene-cards, .lit-caja, .corr-sugerencia { break-inside: avoid; }
+    a[href]::after { content: ""; }   /* sin URLs de apoyo en papel */
+}
+
+/* Accesible: etiqueta visible solo para lectores de pantalla */
+.sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLOSARIO DEL DOCUMENTO (v2.7.0, Bloque F)
+   ══════════════════════════════════════════════════════════════ */
+.glosario-caja {
+    margin: var(--esp-3) 0;
+    padding: var(--esp-2) var(--esp-3);
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    font-size: 13px;
+}
+.glosario-caja summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--marrón-tinta);
+    padding: 2px 0;
+}
+.glosario-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    margin: var(--esp-2) 0 var(--esp-1);
+}
+.glosario-form input, .glosario-form select {
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border: 1px solid var(--borde-campo);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+    font-family: inherit;
+}
+.glosario-form input#glosario-termino { flex: 1 1 160px; }
+.glosario-form input#glosario-definicion { flex: 2 1 220px; }
+.glosario-error { color: var(--terracota); font-size: 12.5px; min-height: 16px; margin: 0; }
+.glosario-lista { list-style: none; margin: var(--esp-1) 0; padding: 0; }
+.glosario-item {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px 0;
+    border-bottom: 1px dashed var(--border-suave);
+}
+.glosario-item:last-child { border-bottom: 0; }
+.glosario-tipo {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--aviso-texto);
+    background: rgba(138, 106, 31, .12);
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+.glosario-def { color: var(--texto-secundario); font-size: 12.5px; }
+.glosario-borrar {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--texto-secundario);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+.glosario-borrar:hover { background: var(--hover-fondo); color: var(--terracota); }
+.glosario-vacio { color: var(--texto-secundario); font-size: 12.5px; padding: 4px 0; }
+.glosario-usar { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--texto-secundario); cursor: pointer; }
+
+/* ══════════════════════════════════════════════════════════════
+   OCR local (v3.0.0): aviso de consentimiento, progreso y avisos.
+   Reutiliza las variables de color de la aplicación.
+   ══════════════════════════════════════════════════════════════ */
+.ocr-lista {
+    margin: 8px 0 10px;
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--texto-secundario);
+}
+.ocr-lista li { margin: 3px 0; }
+.ocr-nota {
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+    background: var(--marfil);
+    border-left: 3px solid var(--oro);
+    padding: 8px 10px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+}
+.ocr-campo {
+    display: block;
+    font-size: 13px;
+    color: var(--texto-secundario);
+    margin: 10px 0 4px;
+}
+.ocr-select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--borde-campo);
+    border-radius: 6px;
+    background: var(--blanco-crema);
+    color: var(--marrón-tinta);
+    font-size: 13px;
+}
+.ocr-botones {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+}
+.ocr-secundario {
+    background: var(--marfil);
+    color: var(--marrón-tinta);
+    border: 1px solid var(--border-suave);
+}
+.ocr-doc {
+    font-size: 13px;
+    color: var(--texto-secundario);
+    margin: 0 0 8px;
+    word-break: break-all;
+}
+.ocr-barra {
+    height: 10px;
+    background: var(--marfil);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--border-suave);
+}
+.ocr-barra-relleno {
+    height: 100%;
+    width: 3%;
+    background: var(--verde-savia);
+    transition: width .25s ease;
+}
+.ocr-estado {
+    font-size: 13.5px;
+    margin: 10px 0 2px;
+    color: var(--marrón-tinta);
+}
+.ocr-detalle {
+    font-size: 12px;
+    color: var(--texto-secundario);
+    min-height: 16px;
+}
+.ocr-nota-idioma { border-left-color: var(--marrón-tinta); }
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PANTALLA DE ACCESO (v3.7.0) — identidad propia de LibraryDS
+   Marrón, crema y dorado. Dos zonas en escritorio, una columna en móvil.
+   Todo prefijado .lds-login-*: no toca el resto de la aplicación.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Fondo: crema cálido con dos degradados discretos (oro y marrón).
+   `overflow-y:auto` + `margin:auto` en la tarjeta: si la tarjeta es más alta
+   que la ventana, la página se desplaza en lugar de recortar la tarjeta por
+   arriba y por abajo (fallo que se manifestaba en Safari). */
+.lds-login-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 99998;
+    display: flex;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: clamp(16px, 3.5vh, 40px) clamp(12px, 4vw, 32px);
+    padding-left: max(clamp(12px, 4vw, 32px), env(safe-area-inset-left));
+    padding-right: max(clamp(12px, 4vw, 32px), env(safe-area-inset-right));
+    padding-top: max(clamp(16px, 3.5vh, 40px), env(safe-area-inset-top));
+    padding-bottom: max(clamp(16px, 3.5vh, 40px), env(safe-area-inset-bottom));
+    background-color: var(--marfil);
+    background-image:
+        radial-gradient(1100px 520px at 8% -12%, rgba(181, 146, 68, .20), rgba(181, 146, 68, 0) 62%),
+        radial-gradient(900px 480px at 102% 4%, rgba(62, 39, 35, .16), rgba(62, 39, 35, 0) 58%),
+        linear-gradient(158deg, #faf6e9 0%, #f4ecdc 52%, #ecdfc6 100%);
+    font-family: 'Libre Baskerville', serif, system-ui, -apple-system, BlinkMacSystemFont;
+    color: var(--texto-principal);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Tarjeta: `margin:auto` centra sin recortar cuando sobra altura. */
+.lds-login-tarjeta {
+    margin: auto;
+    width: min(1000px, 100%);
+    background: var(--blanco-crema);
+    border: 1px solid rgba(181, 146, 68, .38);
+    border-radius: clamp(14px, 2vw, 20px);
+    box-shadow: 0 26px 70px rgba(44, 24, 16, .26), 0 2px 8px rgba(44, 24, 16, .10);
+    overflow: hidden;
+}
+
+/* Franja superior fina: solo el selector de idioma, para no robar altura. */
+.lds-login-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--esp-3);
+    padding: 10px clamp(14px, 2.5vw, 22px);
+    border-bottom: 1px solid rgba(224, 213, 197, .7);
+    background: rgba(245, 240, 234, .6);
+}
+
+/* Cuerpo a dos zonas. En móvil, una sola columna (ver media query). */
+.lds-login-cuerpo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+}
+
+.lds-login-col {
+    padding: clamp(20px, 3vw, 34px) clamp(18px, 2.6vw, 32px) clamp(22px, 3vw, 32px);
+    min-width: 0;
+}
+
+/* Zona izquierda: identidad + acceso. Fondo marrón en degradado. */
+.lds-login-col-izq {
+    background: linear-gradient(165deg, #4e342e 0%, #3e2723 58%, #32211c 100%);
+    color: var(--blanco-crema);
+    display: flex;
+    flex-direction: column;
+}
+
+.lds-login-col-der {
+    background: var(--blanco-crema);
+    border-left: 1px solid rgba(181, 146, 68, .30);
+}
+
+/* ── Identidad (logo, nombre y descripción) ─────────────────────────────── */
+.lds-login-identidad {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: clamp(16px, 2.4vh, 24px);
+}
+
+/* El logo se ve COMPLETO: tamaño fijo, proporción 1:1 conservada y
+   `object-fit: contain` para que ningún recorte lo deforme nunca. */
+.lds-login-logo {
+    width: clamp(52px, 8vw, 68px);
+    height: clamp(52px, 8vw, 68px);
+    flex: 0 0 auto;
+    border-radius: 16px;
+    object-fit: contain;
+    display: block;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .30);
+}
+
+.lds-login-nombre {
+    font-size: clamp(20px, 2.6vw, 26px);
+    font-weight: 700;
+    letter-spacing: .3px;
+    line-height: 1.15;
+    color: #fff;
+}
+
+.lds-login-lema {
+    font-size: 12.5px;
+    line-height: 1.35;
+    opacity: .86;
+    margin-top: 3px;
+}
+
+/* ── Títulos de cada zona ───────────────────────────────────────────────── */
+.lds-login-zona-tit {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(181, 146, 68, .30);
+}
+
+.lds-login-col-izq .lds-login-zona-tit { color: rgba(250, 246, 233, .78); border-bottom-color: rgba(250, 246, 233, .22); }
+.lds-login-col-der .lds-login-zona-tit { color: var(--texto-secundario); }
+
+/* ── Campos ─────────────────────────────────────────────────────────────── */
+.lds-login-campo { margin-bottom: 14px; }
+
+.lds-login-label {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    /* La etiqueta enfoca su campo al tocarla: se le da altura cómoda. */
+    min-height: 24px;
+}
+
+.lds-login-col-izq .lds-login-label { color: rgba(250, 246, 233, .92); }
+.lds-login-col-der .lds-login-label { color: var(--texto-principal); }
+
+/* 16px mínimo: evita que Safari para iPhone amplíe la página al enfocar. */
+.lds-login-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    font-size: 16px;
+    font-family: inherit;
+    color: var(--texto-principal);
+    background: #fffdf8;
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lds-login-col-izq .lds-login-input {
+    background: rgba(255, 253, 248, .96);
+}
+
+.lds-login-input:focus {
+    outline: none;
+    border-color: var(--borde-campo);
+    box-shadow: 0 0 0 3px rgba(181, 146, 68, .28);
+}
+
+/* Contraseña con botón de mostrar/ocultar dentro del campo. */
+.lds-login-pass-caja { position: relative; }
+
+.lds-login-pass-caja .lds-login-input { padding-right: 46px; }
+
+.lds-login-ojo {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    line-height: 1;
+    color: var(--texto-secundario);
+    background: transparent;
+    border: 0;
+    border-radius: 0 10px 10px 0;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lds-login-ojo:hover { color: var(--texto-principal); background: rgba(181, 146, 68, .12); }
+.lds-login-ojo:focus-visible { outline: 2px solid var(--borde-campo); outline-offset: -2px; }
+
+/* Fila de «recordar sesión» + enlace de recuperación. */
+.lds-login-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 2px 0 12px;
+}
+
+.lds-login-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    min-height: 32px;
+}
+
+.lds-login-col-izq .lds-login-check { color: rgba(250, 246, 233, .92); }
+.lds-login-col-der .lds-login-check { color: var(--texto-principal); }
+
+.lds-login-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--texto-secundario);
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+/* La etiqueta entera es el objetivo táctil (44 px), no solo la casilla. */
+.lds-login-check { min-height: 44px; padding: 4px 2px; }
+
+/* ── Botones ────────────────────────────────────────────────────────────── */
+.lds-login-btn {
+    width: 100%;
+    /* 44px de alto mínimo: objetivo táctil cómodo en iPhone. */
+    min-height: 46px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .15s ease, background .15s ease;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lds-login-btn:active { transform: translateY(1px); }
+
+.lds-login-btn--principal {
+    border: 0;
+    color: var(--blanco-crema);
+    background: linear-gradient(165deg, #5d4037 0%, #3e2723 100%);
+    box-shadow: 0 6px 16px rgba(62, 39, 35, .30);
+}
+
+.lds-login-btn--principal:hover {
+    background: linear-gradient(165deg, #6d4c41 0%, #4e342e 100%);
+    box-shadow: 0 8px 20px rgba(62, 39, 35, .36);
+}
+
+.lds-login-btn--oro {
+    border: 1px solid var(--borde-campo);
+    color: var(--texto-principal);
+    background: linear-gradient(165deg, #fffdf6 0%, #f6efdf 100%);
+}
+
+.lds-login-btn--oro:hover { background: linear-gradient(165deg, #fdf6e6 0%, #f1e6cd 100%); }
+
+.lds-login-btn--fantasma {
+    border: 1px solid rgba(250, 246, 233, .45);
+    color: var(--blanco-crema);
+    background: transparent;
+}
+
+.lds-login-btn--fantasma:hover { background: rgba(250, 246, 233, .12); }
+
+.lds-login-btn--alineado { width: auto; min-height: 44px; padding: 11px 16px; }
+
+/* ── Enlaces y textos de apoyo ──────────────────────────────────────────── */
+.lds-login-enlace {
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    background: none;
+    border: 0;
+    padding: 10px 4px;
+    cursor: pointer;
+    font-family: inherit;
+    /* 44 px: objetivo táctil mínimo de Apple para iPhone. */
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.lds-login-col-izq .lds-login-enlace { color: #e8d9b8; }
+.lds-login-col-izq .lds-login-enlace:hover { color: #fff; }
+.lds-login-col-der .lds-login-enlace:hover { color: var(--texto-principal); }
+
+.lds-login-error {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #b91c1c;
+    min-height: 18px;
+    margin: 0 0 10px;
+}
+
+.lds-login-nota { font-size: 12px; line-height: 1.45; margin: 8px 0 0; color: #6d4c41; }
+.lds-login-aviso { font-size: 12.5px; line-height: 1.45; margin: 10px 0 0; color: #475569; }
+
+/* Columna izquierda (fondo marrón): los colores anteriores son para el fondo
+   claro y se leían muy mal sobre marrón. Mismo crema que el resto de la
+   pantalla, con la fuerza justa para no cansar la vista. */
+.lds-login-col-izq .lds-login-aviso,
+.lds-login-col-izq .lds-login-nota,
+.lds-login-col-izq .lds-login-bloque-tit { color: rgba(250, 246, 233, .92); }
+
+.lds-login-col-izq .lds-login-sep { color: rgba(250, 246, 233, .82); }
+
+.lds-login-col-izq .lds-login-error { color: #ffb4a8; }
+
+/* Separador «o» */
+.lds-login-sep {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 16px 0 12px;
+    font-size: 12px;
+    color: #6d4c41;
+}
+
+.lds-login-sep::before,
+.lds-login-sep::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(224, 213, 197, .9);
+}
+
+.lds-login-sep--claro::before,
+.lds-login-sep--claro::after { background: rgba(250, 246, 233, .28); }
+
+/* Sub-bloques (prueba gratuita, clave Pro) sobre fondo suave. */
+.lds-login-bloque {
+    background: rgba(245, 240, 234, .72);
+    border: 1px solid rgba(224, 213, 197, .85);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+}
+
+.lds-login-bloque-tit {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--texto-principal);
+    margin: 0 0 4px;
+    line-height: 1.3;
+}
+
+.lds-login-fila-campo { display: flex; gap: 8px; align-items: stretch; }
+.lds-login-fila-campo .lds-login-input { flex: 1; min-width: 0; }
+.lds-login-fila-campo .lds-login-btn { flex: 0 0 auto; }
+
+/* Vistas alternativas (recuperar / cambiar contraseña) dentro de la zona
+   izquierda: ocupan el sitio del formulario de acceso. */
+#lds-login-campos, #lds-rec-vista, #lds-reset-vista { width: 100%; }
+
+/* Selector de idioma dentro de la pantalla de acceso: mismo objetivo táctil
+   que el resto de controles (lo pinta i18n.js). */
+#zona-idioma-login { display: flex; justify-content: flex-end; align-items: center; }
+.lds-login-cabecera button,
+.lds-login-cabecera select { min-height: 44px; }
+
+/* ── Móvil: una sola columna ────────────────────────────────────────────── */
+@media (max-width: 860px) {
+    .lds-login-cuerpo { grid-template-columns: 1fr; }
+
+    /* En móvil el orden natural es: identidad y acceso, y después el
+       registro. La columna izquierda conserva el fondo marrón (identidad),
+       así que se dibuja como una cabecera cálida, no como un bloque pesado. */
+    .lds-login-col-izq { padding-bottom: 22px; }
+    .lds-login-col-der { border-left: 0; border-top: 1px solid rgba(181, 146, 68, .30); }
+}
+
+@media (max-width: 420px) {
+    .lds-login-fondo { padding-left: 10px; padding-right: 10px; }
+    .lds-login-col { padding-left: 16px; padding-right: 16px; }
+    .lds-login-fila-campo { flex-direction: column; }
+    .lds-login-fila-campo .lds-login-btn { width: 100%; }
+    .lds-login-fila { justify-content: flex-start; }
+}
+
+/* Pantallas muy bajas (iPhone en horizontal): se reduce el respiro. */
+@media (max-height: 620px) {
+    .lds-login-identidad { margin-bottom: 12px; }
+    .lds-login-logo { width: 44px; height: 44px; border-radius: 12px; }
+    .lds-login-campo { margin-bottom: 10px; }
+}
+
+/* Respeto por «sin animación» del sistema. */
+@media (prefers-reduced-motion: reduce) {
+    .lds-login-btn, .lds-login-input { transition: none; }
+    .lds-login-btn:active { transform: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PESTAÑA TRADUCCIÓN · v3.15.0 — capa de diseño profesional
+   ──────────────────────────────────────────────────────────────────────────
+   Sistema propio sobre las variables de identidad existentes (no las pisa):
+     · rejilla de 5 zonas con función reconocible;
+     · tarjetas homogéneas por categoría (mismos radio, espaciado y borde);
+     · escala de espaciado 4/8/12/16/24 ya definida en :root;
+     · adaptativo escritorio → portátil → tableta → móvil (sin desbordes:
+       min-width:0 y overflow-wrap en los contenedores de texto);
+     · RTL: el resultado en árabe se invierte sin romper la interfaz;
+     · estados de trabajo (progreso, aviso, fallo) con el mismo lenguaje visual.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Arquitectura: zonas apiladas con respiro uniforme ─────────────── */
+.trad-app {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-4);
+    max-width: 1180px;
+}
+
+.trad-zona {
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 10px;
+    padding: var(--esp-4);
+    min-width: 0;
+}
+
+.trad-zona-tit {
+    margin: 0 0 var(--esp-3);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--texto-secundario);
+}
+
+.trad-zona-desc {
+    margin: -6px 0 var(--esp-3);
+    font-size: 13px;
+    color: var(--texto-secundario);
+}
+
+/* ── 2. Zona de dirección: 4 columnas alineadas ────────────────────────── */
+.trad-direccion {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr auto 1fr;
+    align-items: end;
+    gap: var(--esp-3);
+}
+
+.trad-campo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-1);
+    min-width: 0;
+}
+
+.trad-campo > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-secundario);
+}
+
+.trad-campo-fila {
+    display: flex;
+    gap: var(--esp-2);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.trad-campo select,
+.trad-campo textarea,
+.trad-campo input {
+    width: 100%;
+    min-width: 0;
+}
+
+.trad-campo--ancho { grid-column: 1 / -1; }
+
+.trad-flecha {
+    font-size: 20px;
+    color: var(--terracota);
+    padding-bottom: 10px;
+    line-height: 1;
+}
+
+.trad-nota-campo {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    color: var(--texto-secundario);
+    min-height: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* ── 3. Zona de opciones ──────────────────────────────────────────────── */
+.trad-opciones {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--esp-3);
+}
+
+.trad-glosario { margin: 0; }
+
+/* ── 4. Zona de textos: dos columnas iguales ──────────────────────────── */
+.trad-textos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--esp-4);
+    align-items: stretch;
+}
+
+.trad-caja {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+    min-width: 0;
+}
+
+.trad-caja > label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--texto-secundario);
+}
+
+.trad-caja textarea {
+    flex: 1 1 auto;
+    min-height: 220px;
+    resize: vertical;
+}
+
+.trad-resultado-cuerpo {
+    flex: 1 1 auto;
+    min-height: 220px;
+    max-height: 520px;
+    overflow-y: auto;
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: var(--esp-3);
+    background: #fff;
+    font-size: 14.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.trad-resultado-cuerpo.trad-rtl {
+    text-align: right;
+    direction: rtl;
+}
+
+.trad-contador {
+    margin: 0;
+    font-size: 11.5px;
+    color: var(--texto-secundario);
+    min-height: 14px;
+}
+
+.trad-placeholder {
+    color: var(--texto-secundario);
+    font-style: italic;
+    margin: 0;
+}
+
+/* Cabecera de resultado: par de idiomas a la izquierda, motor a la derecha */
+.trad-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2) var(--esp-3);
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 var(--esp-2);
+    padding-bottom: var(--esp-2);
+    border-bottom: 1px solid var(--border-suave);
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+}
+
+.trad-motor {
+    font-size: 11.5px;
+    color: var(--acerca-de);
+    overflow-wrap: anywhere;
+}
+
+.trad-texto-final {
+    margin: 0;
+    white-space: pre-wrap;
+}
+
+/* ── 5. Acciones: alineadas en una sola fila que puede envolver ────────── */
+.trad-acciones-zona {
+    margin-top: var(--esp-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+}
+
+.trad-botones {
+    display: flex;
+    gap: var(--esp-2);
+    flex-wrap: wrap;
+}
+
+.trad-botones .btn-accion { margin-top: 0; }
+
+.trad-acciones {
+    display: flex;
+    gap: var(--esp-2);
+    flex-wrap: wrap;
+}
+
+.trad-acciones[hidden] { display: none; }
+
+/* ── 6. Estados de trabajo ────────────────────────────────────────────── */
+.trad-estado {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    margin: 0;
+    color: var(--texto-secundario);
+}
+
+.trad-spin {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--border-suave);
+    border-top-color: var(--terracota);
+    border-radius: 50%;
+    display: inline-block;
+    animation: trad-girar .9s linear infinite;
+    flex: none;
+}
+
+@keyframes trad-girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .trad-spin { animation: none; }
+}
+
+.trad-aviso {
+    margin: var(--esp-2) 0 0;
+    padding: var(--esp-2);
+    border-left: 3px solid var(--aviso-texto);
+    background: rgba(138, 106, 31, .08);
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--texto-principal);
+}
+
+.trad-fallo {
+    margin: var(--esp-2) 0 0;
+    padding: var(--esp-2);
+    border-left: 3px solid var(--terracota);
+    background: rgba(160, 64, 0, .07);
+    border-radius: 4px;
+    font-size: 13.5px;
+    color: var(--texto-principal);
+}
+
+.trad-nota {
+    margin: var(--esp-2) 0 0;
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+}
+
+/* ── 7. Expresiones idiomáticas: tarjetas homogéneas ──────────────────── */
+.trad-exp-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--esp-3);
+}
+
+.trad-tarjeta {
+    border: 1px solid var(--border-suave);
+    border-radius: 8px;
+    padding: var(--esp-3);
+    background: #fff;
+    min-width: 0;
+}
+
+.trad-exp-cab {
+    display: flex;
+    align-items: baseline;
+    gap: var(--esp-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--esp-2);
+    padding-bottom: var(--esp-2);
+    border-bottom: 1px solid var(--border-suave);
+}
+
+.trad-exp-num {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--verde-savia);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.trad-exp-orig {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--marrón-tinta);
+    overflow-wrap: anywhere;
+}
+
+.trad-exp-reg {
+    margin-left: auto;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--texto-secundario);
+    border: 1px solid var(--border-suave);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+}
+
+.trad-exp-dudosa {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px dashed var(--aviso-texto);
+    color: var(--aviso-texto);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+    flex: none;
+}
+
+.trad-exp-dl {
+    display: grid;
+    grid-template-columns: minmax(120px, auto) 1fr;
+    gap: var(--esp-1) var(--esp-3);
+    margin: 0;
+    font-size: 13px;
+}
+
+.trad-exp-dl dt {
+    font-weight: 600;
+    color: var(--texto-secundario);
+}
+
+.trad-exp-dl dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.trad-exp-alt {
+    margin: var(--esp-2) 0 0;
+    font-size: 12.5px;
+    color: var(--texto-secundario);
+    overflow-wrap: anywhere;
+}
+
+.trad-exp-tarjeta--dudosa { border-style: dashed; }
+
+/* ── 8. Calidad: avisos y notas en columna ────────────────────────────── */
+.trad-calidad {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-1);
+}
+
+/* ── 9. Adaptativo ────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .trad-direccion { grid-template-columns: 1fr 1fr; }
+    .trad-flecha { display: none; }
+    .trad-textos { grid-template-columns: 1fr; }
+    .trad-caja textarea { min-height: 160px; }
+    .trad-resultado-cuerpo { min-height: 160px; max-height: none; }
+}
+
+@media (max-width: 640px) {
+    .trad-app { gap: var(--esp-3); }
+    .trad-zona { padding: var(--esp-3); }
+    .trad-direccion { grid-template-columns: 1fr; }
+    .trad-exp-lista { grid-template-columns: 1fr; }
+    .trad-exp-dl { grid-template-columns: 1fr; }
+    .trad-exp-dl dt { margin-top: var(--esp-2); }
+    .trad-botones .btn-accion { flex: 1 1 auto; }
+}
+
+/* ── 10. Informe de motor y análisis morfológico (v3.15.1) ────────────── */
+.trad-calidad .trad-zona-tit { margin-top: var(--esp-3); }
+.trad-mor-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--esp-2);
+    margin-top: var(--esp-2);
+}
+.trad-mor-pal {
+    font-weight: 700;
+    color: var(--marrón-tinta);
+    margin-right: 6px;
+}
+.trad-mor-lem {
+    color: var(--exito-texto);
+    margin-right: 6px;
+}
+.trad-mor-cat {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--texto-secundario);
+    border: 1px solid var(--border-suave);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-right: 6px;
+}
+.trad-mor-det, .trad-mor-sen {
+    display: block;
+    font-size: 12px;
+    color: var(--texto-secundario);
+    overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+    .trad-mor-lista { grid-template-columns: 1fr; }
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   ESCRITOR — sección integrada en LibraryDS (v3.16.0)
+   Reutiliza las variables de color existentes: misma identidad marrón/crema.
+   ══════════════════════════════════════════════════════════════════════ */
+.esc-libro { margin: 0 0 14px; }
+.esc-ayuda { margin: 0 0 12px; font-size: 13px; line-height: 1.45;
+    color: var(--texto-secundario); }
+.esc-libro-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.esc-libro-lbl { font-size: 13px; font-weight: 600; color: var(--texto-secundario); }
+.esc-libro-sel { flex: 1; min-width: 180px; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-btn { border: 0; border-radius: 8px; padding: 9px 14px;
+    background: linear-gradient(160deg, #6d4c41 0%, #4e342e 100%);
+    color: var(--blanco-crema); font: inherit; font-weight: 600; cursor: pointer; }
+.esc-btn:hover { filter: brightness(1.08); }
+.esc-btn:disabled { opacity: .6; cursor: default; }
+.esc-btn2 { border: 1px solid var(--borde-campo); border-radius: 8px;
+    padding: 9px 14px; background: #fff; color: var(--texto-principal);
+    font: inherit; font-weight: 600; cursor: pointer; }
+.esc-btn2:hover { background: var(--hover-fondo); }
+.esc-btn2--peligro { border-color: #b91c1c; color: #b91c1c; }
+.esc-vacio { text-align: center; padding: 26px 16px;
+    background: rgba(245, 240, 234, .72); border: 1px solid var(--border-suave);
+    border-radius: 12px; }
+.esc-vacio p { margin: 0 0 12px; color: var(--texto-secundario); }
+.esc-vacio-txt { color: var(--texto-secundario); font-size: 13px; margin: 8px 0; }
+.esc-universos { margin-top: 6px; }
+.esc-pestanas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.esc-pestana { border: 1px solid var(--border-suave); border-radius: 999px;
+    padding: 7px 14px; background: #fff; color: var(--texto-secundario);
+    font: inherit; font-size: 13px; cursor: pointer; }
+.esc-pestana.active { background: linear-gradient(160deg, #6d4c41 0%, #4e342e 100%);
+    color: var(--blanco-crema); border-color: transparent; }
+.esc-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.esc-cat { display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border-suave); border-radius: 8px;
+    padding: 7px 12px; background: #fff; color: var(--texto-secundario);
+    font: inherit; font-size: 12.5px; cursor: pointer; }
+.esc-cat.active { border-color: var(--borde-campo);
+    background: rgba(245, 240, 234, .9); color: var(--texto-principal);
+    font-weight: 600; }
+.esc-cat-ico { font-size: 14px; }
+.esc-lista-cabeza { display: flex; justify-content: space-between;
+    align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.esc-lista-cabeza h3 { margin: 0; font-size: 15px; color: var(--texto-principal); }
+.esc-lista { list-style: none; margin: 0; padding: 0; }
+.esc-item { border: 1px solid var(--border-suave); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.esc-item b { color: var(--texto-principal); }
+.esc-item p { margin: 4px 0 0; font-size: 13px; color: var(--texto-secundario);
+    white-space: pre-wrap; }
+.esc-notas { font-style: italic; }
+.esc-cuando { font-size: 12px; color: var(--texto-secundario); }
+.esc-item-acciones { display: inline-flex; gap: 6px; margin-top: 6px; }
+.esc-mini { border: 1px solid var(--border-suave); border-radius: 6px;
+    padding: 4px 9px; background: #fff; color: var(--texto-secundario);
+    font: inherit; font-size: 12px; cursor: pointer; }
+.esc-mini:hover { background: var(--hover-fondo); }
+.esc-mini--peligro { border-color: #b91c1c; color: #b91c1c; }
+.esc-form { max-width: 620px; }
+.esc-form label { display: block; margin-bottom: 10px; font-size: 13px;
+    font-weight: 600; color: var(--texto-secundario); }
+.esc-form input, .esc-form textarea, .esc-form select { display: block;
+    width: 100%; margin-top: 4px; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-form textarea { resize: vertical; }
+.esc-form-fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.esc-form-msg { font-size: 12.5px; min-height: 16px; margin: 6px 0 0; }
+.esc-editor-cabeza { display: flex; gap: 8px; flex-wrap: wrap;
+    align-items: center; margin-bottom: 8px; }
+.esc-editor-cap { font-size: 13px; font-weight: 600;
+    color: var(--texto-secundario); }
+.esc-editor-sel { flex: 1; min-width: 160px; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-ed-texto { width: 100%; min-height: 55vh; padding: 14px 16px;
+    border: 1px solid var(--borde-campo); border-radius: 10px;
+    background: #fffdf8; color: var(--texto-principal);
+    font-family: 'Libre Baskerville', serif; font-size: 15.5px;
+    line-height: 1.7; resize: vertical; }
+.esc-ed-estado { font-size: 12.5px; margin-left: auto; }
+.esc-ed-estado--guardando, .esc-ed-estado--pendiente { color: #b91c1c; }
+.esc-ed-estado--guardado { color: #2e7d32; }
+.esc-ed-estado--error { color: #b91c1c; font-weight: 600; }
+.esc-bloque { margin-bottom: 14px; }
+.esc-bloque h4 { margin: 0 0 6px; font-size: 14px; color: var(--texto-principal); }
+.esc-desarrollo, .esc-aviso { font-size: 13px; padding: 10px 12px;
+    border-radius: 8px; margin: 6px 0; }
+.esc-desarrollo { background: rgba(245, 240, 234, .8);
+    color: var(--texto-secundario); border: 1px dashed var(--borde-campo); }
+/* Nota de la capa de calidad «No AI Slop» (v3.18.0): discreta, debajo de la
+   respuesta de Escritor, y solo cuando hubo mejoras reales. */
+.esc-ia-calidad { font-size: 12.5px; color: var(--texto-secundario);
+    border-left: 3px solid var(--borde-campo, #d7ccc8); padding-left: 10px;
+    margin: 10px 0 0; }
+/* Bloques del panel de calidad (v3.21.0): defectos corregidos y señales a
+   valorar. Las señales NUNCA se pintan como error: mismo tono discreto,
+   sin color de aviso, porque pueden ser voz del autor. */
+.esc-ia-calidad .esc-cal-bloque { margin: 6px 0 0; }
+.esc-ia-calidad .esc-cal-bloque-t { display: block; font-size: 12px;
+    font-weight: 600; color: var(--texto-principal); }
+.esc-ia-calidad .esc-cal-lista { margin: 3px 0 0; padding-left: 16px; }
+.esc-ia-calidad .esc-cal-lista li { margin: 2px 0; }
+.esc-aviso { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+.esc-privado { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline;
+    padding: 10px 12px; margin-bottom: 12px; border-radius: 8px;
+    background: rgba(245, 240, 234, .7); border: 1px solid var(--border-suave); }
+.esc-privado-label { display: inline-flex; gap: 6px; align-items: center;
+    font-size: 13px; font-weight: 600; color: var(--texto-principal); }
+.esc-privado-msg { font-size: 12.5px; color: var(--texto-secundario); margin: 0; }
+.esc-estado { font-size: 12.5px; min-height: 18px; margin: 10px 0 0; }
+.esc-estado--cargando { color: var(--texto-secundario); }
+.esc-estado--guardado { color: #2e7d32; }
+.esc-estado--error { color: #b91c1c; font-weight: 600; }
+.esc-dialogo { position: fixed; inset: 0; z-index: 10001;
+    background: rgba(62, 39, 35, .55); display: flex;
+    align-items: center; justify-content: center; padding: 20px; }
+.esc-dialogo-caja { background: #fff; border-radius: 12px; padding: 18px 20px;
+    max-width: 420px; width: 100%; box-shadow: 0 24px 70px rgba(62,39,35,.35); }
+.esc-dialogo-caja p { margin: 0 0 10px; font-size: 14px;
+    color: var(--texto-principal); }
+.esc-dialogo-caja input { width: 100%; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px; font: inherit; }
+.esc-dialogo-fila { display: flex; gap: 8px; margin-top: 12px; }
+
+/* Móvil: el editor y las listas siguen siendo utilizables. */
+@media (max-width: 640px) {
+    .esc-ed-texto { min-height: 50vh; font-size: 15px; }
+    .esc-editor-cabeza { flex-direction: column; align-items: stretch; }
+    .esc-ed-estado { margin-left: 0; }
+    .esc-lista-cabeza { flex-direction: column; align-items: stretch; }
+    .esc-privado { flex-direction: column; }
+}
+
+.esc-buscador { margin-bottom: 12px; }
+.esc-buscador-lbl { display: block; font-size: 13px; font-weight: 600;
+    color: var(--texto-secundario); margin-bottom: 6px; }
+.esc-buscador-fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.esc-buscador-fila input { flex: 1; min-width: 200px; padding: 9px 11px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-buscador-nota { font-size: 12px; color: var(--texto-secundario);
+    margin: 6px 0 0; }
+.esc-buscador-resumen { font-size: 12.5px; color: var(--texto-secundario);
+    margin: 0 0 8px; }
+.esc-buscar-res h4 { margin: 12px 0 6px; font-size: 13.5px;
+    color: var(--texto-principal); }
+.esc-doc-lista { margin-top: 6px; }
+.esc-ed-estado--guardado { color: #2e7d32; }
+/* Calidad del manuscrito (v3.19.0): hallazgos con fragmento y acciones. */
+.esc-analisis .esc-cal-item { display: block; }
+.esc-cal-frag { margin: 6px 0; padding: 6px 10px; background: var(--blanco-crema, #fdfbf7);
+    border-left: 3px solid var(--borde-campo, #d7ccc8); font-style: italic; }
+.esc-cal-item textarea { width: 100%; margin-top: 6px; }
+/* Comparación de versiones (v3.19.0): diff legible, sin tocar el contenido. */
+.esc-diff { margin: 8px 0 0; border-left: 3px solid var(--borde-campo, #d7ccc8);
+    padding-left: 8px; }
+.esc-diff p { margin: 2px 0; white-space: pre-wrap; font-size: 13px; }
+.esc-diff-añadido { background: rgba(46, 125, 50, .12); color: #1b5e20; }
+.esc-diff-quitado { background: rgba(183, 28, 28, .10); color: #8e1b1b;
+    text-decoration: line-through; }
+/* Ficha de la biblia del libro (v3.19.0): campos dentro del mismo formulario. */
+.esc-ficha { border: 1px solid var(--borde-campo, #d7ccc8); border-radius: 8px;
+    padding: 10px 12px; margin: 10px 0; }
+.esc-ficha legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
+.esc-ficha textarea { margin-bottom: 8px; }
+/* Planificación de capítulos y escenas (v3.19.0). */
+.esc-plan { margin-top: 12px; border-top: 1px solid var(--borde-campo, #d7ccc8);
+    padding-top: 10px; }
+.esc-escena { border: 1px solid var(--borde-campo, #d7ccc8); border-radius: 8px;
+    padding: 8px 10px; margin: 8px 0; }
+.esc-escena label { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.esc-escena select { width: 100%; min-height: 54px; margin-bottom: 6px; }
+
+/* Novedades de la versión (v3.20.0).
+   El botón sigue el SISTEMA UNIFICADO de botones (v2.5.10): radio 8 px,
+   peso 600 y los mismos estados hover/activo. Antes tenía radio 999 px
+   (píldora), que no coincide con ningún otro botón de la aplicación;
+   y en v3.20.5 llegó a quedarse SIN regla propia, con lo que salía
+   completamente cuadrado. Ahora es un botón secundario más. */
+.app-novedades { margin-top: 6px; font-size: 12.5px; padding: 7px 12px;
+    border-radius: 8px; border: 1px solid var(--border-suave, #d7ccc8);
+    background: var(--blanco-crema, #fdfbf7); color: var(--marrón-tinta, #3b2f2f);
+    font-family: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: filter .12s ease, transform .06s ease, box-shadow .12s ease; }
+.app-novedades:hover:not(:disabled) { filter: brightness(1.06); }
+.app-novedades:active:not(:disabled) { transform: translateY(1px); }
+.app-novedades:disabled { opacity: .55; cursor: not-allowed; }
+
+/* v3.20.5 — el cuadro se salía de la pantalla. Medido en producción con la
+   v3.20.4: seis viñetas largas en una caja de 460 px SIN límite de altura
+   crecían más que la ventana; el velo es `position: fixed` y centra con
+   flex, así que el texto sobrante quedaba RECORTADO por arriba y por abajo
+   y no había forma de llegar a él (no se podía hacer scroll).
+   Ahora la caja se limita al alto de la ventana y solo el cuerpo hace
+   scroll: el título y los botones siguen siempre a la vista. */
+.novedades-aviso { position: fixed; inset: 0; background: rgba(61, 47, 47, .45);
+    display: flex; align-items: center; justify-content: center; z-index: 60;
+    padding: 16px; box-sizing: border-box; }
+.novedades-caja { position: relative; width: min(460px, 100%); margin: 0;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column; padding: 20px 22px;
+    background: var(--blanco-crema, #fdfbf7); border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .25); box-sizing: border-box; }
+.novedades-cerrar { position: absolute; top: 8px; right: 12px; border: none;
+    background: transparent; font-size: 22px; cursor: pointer; color: var(--marron, #5d4037); }
+.novedades-caja h3 { margin: 0 0 10px; font-size: 17px; padding-right: 24px; }
+.novedades-cuerpo { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain; }
+.novedades-cuerpo ul { margin: 6px 0; padding-left: 18px; font-size: 13.5px; }
+.novedades-cuerpo li { margin-bottom: 8px; line-height: 1.5; }
+.novedades-cuerpo li:last-child { margin-bottom: 0; }
+/* Historial (botón permanente): cada versión como bloque propio. Estas clases
+   se usaban en el JS pero no existían en la hoja, así que el historial salía
+   como un muro de texto sin separación (medido en producción). */
+.novedades-cuerpo .nov-bloque { padding: 10px 0 4px; border-top: 1px solid var(--border-suave); }
+.novedades-cuerpo .nov-bloque:first-child { padding-top: 0; border-top: none; }
+.novedades-cuerpo .nov-bloque > b { font-size: 14px; }
+/* Viñetas internas (solo administración): se distinguen sin esconderse. */
+.novedades-cuerpo .nov-interno { list-style: square; opacity: .75; font-size: 12.5px; }
+/* v3.20.23 · aviso de traducción incompleta: discreto, pero se ve. No usa
+   color de error (no es un fallo de la app) ni se esconde. */
+.novedades-cuerpo .nov-aviso-trad { margin: 10px 0 0; padding: 8px 10px;
+    font-size: 12.5px; line-height: 1.45; color: var(--texto-secundario);
+    background: var(--crema-sombra, #f5f0ea); border: 1px solid var(--border-suave);
+    border-radius: 8px; }
+.novedades-pie { display: flex; align-items: center; gap: 8px; margin-top: 14px;
+    flex-wrap: wrap; flex-shrink: 0; }
+.novedades-entendido, .novedades-historial { font-size: 13px; padding: 6px 14px;
+    border-radius: 999px; cursor: pointer; border: 1px solid var(--borde-campo, #d7ccc8); }
+.novedades-entendido { background: var(--marron, #5d4037); color: #fff; border-color: var(--marron, #5d4037); }
+.novedades-cuenta { margin-left: auto; font-size: 12px; color: var(--texto-secundario, #8d7b7b); }
+
+/* ── Administración · almacén de novedades (v3.20.6) ──────────────────
+   Tabla y formulario del panel de Administración. Reutiliza las variables
+   de color de la aplicación: ninguna regla inventa color propio. */
+.nov-tabla-envoltorio { overflow-x: auto; margin-top: 10px; }
+.nov-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.nov-tabla th, .nov-tabla td { text-align: left; padding: 6px 8px;
+    border-bottom: 1px solid var(--border-suave); vertical-align: top; }
+.nov-tabla th { font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--texto-secundario); }
+.nov-tabla td.nov-acciones { white-space: nowrap; }
+.nov-tabla .nov-inactiva { opacity: .55; }
+.nov-etiqueta { display: inline-block; padding: 1px 8px; border-radius: 999px;
+    font-size: 11px; border: 1px solid var(--border-suave); }
+.nov-etiqueta.admin { border-color: var(--terracota); color: var(--terracota); }
+#nov-formulario { margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid var(--border-suave); }
+.nov-campo { margin-bottom: 10px; }
+.nov-campo label { display: block; font-size: 12px; font-weight: 600;
+    color: var(--texto-secundario); margin-bottom: 4px; }
+.nov-campo small { display: block; margin-top: 4px; font-size: 11.5px; }
+.nov-fila { display: flex; gap: 12px; flex-wrap: wrap; }
+.nov-fila .nov-campo { flex: 1 1 150px; }
+.nov-chequeo { display: flex; align-items: center; }
+.nov-chequeo label { margin: 0; }
+/* En pantallas pequeñas la caja ocupa el ancho disponible: 460 px en un
+   móvil de 360 px desbordaba igualmente. */
+@media (max-width: 520px) {
+    .novedades-caja { width: 100%; max-height: calc(100dvh - 24px); padding: 16px 16px 14px; }
+    .novedades-cuerpo ul { font-size: 13px; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ATRIBUTO `hidden` — LA REGLA QUE FALTABA (v3.20.3)
+
+   El navegador ya oculta lo que lleva `hidden` (hoja del agente:
+   `[hidden] { display: none }`). Pero CUALQUIER regla `display` del
+   autor la anula, porque la hoja del agente siempre pierde contra una
+   hoja de autor de la misma especificidad.
+
+   Medido en v3.20.2: `.novedades-aviso { display: flex }` y
+   `.trad-calidad { display: flex }` dejaban esos dos elementos SIEMPRE
+   visibles, con lo que el cuadro de novedades no se cerraba ni con la X
+   ni con la cuenta atrás (el JS sí ponía `hidden = true`; el CSS lo
+   ignoraba), y la zona de morfología de Traducción se quedaba abierta
+   sin datos.
+
+   `!important` hace que la regla gane a cualquier `display` posterior:
+   el significado de `hidden` es «oculto», sin excepciones. Los elementos
+   se muestran con `element.hidden = false` (que QUITA el atributo), así
+   que esta regla no se interpone en ningún caso.
+   ══════════════════════════════════════════════════════════════ */
+[hidden] { display: none !important; }
+
+/* ══════════════════════════════════════════════════════════════
+   LibraryDS v3.20.9 – Redacción de correos a los usuarios
+   (encargo CORREO-ADMIN-001). Mismo lenguaje visual que el cuadro
+   de novedades: velo oscuro, tarjeta crema, radio 12 px.
+   ══════════════════════════════════════════════════════════════ */
+.correo-aviso { position: fixed; inset: 0; background: rgba(61, 47, 47, .45);
+    display: flex; align-items: center; justify-content: center; z-index: 1300;
+    padding: 16px; box-sizing: border-box; }
+.correo-aviso[hidden] { display: none; }
+.correo-caja { position: relative; width: min(620px, 100%); margin: 0;
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column; padding: 20px 22px;
+    background: var(--blanco-crema, #fdfbf7); border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .25); box-sizing: border-box; }
+.correo-cerrar { position: absolute; top: 8px; right: 12px; border: none;
+    background: transparent; font-size: 22px; cursor: pointer;
+    color: var(--marrón-tinta, #2c1810); }
+.correo-caja h3 { margin: 0 0 12px; font-size: 17px; padding-right: 24px; }
+.correo-cuerpo { overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; }
+.correo-cuerpo label { font-size: 13px; color: var(--texto-secundario); }
+.correo-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.correo-fila label { display: inline-flex; align-items: center; gap: 5px; }
+.correo-caja select, .correo-caja input[type="text"], .correo-caja textarea {
+    font: inherit; font-size: 13.5px; padding: 7px 9px; color: var(--texto-principal);
+    background: #fff; border: 1px solid var(--border-suave, #e0d5c5);
+    border-radius: 8px; box-sizing: border-box; }
+.correo-caja textarea { width: 100%; resize: vertical; line-height: 1.5; }
+.correo-caja input[type="text"] { flex: 1 1 120px; min-width: 110px; }
+.correo-ayuda { font-size: 12px; color: var(--texto-secundario); margin: 0; }
+.correo-destinos { border: 1px solid var(--border-suave, #e0d5c5);
+    border-radius: 10px; padding: 10px 12px; margin: 0; }
+.correo-destinos legend { font-size: 13px; color: var(--texto-secundario);
+    padding: 0 6px; }
+.correo-lista { max-height: 132px; overflow-y: auto; margin-top: 6px;
+    display: flex; flex-direction: column; gap: 2px; }
+.correo-lista label { display: flex; align-items: center; gap: 8px;
+    font-size: 13px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+.correo-lista label:hover { background: var(--hover-fondo, #d7ccc8); }
+.correo-lista .correo-sin { opacity: .55; cursor: not-allowed; }
+.correo-lista code { font-size: 11.5px; color: var(--texto-secundario); }
+.correo-horas[hidden] { display: none; }
+.correo-aviso-pendientes { font-size: 12px; color: var(--terracota, #a04000); }
+.correo-bajas { border-top: 1px solid var(--border-suave, #e0d5c5);
+    padding-top: 8px; }
+.correo-bajas summary { font-size: 13px; color: var(--texto-secundario);
+    cursor: pointer; }
+.correo-bajas-lista { list-style: none; margin: 8px 0 0; padding: 0;
+    display: flex; flex-direction: column; gap: 4px; }
+.correo-bajas-lista li { display: flex; align-items: center; gap: 8px;
+    font-size: 13px; }
+.correo-bajas-lista .correo-reactivar { font-size: 12px; padding: 3px 9px; }
+.correo-pie { display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid var(--border-suave, #e0d5c5); }
+.correo-estado { font-size: 12.5px; color: var(--texto-secundario); }
+.correo-estado.correo-error { color: var(--terracota, #a04000); }
+.correo-estado.correo-bien { color: var(--verde-savia, #88b04b); }
+.correo-previa { white-space: pre-wrap; font-size: 13px; line-height: 1.5;
+    background: #fff; border: 1px solid var(--border-suave, #e0d5c5);
+    border-radius: 10px; padding: 12px 14px; max-height: 240px; overflow-y: auto; }
+.correo-previa[hidden] { display: none; }
+.correo-previa .correo-previa-marca { display: block; margin-top: 12px;
+    padding-top: 10px; border-top: 1px solid var(--border-suave, #e0d5c5);
+    font-size: 12px; color: var(--texto-secundario); white-space: normal; }
+
+/* ══════════════════════════════════════════════════════════════
+   LibraryDS v3.20.19 – Vista previa real del correo
+   Panel flotante DELANTE del de redactar, con el correo tal cual lo
+   recibirá el usuario (se muestra en un iframe para que el estilo del
+   correo no se mezcle con el de la aplicación).
+   ══════════════════════════════════════════════════════════════ */
+.correo-modal-previa { position: fixed; inset: 0; background: rgba(61, 47, 47, .55);
+    display: flex; align-items: center; justify-content: center; z-index: 1400;
+    padding: 16px; box-sizing: border-box; }
+.correo-modal-previa[hidden] { display: none; }
+.correo-previa-caja { position: relative; width: min(620px, 100%); margin: 0;
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+    display: flex; flex-direction: column; padding: 18px 20px;
+    background: var(--blanco-crema, #fdfbf7); border-radius: 12px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .35); box-sizing: border-box; }
+.correo-previa-cerrar { position: absolute; top: 6px; right: 12px; border: none;
+    background: transparent; font-size: 22px; cursor: pointer; color: var(--marrón-tinta, #2c1810); }
+.correo-previa-caja h4 { margin: 0 0 4px; font-size: 16px; padding-right: 24px; }
+.correo-previa-nota { font-size: 12.5px; color: var(--texto-secundario); margin: 0 0 10px; }
+.correo-previa-marco { width: 100%; flex: 1 1 auto; min-height: 320px;
+    border: 1px solid var(--border-suave, #e0d5c5); border-radius: 10px;
+    background: #fff; }
+.correo-previa-pie { display: flex; gap: 8px; align-items: center;
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-suave); }
+.correo-previa-aviso { font-size: 12px; color: var(--terracota, #a04000); }
+
+/* Pie de página "created by DetectStudio" - página principal */
+.app-pie { text-align: center; font-size: 11px; color: var(--texto-secundario);
+    margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--border-suave); }
+.app-pie a { color: var(--primario, #2c1810); text-decoration: underline; }
+
+/* Pie de página "created by DetectStudio" - tarjeta de login */
+.lds-login-pie { text-align: center; font-size: 10px; color: var(--texto-secundario);
+    margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--border-suave); }
+.lds-login-pie a { color: var(--primario, #2c1810); text-decoration: underline; }
+
+/* v3.23.2 · dentro de los paneles, el texto largo envuelve. Las notas de
+   Administración llevan la URI de callback de OAuth dentro de <code>
+   (https://libraryds.duckdns.org/api/auth/oauth/google/callback): es UNA
+   palabra sin espacios, y sin esta regla se salía del cuadro en el
+   móvil (medido por el propietario el 25/11). Regla general: vale para
+   todos los paneles, no solo para el de OAuth. */
+.panel-content p, .panel-content li, .panel-content td,
+.panel-content code, .panel-content span, .panel-content label {
+  overflow-wrap: anywhere;
+}
+.panel-content code { word-break: break-all; }
+

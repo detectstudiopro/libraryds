@@ -1,0 +1,27 @@
+# Datos de usuarios y de gestión (nunca en el repositorio)
+backend/uploads/
+backend/uploads.cuarentena/
+backend/modelos_argos/
+backend/datos/
+backend/secrets/
+backend/*.json
+backend/*.log
+backend/*.key
+
+# Copias antiguas y temporales
+versiones/
+.backups/
+__pycache__/
+*.pyc
+*.bak*
+*.backup
+*.backup.*
+*.log
+.DS_Store
+
+# Dependencias que se descargan
+node_modules/
+.venv/
+
+# Nota: frontend/vendor/ SÍ se publica (pdf.js, tesseract con sus idiomas,
+# heic): la app lo necesita para funcionar sin instalaciones adicionales.

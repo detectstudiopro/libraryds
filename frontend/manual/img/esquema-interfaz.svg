@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="460" viewBox="0 0 920 460" role="img">
+<rect x="40" y="30" width="840" height="52" rx="10" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="60" y="63" font-family="Georgia,serif" font-size="18" fill="#faf6e9" font-weight="bold" text-anchor="start">📚 LibraryDS</text>
+<text x="690" y="60" font-family="Georgia,serif" font-size="12" fill="#faf6e9" font-weight="normal" text-anchor="start">Usuario: admin</text>
+<text x="790" y="60" font-family="Georgia,serif" font-size="14" fill="#faf6e9" font-weight="normal" text-anchor="start">⚙️</text>
+<text x="830" y="60" font-family="Georgia,serif" font-size="11" fill="#faf6e9" font-weight="normal" text-anchor="start">Cerrar sesión</text>
+<rect x="40" y="94" width="840" height="54" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="70" y="116" font-family="Georgia,serif" font-size="10" fill="#5d4037" font-weight="bold" text-anchor="start">PORTAPAPELES</text>
+<text x="70" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">botones…</text>
+<text x="235" y="116" font-family="Georgia,serif" font-size="10" fill="#5d4037" font-weight="bold" text-anchor="start">TEXTO</text>
+<text x="235" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">botones…</text>
+<text x="400" y="116" font-family="Georgia,serif" font-size="10" fill="#5d4037" font-weight="bold" text-anchor="start">PÁRRAFO</text>
+<text x="400" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">botones…</text>
+<text x="565" y="116" font-family="Georgia,serif" font-size="10" fill="#5d4037" font-weight="bold" text-anchor="start">INSERTAR</text>
+<text x="565" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">botones…</text>
+<text x="730" y="116" font-family="Georgia,serif" font-size="10" fill="#5d4037" font-weight="bold" text-anchor="start">AYUDA</text>
+<text x="730" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="start">botones…</text>
+<rect x="40" y="160" width="160" height="250" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="48" y="168" width="144" height="30" rx="6" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="58" y="188" font-family="Georgia,serif" font-size="12" fill="#faf6e9" font-weight="normal" text-anchor="start">📄 Documento</text>
+<text x="58" y="222" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">📊 Editorial</text>
+<text x="58" y="256" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">✨ Literario</text>
+<text x="58" y="290" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">🔤 Corrección</text>
+<text x="58" y="324" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">🌐 Traducciones</text>
+<text x="58" y="358" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">🤖 Análisis IA</text>
+<text x="58" y="392" font-family="Georgia,serif" font-size="12" fill="#4e342e" font-weight="normal" text-anchor="start">💬 Consultas IA</text>
+<rect x="212" y="160" width="668" height="250" rx="8" fill="#ffffff" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="232" y="186" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="start">Panel activo</text>
+<text x="232" y="210" font-family="Georgia,serif" font-size="11" fill="#8d6e63" font-weight="normal" text-anchor="start">Aquí se importa el documento, se analiza,</text>
+<text x="232" y="228" font-family="Georgia,serif" font-size="11" fill="#8d6e63" font-weight="normal" text-anchor="start">se corrige, se traduce y se exporta.</text>
+<text x="232" y="262" font-family="Georgia,serif" font-size="11" fill="#3e2723" font-weight="bold" text-anchor="start">Preparar análisis</text>
+<rect x="232" y="270" width="130" height="26" rx="6" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="297" y="288" font-family="Georgia,serif" font-size="11" fill="#faf6e9" font-weight="bold" text-anchor="middle">Preparar análisis</text>
+<rect x="372" y="270" width="90" height="26" rx="6" fill="#ffffff" stroke="#b59244" stroke-width="1.5" />
+<text x="417" y="288" font-family="Georgia,serif" font-size="11" fill="#3e2723" font-weight="bold" text-anchor="middle">Borrar</text>
+</svg>

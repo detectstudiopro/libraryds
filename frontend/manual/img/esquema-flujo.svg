@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="260" viewBox="0 0 920 260" role="img">
+<rect x="40" y="60" width="150" height="120" rx="10" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="115" y="90" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="middle">1 · Entrar</text>
+<text x="115" y="116" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">con tu cuenta,</text>
+<text x="115" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">clave Pro o invitado</text>
+<text x="208" y="128" font-family="Georgia,serif" font-size="22" fill="#b59244" font-weight="bold" text-anchor="start">→</text>
+<rect x="215" y="60" width="150" height="120" rx="10" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="290" y="90" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="middle">2 · Importar</text>
+<text x="290" y="116" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">txt, md, docx, pdf,</text>
+<text x="290" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">rtf, odt o imagen (OCR)</text>
+<text x="383" y="128" font-family="Georgia,serif" font-size="22" fill="#b59244" font-weight="bold" text-anchor="start">→</text>
+<rect x="390" y="60" width="150" height="120" rx="10" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="465" y="90" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="middle">3 · Preparar análisis</text>
+<text x="465" y="116" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">el documento queda</text>
+<text x="465" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">cargado en el editor</text>
+<text x="558" y="128" font-family="Georgia,serif" font-size="22" fill="#b59244" font-weight="bold" text-anchor="start">→</text>
+<rect x="565" y="60" width="150" height="120" rx="10" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="640" y="90" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="middle">4 · Analizar</text>
+<text x="640" y="116" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">editorial, literario,</text>
+<text x="640" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">corrección, IA…</text>
+<text x="733" y="128" font-family="Georgia,serif" font-size="22" fill="#b59244" font-weight="bold" text-anchor="start">→</text>
+<rect x="740" y="60" width="150" height="120" rx="10" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<text x="815" y="90" font-family="Georgia,serif" font-size="13" fill="#3e2723" font-weight="bold" text-anchor="middle">5 · Exportar</text>
+<text x="815" y="116" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">docx, pdf, rtf, txt,</text>
+<text x="815" y="134" font-family="Georgia,serif" font-size="10" fill="#8d6e63" font-weight="normal" text-anchor="middle">imprimir o modo lectura</text>
+<text x="460" y="230" font-family="Georgia,serif" font-size="11" fill="#8d6e63" font-weight="normal" text-anchor="middle">Mismo documento, todas las pestañas conservan su sitio</text>
+</svg>

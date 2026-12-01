@@ -1,0 +1,57 @@
+/* LibraryDS - Identidad visual editorial mejorada */
+:root {
+    --marfil: #f5f0ea;
+    --marron-tinta: #2c1810;
+    --verde-savia: #88b04b;
+    --terracota: #a04000;
+    --blanco-crema: #faf6e9;
+    --texto-principal: #3e2723;
+    --texto-secundario: #5d4037;
+    --acerca-de: #795548;
+    --border-suave: #e0d5c5;
+    --hover-fondo: #d7ccc8;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body { font-family: 'Libre Baskerville', serif, system-ui, -apple-system, BlinkMacSystemFont; background-color: var(--marfil); color: var(--texto-principal); min-height: 100vh; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+.app-header { background: var(--marron-tinta); color:white; padding:25px 30px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,.15); border-bottom:1px solid var(--border-suave); }
+.app-header h1 { display:flex; align-items:center; gap:12px; font-size:24px; font-weight:normal; }
+.app-header .icon { font-size:32px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.app-header .btn-config { background:transparent; color:white; border:none; font-size:20px; cursor:pointer; padding:5px 10px; transition:transform .2s ease; }
+.app-header .btn-config:hover { transform:scale(1.1); }
+
+.app-nav { background:var(--marron-tinta); padding:12px 30px; display:flex; overflow-x:auto; scrollbar-width:none; -ms-scrollbar-width:none; }
+.app-nav::-webkit-scrollbar { display:none; }
+.nav-btn { background:transparent; color:#d7ccc8; border:none; padding:12px 20px; margin-right:5px; font-size:14px; cursor:pointer; white-space:nowrap; transition:all .3s ease; border-radius:0; }
+.nav-btn:hover:not(.active) { color:white; background:var(--hover-fondo); }
+.nav-btn.active { color:white; background:var(--marron-tinta); font-weight:bold; box-shadow:-2px 0 0 var(--verde-savia), 2px 0 0 var(--terracota); }
+
+.app-main { padding:30px; max-width:1200px; margin:0 auto; }
+.panels { display:grid; grid-template-columns:1fr 1fr; gap:25px; margin-top:20px; }
+@media (max-width:900px) { .panels { grid-template-columns:1fr; } }
+.panel { background:white; border-radius:10px; padding:25px; box-shadow:0 4px 12px rgba(0,0,0,.08); transition:transform .2s ease, box-shadow .2s ease; display:none; }
+.panel.active { display:block; }
+.panel.disabled { display:none !important; }
+.panel:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,.12); }
+
+.nav-icon { margin-right:4px; }
+.info-box { background:var(--blanco-crema); border:1px solid var(--border-suave); border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+.chip { display:inline-block; padding:4px 10px; border-radius:6px; background:#e6ded2; color:var(--texto-secundario); font-size:13px; margin:2px 6px 2px 0; }
+.chip strong { color:var(--marron-tinta); }
+#editorial-diagnostico { margin-top:10px; }
+#editorial-diagnostico ul { margin:8px 0 0 18px; }
+.check-inline { display:inline-flex; align-items:center; gap:6px; margin:0 10px 10px 0; font-size:14px; color:var(--texto-secundario); cursor:pointer; }
+.panel-content .btn-accion { margin-right:8px; }
+#lib-stats-editorial { margin-bottom:14px; }
+
+/* RIBBON – estilo Word‑like */
+.ribbon { display:flex; flex-wrap:nowrap; align-items:center; background:var(--marfil); padding:4px 4px 0 4px; border-bottom:1px solid var(--border-suave); margin-bottom:8px; border-bottom:2px solid var(--marron-tinta); }
+.ribbon-grupo { display:inline-block; vertical-align:top; padding:2px 6px; border-left:1px solid var(--border-suave); min-width:110px; }
+.ribbon-grupo:first-child { border-left:none; }
+.ribbon-btn { width:50px; height:50px; margin:2px 0; background:var(--blanco-crema); border:1px solid var(--border-suave); border-radius:4px; cursor:pointer; display:inline-block; vertical-align:top; justify-content:center; font-size:12px; padding:2px; transition:background .2s; }
+.ribbon-btn:hover { background:var(--hover-fondo); }
+.ribbon-btn span { font-size:10px; margin-top:2px; }
+.ribbon-combo, .ribbon-spin { margin:2px 0; font-size:12px; padding:2px 6px; border:1px solid var(--border-suave); border-radius:4px; background:var(--blanco-crema); }
+.ribbon-sep { width:1px; background:var(--border-suave); margin:0 6px; }

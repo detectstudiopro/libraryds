@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- SEO-PRESENCIA-001: la interfaz usa un único URL y cambia de idioma sin
+         recargar. Estos son los valores iniciales en español para rastreadores;
+         i18n.js actualiza title y metadatos al idioma de interfaz elegido. -->
+    <meta name="description" content="Detector de autoría con IA y evidencias, traductor en 14 idiomas, análisis literario y editorial y corrección de textos sin coste.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Verificacion de propiedad para Google Search Console. Es una etiqueta de
+         texto sin secreto: la pone el propietario en Search Console y Google solo
+         comprueba que esta cadena exacta se sirva en la portada. No identifica a
+         nadie ni expone datos del servicio. -->
+    <meta name="google-site-verification" content="eCyTHTKK7akmXbPB0ogB0gjV2P6WlVC4DF5EK0Enuss">
+    <title data-i18n="app_titulo">LibraryDS · Detector de IA, traductor, análisis literario y corrector en un solo taller</title>
+    <link rel="canonical" href="https://libraryds.duckdns.org/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="LibraryDS">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:title" content="LibraryDS · Detector de IA, traductor, análisis literario y corrector en un solo taller">
+    <meta property="og:description" content="Detector de autoría con IA y evidencias, traductor en 14 idiomas, análisis literario y editorial y corrección de textos sin coste.">
+    <meta property="og:url" content="https://libraryds.duckdns.org/">
+    <meta property="og:image" content="https://libraryds.duckdns.org/img/icono-512.png?v={{LDS_VERSION}}">
+    <meta property="og:image:alt" content="Logo de LibraryDS">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="LibraryDS · Detector de IA, traductor, análisis literario y corrector en un solo taller">
+    <meta name="twitter:description" content="Detector de autoría con IA y evidencias, traductor en 14 idiomas, análisis literario y editorial y corrección de textos sin coste.">
+    <meta name="twitter:image" content="https://libraryds.duckdns.org/img/icono-512.png?v={{LDS_VERSION}}">
+    <!-- Favicon PROPIO de LibraryDS: antes esta página no tenía favicon.ico
+         (daba 404) y los navegadores se quedaban con el icono ajeno que
+         tenían cacheado del dominio. El .ico lleva 16, 32 y 48 px dentro del
+         mismo fichero; los PNG cubren las pantallas retina. La versión en la
+         consulta obliga a volver a descargarlos (Safari conserva el icono
+         anterior si no cambia la dirección). -->
+    <link rel="icon" href="favicon.ico?v={{LDS_VERSION}}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/icono-32.png?v={{LDS_VERSION}}">
+    <link rel="icon" type="image/png" sizes="192x192" href="img/icono-192.png?v={{LDS_VERSION}}">
+    <link rel="apple-touch-icon" href="img/icono-180.png?v={{LDS_VERSION}}">
+    <link rel="manifest" href="manifest.webmanifest?v={{LDS_VERSION}}">
+    <meta name="theme-color" content="#3e2723">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LibraryDS">
+    <link rel="stylesheet" href="style.css?v={{LDS_VERSION}}">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <div class="app-titulo">
+                <h1><img class="logo-app" src="img/icono-180.png?v={{LDS_VERSION}}" alt="LibraryDS"> LibraryDS</h1>
+                <span class="app-version" id="app-version" aria-label="Versión de la aplicación"></span>
+                <!-- v3.20.0: novedades de la versión (botón permanente) -->
+                <button class="app-novedades" id="btn-novedades" type="button"
+                        data-i18n-title="tt_novedades" title="Novedades de la versión"
+                        hidden></button>
+                <!-- v3.8.0 (Mejora 3): el selector de idioma de la interfaz y la lupa
+                     de acciones pasan AQUÍ, debajo de la versión, agrupados y
+                     alineados. Antes estaban en la esquina superior derecha, lejos
+                     del título y de la versión. Se conservan los identificadores,
+                     los eventos y los permisos: solo cambia el sitio. El botón de
+                     administración sigue viviendo en la esquina. -->
+                <div class="app-titulo-barra">
+                    <!-- Selector de idioma de la INTERFAZ (v2.5.17). Disponible para
+                         Invitado, Free, Pro y Admin: es una preferencia de interfaz,
+                         no una función administrativa.
+                         Lo pinta i18n.js (pintarSelectorIdiomaUI). -->
+                    <span id="zona-idioma-ui"></span>
+                    <!-- Buscador de acciones (v2.7.0, Bloque D): atajo Cmd+K en
+                         escritorio y este botón en iPhone. Respeta permisos. -->
+                    <button class="btn-config" id="btn-paleta" data-i18n-title="tt_acciones" title="Buscar acciones (Ctrl+K)"
+                            aria-keyshortcuts="Control+K" aria-haspopup="dialog">🔍</button>
+                </div>
+            </div>
+            <div class="header-actions">
+                <!-- Bloque A (v2.5.13): arranca OCULTO. Solo se muestra cuando
+                     el servidor confirma rol «admin» (auth.js → pintarCabecera),
+                     igual que el botón de administración de SkateDS. Así un
+                     fallo de JS o de red nunca deja ver la rueda a un Free/Pro. -->
+                <button class="btn-config" id="btn-abrir-admin" style="display:none" data-i18n="nav_admin">⚙️</button>
+            </div>
+        </header>
+
+        <!-- ══════════ RIBBON (barra de herramientas del editor) ══════════ -->
+        <div class="ribbon" id="ribbon">
+            <div class="ribbon-grupo" data-grupo="PORTAPAPELES">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_portapapeles">PORTAPAPELES</span>
+                <button class="ribbon-btn" id="rb-cortar" data-i18n-title="ribbon_cortar" title="Cortar">✂️<span data-i18n="ribbon_cortar">Cortar</span></button>
+                <button class="ribbon-btn" id="rb-copiar" data-i18n-title="ribbon_copiar" title="Copiar">📋<span data-i18n="ribbon_copiar">Copiar</span></button>
+                <button class="ribbon-btn" id="rb-pegar" data-i18n-title="ribbon_pegar" title="Pegar">📌<span data-i18n="ribbon_pegar">Pegar</span></button>
+                <span class="ribbon-sep"></span>
+                <button class="ribbon-btn" id="rb-deshacer" data-i18n-title="ribbon_deshacer" title="Deshacer">↩️<span data-i18n="ribbon_deshacer">Deshacer</span></button>
+                <button class="ribbon-btn" id="rb-rehacer" data-i18n-title="ribbon_rehacer" title="Rehacer">↪️<span data-i18n="ribbon_rehacer">Rehacer</span></button>
+            </div>
+            <div class="ribbon-grupo" data-grupo="TEXTO">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_texto">TEXTO</span>
+                <select class="ribbon-combo" id="rb-fuente" aria-label="Fuente del documento" data-i18n-title="tt_fuente" title="Fuente">
+                    <option>Georgia</option>
+                    <option>Arial</option>
+                    <option>Helvetica</option>
+                    <option>Times New Roman</option>
+                    <option>Courier New</option>
+                </select>
+                <input type="number" class="ribbon-spin" id="rb-tamano" min="6" max="96" value="15" data-i18n-title="tt_tamano" title="Tamaño">
+                <button class="ribbon-btn ribbon-b" id="rb-negrita" data-i18n-title="ribbon_negrita" title="Negrita"><b>B</b></button>
+                <button class="ribbon-btn ribbon-i" id="rb-cursiva" data-i18n-title="ribbon_cursiva" title="Cursiva"><i>I</i></button>
+                <button class="ribbon-btn ribbon-u" id="rb-subrayado" data-i18n-title="ribbon_subrayado" title="Subrayado"><u>U</u></button>
+                <button class="ribbon-btn ribbon-s" id="rb-tachado" data-i18n-title="ribbon_tachado" title="Tachado"><s>S</s></button>
+                <button class="ribbon-btn" id="rb-color" data-i18n-title="tt_color" title="Color del texto">🅰️<span data-i18n="ribbon_color">Color</span></button>
+                <button class="ribbon-btn" id="rb-resaltado" data-i18n-title="tt_resaltado" title="Resaltado">🖍️<span data-i18n="ribbon_resaltar">Resaltar</span></button>
+            </div>
+            <div class="ribbon-grupo" data-grupo="PÁRRAFO">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_parrafo">PÁRRAFO</span>
+                <button class="ribbon-btn" id="rb-izquierda" data-i18n-title="ribbon_izquierda" title="Alinear a la izquierda">⬅️</button>
+                <button class="ribbon-btn" id="rb-centro" data-i18n-title="ribbon_centrar" title="Centrar">↔️</button>
+                <button class="ribbon-btn" id="rb-derecha" data-i18n-title="ribbon_derecha" title="Alinear a la derecha">➡️</button>
+                <button class="ribbon-btn" id="rb-justificar" data-i18n-title="ribbon_justificar" title="Justificar">▤</button>
+                <span class="ribbon-sep"></span>
+                <button class="ribbon-btn" id="rb-menos-sangria" data-i18n-title="ribbon_sangria_menos" title="Reducir sangría">⇤</button>
+                <button class="ribbon-btn" id="rb-mas-sangria" data-i18n-title="ribbon_sangria_mas" title="Aumentar sangría">⇥</button>
+                <span class="ribbon-sep"></span>
+                <button class="ribbon-btn" id="rb-vinetas" data-i18n-title="tt_vietas" title="Viñetas">•—</button>
+                <button class="ribbon-btn" id="rb-numeracion" data-i18n-title="tt_numeracion" title="Numeración">1.≡</button>
+            </div>
+            <div class="ribbon-grupo" data-grupo="ESTILOS">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_estilos">ESTILOS</span>
+                <select class="ribbon-combo" id="rb-estilo" aria-label="Estilo del texto" data-i18n-title="correccion_estilo" title="Estilo">
+                    <option value="normal" data-i18n="ribbon_normal">Normal</option>
+                    <option value="titulo" data-i18n="ribbon_titulo">Título</option>
+                    <option value="titulo1" data-i18n="ribbon_titulo1">Título 1</option>
+                    <option value="titulo2" data-i18n="ribbon_titulo2">Título 2</option>
+                </select>
+            </div>
+            <div class="ribbon-grupo" data-grupo="REVISAR">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_revisar">REVISAR</span>
+                <button class="ribbon-btn" id="rb-leer" data-i18n-title="tt_leer" title="Leer en voz alta">🔊<span data-i18n="ribbon_leer">Leer</span></button>
+                <button class="ribbon-btn" id="rb-ortografia" data-i18n-title="correccion_ortografia" title="Ortografía y gramática">Aa✓<span data-i18n="ribbon_ortografia">Ortografía</span></button>
+                <button class="ribbon-btn" id="rb-traducir" data-i18n-title="ribbon_traducir" title="Traducir">🌐<span data-i18n="ribbon_traducir">Traducir</span></button>
+                <button class="ribbon-btn" id="rb-idioma" data-i18n-title="tt_idioma_doc" title="Idioma del documento">🗣️<span data-i18n="ribbon_idioma">Idioma</span></button>
+                <button class="ribbon-btn" id="rb-comentario" data-i18n-title="ribbon_comentario" title="Comentario">💬<span data-i18n="ribbon_comentario">Comentario</span></button>
+                <button class="ribbon-btn" id="rb-contar" data-i18n-title="tt_contar" title="Contar palabras">🔢<span data-i18n="ribbon_contar">Contar</span></button>
+            </div>
+            <div class="ribbon-grupo" data-grupo="VISTAS">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_vistas">VISTAS</span>
+                <select class="ribbon-combo" id="rb-vistas" data-i18n-title="tt_vista" title="Vista del documento: Libro, Páginas o Tipografía">
+                    <option value="libro" data-i18n="ribbon_vista_libro">Libro</option>
+                    <option value="paginas" data-i18n="ribbon_vista_paginas">Páginas</option>
+                    <option value="tipografia" data-i18n="ribbon_vista_tipografia">Tipografía</option>
+                </select>
+            </div>
+            <div class="ribbon-grupo" data-grupo="AYUDA">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_ayuda">AYUDA</span>
+                <button class="ribbon-btn" id="rb-lectura" data-i18n-title="tt_lectura" title="Modo lectura sin distracciones" aria-pressed="false">📖<span data-i18n="ribbon_lectura">Lectura</span></button>
+                <!-- SEO-MANUAL-PUBLICO-001 (v3.20.22): enlace HTML real al manual.
+                     Antes era un <button> con window.open(): sin atributo href no hay
+                     URL que un buscador pueda descubrir ni el enlace funciona sin
+                     JavaScript (teclado, ratón y móvil abren el <a> igual). -->
+                <a class="ribbon-btn" id="rb-manual" href="manual/index.html"
+                   target="_blank" rel="noopener"
+                   data-i18n-title="ribbon_manual_btn" title="Manual">📖<span data-i18n="ribbon_manual_btn">Manual</span></a>
+                <button class="ribbon-btn" id="rb-ayuda" data-i18n-title="ribbon_ayuda_btn" title="Ayuda">❓<span data-i18n="ribbon_ayuda_btn">Ayuda</span></button>
+            </div>
+        </div>
+
+        <nav class="app-nav">
+            <button class="nav-btn active" data-panel="documento"><span class="nav-icon">📄</span><span data-i18n="nav_solo_documento"> Documento</span></button>
+            <button class="nav-btn" data-panel="editorial"><span class="nav-icon">📊</span><span data-i18n="nav_solo_editorial"> Editorial</span></button>
+            <button class="nav-btn" data-panel="literario"><span class="nav-icon">✨</span><span data-i18n="nav_solo_literario"> Literario</span></button>
+            <button class="nav-btn" data-panel="correccion"><span class="nav-icon">🔤</span><span data-i18n="correccion_titulo"> Corrección</span></button>
+            <button class="nav-btn" data-panel="traducciones"><span class="nav-icon">🌐</span><span data-i18n="nav_traduccion"> Traducciones</span></button>
+            <button class="nav-btn" data-panel="ia"><span class="nav-icon">🤖</span><span data-i18n="nav_solo_ia"> Análisis IA</span></button>
+            <button class="nav-btn" data-panel="consultas"><span class="nav-icon">💬</span><span data-i18n="nav_consultas"> Consultas IA</span></button>
+              <button class="nav-btn" data-panel="escritor"><span class="nav-icon">✍️</span><span data-i18n="nav_escritor"> Escritor</span></button>
+        </nav>
+
+        <main class="app-main">
+            <div class="panels">
+                <!-- Panel Documento -->
+                <div class="panel active" id="panel-documento">
+                    <div class="panel-header panel-header-documento">
+                        <h2 data-i18n="nav_documento">📄 Documento</h2>
+                            <p class="panel-desc" data-i18n="panel_documento_desc">Tu espacio de trabajo: carga o escribe el texto y, desde aquí, corrígelo, tradúcelo, analízalo y expórtalo.</p>
+                        <div class="panel-tools">
+                            <div class="doc-tools-izq">
+                                <!-- v3.18.0: el título del documento va ENCIMA del
+                                     selector, para que se lea primero qué archivo
+                                     está cargado (encargo de continuidad). -->
+                                <div class="doc-titulo-linea">
+                                    <span id="file-name" data-i18n="doc_sin_archivo">Ningún archivo cargado</span><span id="caja-original"></span>
+                                </div>
+                                <label for="file-upload" class="btn-accion" data-i18n="doc_seleccionar">📁 Seleccionar archivo</label>
+                                <input type="file" id="file-upload" class="input-file-oculto" accept=".txt,.md,.csv,.xlsx,.ods,.docx,.pdf,.rtf,.odt,.png,.jpg,.jpeg,.tif,.tiff,.jp2,.webp,.bmp,.heic,.heif">
+                                <div id="lib-contador-documento" class="leyenda"></div>
+                                <!-- Capa lingüística (v2.5.15): idioma predominante y
+                                     distribución detectada del documento cargado. -->
+                                <div id="lib-idioma-documento" class="leyenda" style="display:none"></div>
+                            </div>
+                            <div class="doc-tools-der">
+                                <button class="btn-accion" id="btn-borrar" data-i18n="doc_borrar_btn">🗑️ Borrar</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="acciones-doc" style="margin-bottom: 14px;">
+                        <button class="btn-accion" id="btn-preparar" data-i18n="doc_preparar_btn">▶️ Preparar análisis</button>
+                    </div>
+                    <div class="info-box" id="doc-info" style="display:none;"></div>
+                    <div class="panel-content">
+                        <div id="doc-editor" class="doc-editor vista-libro" contenteditable="true" spellcheck="false" role="textbox" aria-label="Contenido del documento"></div>
+                    </div>
+                </div>
+
+                <!-- Panel Editorial (dashboard estilo DetectStudio) -->
+                <div class="panel" id="panel-editorial">
+                    <div class="panel-header">
+                        <h2 data-i18n="panel_editorial">📊 Análisis Editorial</h2>
+                        <p class="panel-desc" data-i18n="panel_editorial_desc">Es una herramienta indispensable de autocrítica profesional para saber qué funciona y qué hay que reescribir antes de enviar un texto o manuscrito a una editorial o autoeditarlo.</p>
+                    </div>
+                    <div class="panel-content">
+                        <div id="editorial-dashboard" class="ed-dashboard" style="display:none;">
+                            <div class="ed-col" id="ed-indicadores">
+                                <div class="ed-cabecera-exportar">
+                                    <h3 class="ed-titulo" data-i18n="panel_editorial_titulo">📊 Análisis editorial</h3>
+                                    <button class="btn-menu-datos" id="btn-exportar-editorial"
+                                        aria-haspopup="true" aria-expanded="false" data-i18n="doc_exportar_datos">⬇️ Exportar datos</button>
+                                </div>
+                                <p class="ed-subtitulo" data-i18n="doc_editorial_indicadores">Indicadores técnicos y narrativos</p>
+                                <div id="ed-lista-indicadores"></div>
+                            </div>
+                            <div class="ed-col" id="ed-centro">
+                                <h3 class="ed-titulo" data-i18n="doc_editorial_categorias">🎬 Presencia por categorías</h3>
+                                <p class="ed-subtitulo" data-i18n="ed_distrib_txt">Por defecto se muestra el reparto entre las categorías detectadas (su suma es el 100 %). Marca la casilla inferior para ver la presencia sobre el total del manuscrito, donde las categorías pueden solaparse y la suma superar el 100 %.</p>
+                                <p class="ed-subtitulo-2" data-i18n="doc_editorial_categorias_nota">Tipos de escena detectados en el manuscrito</p>
+                                <div id="ed-categorias" class="ed-categorias"></div>
+                                <label class="check-inline ed-distribucion">
+                                    <input type="checkbox" id="ed-distribucion-total"><span data-i18n="ed_distrib_chk"> Ver la distribución sobre el total del manuscrito. Sin marcar, se muestra el reparto entre las categorías detectadas (su suma es el 100 %).Las categorías pueden solaparse.</span>
+                                </label>
+                                <div class="ed-caja" id="ed-coherencia">
+                                    <h4 data-i18n="doc_editorial_coherencia">✓ Coherencia e incongruencias</h4>
+                                    <p class="ed-subtitulo" data-i18n="doc_editorial_coherencia_nota">Posibles incoherencias detectadas automáticamente</p>
+                                    <div id="ed-coherencia-lista"></div>
+                                    <p class="ed-nota" data-i18n="ed_nota_orientativa">💡 Estas detecciones son orientativas. Conviene revisar las secciones señaladas.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ed-caja ed-aspectos-ancho" id="ed-aspectos" style="display:none;">
+                            <h4 data-i18n="doc_editorial_revisar">⚠️ Aspectos que conviene revisar</h4>
+                            <div id="ed-aspectos-lista"></div>
+                        </div>
+                        <p class="ed-footer" id="ed-footer" style="display:none;" data-i18n="ed_footer_nota">
+                            ⓘ Los indicadores se calculan sobre el manuscrito completo. Son orientativos y no sustituyen la revisión humana. La valoración global es la media de los ocho indicadores.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Panel Literario (4 cuadros estilo DetectStudio) -->
+                <div class="panel" id="panel-literario">
+                    <div class="panel-header">
+                        <h2 data-i18n="panel_literario">📚 Análisis Literario</h2>
+                        <p class="panel-desc" data-i18n="panel_literario_desc">Es el proceso metódico de descomposición, examen e interpretación de una obra literaria para comprender sus elementos constitutivos, su significado profundo y el mecanismo formal utilizado por el autor.</p>
+                        <button class="btn-menu-datos" id="btn-exportar-literario"
+                            aria-haspopup="true" aria-expanded="false" data-i18n="doc_exportar_datos">⬇️ Exportar datos</button>
+                    </div>
+                    <div class="panel-content">
+                        <!-- Indicadores superiores: 5 métricas uniformes y explicadas.
+                             Cada una tiene su «title» con lo que mide (dashboard §5). -->
+                        <div class="lit-franja" id="lit-franja" style="display:none;">
+                            <div class="lit-metrica" id="lit-m-legibilidad-caja">
+                                <b data-i18n="lit_legibilidad">Legibilidad</b>
+                                <span id="lit-m-legibilidad">—</span>
+                                <small data-i18n="ind_legibilidad_t">Facilidad de lectura, no calidad literaria</small>
+                            </div>
+                            <div class="lit-metrica" id="lit-m-mattr-caja">
+                                <b data-i18n="lit_riqueza">Riqueza léxica</b>
+                                <span id="lit-m-mattr">—</span>
+                                <small data-i18n="ind_riqueza_t">Variedad de vocabulario (MATTR)</small>
+                            </div>
+                            <div class="lit-metrica" id="lit-m-elementos-caja">
+                                <b data-i18n="lit_elementos">Elementos marcados</b>
+                                <span id="lit-m-elementos">—</span>
+                                <small data-i18n="ind_elementos_t">Marcas por categoría, incluidos los aciertos</small>
+                            </div>
+                            <div class="lit-metrica" id="lit-m-duplicados-caja">
+                                <b data-i18n="lit_duplicados">Duplicados</b>
+                                <span id="lit-m-duplicados">—</span>
+                                <small data-i18n="ind_duplicados_t">Palabras repetidas seguidas y pleonasmos</small>
+                            </div>
+                            <div class="lit-metrica" id="lit-m-frases-caja">
+                                <b data-i18n="lit_frases">Frases repetidas</b>
+                                <span id="lit-m-frases">—</span>
+                                <small data-i18n="ind_frases_t">Se distingue recurso de acumulación</small>
+                            </div>
+                        </div>
+                        <!-- Rejilla: el manuscrito es el elemento principal (columna
+                             ancha), Detalle a su lado con holgura y Leyenda
+                             proporcionada. En móvil se apilan en ese orden. -->
+                        <div class="lit-grid" id="lit-grid" style="display:none;">
+                            <div class="lit-caja lit-texto" id="lit-texto">
+                                <div class="lit-texto-cabecera">
+                                    <h4 data-i18n="lit_manuscrito">Manuscrito analizado</h4>
+                                    <label class="lit-cap-nav" for="lit-cap-select" data-i18n="lit_cap_nav">Ir a capítulo
+                                        <select id="lit-cap-select"><option value="">—</option></select>
+                                    </label>
+                                </div>
+                                <p class="lit-subtitulo" data-i18n="lit_sub_detalle">Haz clic sobre cualquier elemento resaltado para ver su detalle. Desplaza dentro del recuadro para leer el manuscrito completo.</p>
+                                <div class="lit-texto-resaltado" id="lit-texto-resaltado"></div>
+                            </div>
+                            <div class="lit-caja lit-detalle" id="lit-detalle">
+                                <h4 data-i18n="detalle">Detalle</h4>
+                                <!-- Resumen del análisis y lectura de la IA (2.º plano) -->
+                                <div class="lit-html" id="lit-detalle-html"></div>
+                                <!-- Detalle ENRIQUECIDO del elemento seleccionado:
+                                     categoría, apariciones, capítulos, contextos,
+                                     por qué se señala, recomendación y confianza -->
+                                <div class="lit-elemento" id="lit-elemento-detalle" style="display:none;"></div>
+                            </div>
+                            <div class="lit-caja lit-leyenda" id="lit-leyenda">
+                                <h4 data-i18n="leyenda">Leyenda</h4>
+                                <div class="lit-html" id="lit-leyenda-html"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Corrección (estilo DetectStudio) -->
+                <div class="panel" id="panel-correccion">
+                    <div class="panel-header">
+                        <h2 data-i18n="panel_correccion">🔧 Corrección</h2>
+                            <p class="panel-desc" data-i18n="panel_correccion_desc">Revisa la ortografía, la puntuación y el estilo del texto, y aplica las sugerencias una a una o todas de golpe.</p>
+                    </div>
+                    <div class="panel-content">
+                        <div class="acciones-panel" style="margin-bottom: 14px;">
+                            <button class="btn-accion" id="btn-corregir-ortografia" data-i18n="correccion_corregir_orto">🔤 Corregir ortografía</button>
+                            <button class="btn-accion" id="btn-corregir-puntuacion" data-i18n="correccion_corregir_punt">❗ Corregir puntuación</button>
+                        </div>
+                        <div class="corr-contador" id="corr-contador" style="display:none;" data-i18n="correccion_conteo_inicial">Errores: 0 | Sugerencias: 0</div>
+                        <div class="corr-texto-caja" id="corr-texto-caja" style="display:none;">
+                            <p class="lit-subtitulo" data-i18n="correccion_ayuda">Haz clic sobre un error resaltado para ver la sugerencia.</p>
+                            <div class="lit-texto-resaltado" id="corr-texto-resaltado"></div>
+                        </div>
+                        <div class="corr-sugerencia" id="corr-sugerencia" style="display:none;"></div>
+                        <textarea id="correccion-texto" rows="5" placeholder="Texto a corregir" style="display:none;"></textarea>
+                        <div id="resultados-correccion"></div>
+                    </div>
+                </div>
+
+                <!-- Panel Traducciones (v3.15.0: interfaz por zonas) -->
+                <div class="panel" id="panel-traducciones">
+                    <div class="panel-header">
+                        <h2 data-i18n="panel_traducciones">🌐 Traducciones</h2>
+                            <p class="panel-desc" data-i18n="panel_traducciones_desc">Traduce documentos completos entre 11 idiomas modernos, latín y griego (clásico y homérico), con expresiones idiomáticas explicadas y exportación profesional.</p>
+                    </div>
+                    <div class="panel-content trad-app">
+
+                        <!-- ZONA 1 · dirección y motor -->
+                        <section class="trad-zona trad-zona--direccion" aria-labelledby="trad-z1-t">
+                            <h3 class="trad-zona-tit" id="trad-z1-t" data-i18n="trad_zona_direccion">Dirección y motor</h3>
+                            <div class="trad-direccion">
+                                <div class="trad-campo">
+                                    <label for="trad-origen-texto" data-i18n="trad_origen">Origen del texto</label>
+                                    <div class="trad-campo-fila">
+                                        <select id="trad-origen-texto">
+                                            <option value="documento" data-i18n="trad_documento">Documento completo</option>
+                                            <option value="seleccion" data-i18n="trad_seleccion">Selección en Documento</option>
+                                        </select>
+                                        <button class="btn-accion btn-sec" id="btn-cargar-origen" data-i18n="trad_cargar">📥 Cargar</button>
+                                    </div>
+                                </div>
+                                <div class="trad-campo">
+                                    <label for="idioma-origen" data-i18n="traduccion_de">De</label>
+                                    <select id="idioma-origen"></select>
+                                    <p class="trad-nota-campo" id="trad-detalle-origen" hidden></p>
+                                </div>
+                                <div class="trad-flecha" aria-hidden="true">→</div>
+                                <div class="trad-campo">
+                                    <label for="idioma-destino" data-i18n="traduccion_a">A</label>
+                                    <select id="idioma-destino"></select>
+                                    <p class="trad-nota-campo" id="trad-nota-motor"></p>
+                                </div>
+                                <div class="trad-campo">
+                                    <label for="trad-motor" data-i18n="trad_motor_lbl">Motor</label>
+                                    <select id="trad-motor">
+                                        <option value="auto" data-i18n="trad_motor_auto">Automático (mejor motor disponible)</option>
+                                        <option value="llm" data-i18n="trad_motor_llm_opc">Contextual (IA del servidor)</option>
+                                        <option value="argos" data-i18n="trad_motor_argos_opc">Local gratuito (Argos)</option>
+                                        <option value="gratuito" data-i18n="trad_motor_gratuito_opc">MyMemory (externo, con cuota)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ZONA 2 · instrucciones -->
+                        <section class="trad-zona trad-zona--opciones" aria-labelledby="trad-z2-t">
+                            <h3 class="trad-zona-tit" id="trad-z2-t" data-i18n="trad_zona_opciones">Opciones de traducción</h3>
+                            <div class="trad-opciones">
+                                <div class="trad-campo trad-campo--ancho">
+                                    <label for="trad-instrucciones" data-i18n="trad_instrucciones">Instrucciones adicionales</label>
+                                    <textarea id="trad-instrucciones" rows="2" placeholder="Ej.: mantén un tono literario; conserva la voz narrativa; adapta los modismos al idioma de destino…" data-i18n-placeholder="trad_instrucciones_ph"></textarea>
+                                </div>
+                                <details class="glosario-caja trad-glosario" id="glosario-caja">
+                                    <summary data-i18n="glossary_title">📖 Glosario del documento</summary>
+                                    <form id="glosario-form" class="glosario-form">
+                                        <label class="sr-only" for="glosario-termino" data-i18n="glossary_term">Término</label>
+                                        <input id="glosario-termino" autocomplete="off" data-i18n-placeholder="glossary_term_ph" placeholder="Término, nombre o personaje">
+                                        <label class="sr-only" for="glosario-tipo" data-i18n="glossary_type">Tipo</label>
+                                        <select id="glosario-tipo"></select>
+                                        <label class="sr-only" for="glosario-definicion" data-i18n="glossary_def">Definición o nota</label>
+                                        <input id="glosario-definicion" autocomplete="off" data-i18n-placeholder="glossary_def_ph" placeholder="Definición o nota (opcional)">
+                                        <button type="submit" class="btn-accion btn-sec" id="glosario-anadir" data-i18n="glossary_add">➕ Añadir</button>
+                                    </form>
+                                    <p id="glosario-error" class="glosario-error" role="alert"></p>
+                                    <ul id="glosario-lista" class="glosario-lista"></ul>
+                                    <label class="glosario-usar"><input type="checkbox" id="glosario-usar" checked>
+                                        <span data-i18n="glossary_use">Usar el glosario como contexto en las traducciones</span></label>
+                                </details>
+                            </div>
+                        </section>
+
+                        <!-- ZONA 3 · original y traducido -->
+                        <section class="trad-zona trad-zona--textos" aria-labelledby="trad-z3-t">
+                            <h3 class="trad-zona-tit" id="trad-z3-t" data-i18n="trad_zona_textos">Documento y traducción</h3>
+                            <div class="trad-textos">
+                                <div class="trad-caja trad-caja--origen">
+                                    <label for="trad-texto-origen" data-i18n="trad_texto_original">Texto original</label>
+                                    <textarea id="trad-texto-origen" rows="12" placeholder="El texto a traducir aparecerá aquí (o pégalo directamente)" data-i18n-placeholder="trad_origen_ph"></textarea>
+                                    <p class="trad-contador" id="trad-contador-origen" aria-live="polite"></p>
+                                </div>
+                                <div class="trad-caja trad-caja--resultado">
+                                    <label for="resultado-traduccion" data-i18n="trad_resultado">Resultado de la traducción</label>
+                                    <div class="trad-resultado-cuerpo" id="resultado-traduccion" role="region" aria-live="polite">
+                                        <p class="trad-placeholder" data-i18n="trad_destino_vacio">La traducción aparecerá aquí.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="trad-acciones-zona">
+                                <div class="trad-botones">
+                                    <button class="btn-accion" id="btn-traduccion" data-i18n="trad_traducir_btn">🔄 Traducir</button>
+                                    <button class="btn-accion btn-sec" id="btn-trad-borrar" data-i18n="doc_borrar_btn">🗑️ Borrar</button>
+                                </div>
+                                <div class="trad-acciones" id="trad-acciones-resultado" hidden>
+                                    <button class="accion-secundaria" id="btn-trad-copiar" data-i18n="trad_copiar">📋 Copiar</button>
+                                    <button class="accion-secundaria" id="btn-trad-exportar-txt" data-i18n="trad_exportar_txt">💾 TXT</button>
+                                    <button class="accion-secundaria" id="btn-trad-exportar-docx" data-i18n="trad_exportar_docx">📄 DOCX</button>
+                                    <button class="accion-secundaria" id="btn-trad-exportar-pdf" data-i18n="trad_exportar_pdf">📕 PDF</button>
+                                    <button class="accion-secundaria" id="btn-trad-exportar-html" data-i18n="trad_exportar_html">🌐 HTML</button>
+                                    <button class="accion-secundaria" id="btn-trad-exportar-odt" data-i18n="trad_exportar_odt">📘 ODT</button>
+                                    <button class="accion-secundaria" id="btn-trad-reemplazar" data-i18n="trad_reemplazar">↺ Reemplazar documento</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- ZONA 4 · expresiones idiomáticas -->
+                        <section class="trad-zona trad-zona--expresiones" id="trad-zona-expresiones" hidden aria-labelledby="trad-z4-t">
+                            <h3 class="trad-zona-tit" id="trad-z4-t" data-i18n="trad_zona_expresiones">Expresiones idiomáticas explicadas</h3>
+                            <p class="trad-zona-desc" id="trad-exp-resumen" data-i18n="trad_exp_resumen"></p>
+                            <div class="trad-exp-lista" id="trad-exp-lista"></div>
+                        </section>
+
+                        <!-- ZONA 5 · calidad y avisos -->
+                        <section class="trad-zona trad-zona--calidad" id="trad-zona-calidad" hidden aria-labelledby="trad-z5-t">
+                            <h3 class="trad-zona-tit" id="trad-z5-t" data-i18n="trad_zona_calidad">Calidad y advertencias</h3>
+                            <div class="trad-calidad" id="trad-calidad-cuerpo"></div>
+                            <div class="trad-calidad" id="trad-morfologia" hidden></div>
+                        </section>
+
+                    </div>
+                </div>
+
+                <!-- Panel Análisis IA -->
+                <div class="panel" id="panel-ia">
+                    <div class="panel-header">
+                        <h2 data-i18n="ia_titulo">🤖 Análisis de Autoría IA</h2>
+                        <p class="panel-desc" data-i18n="panel_ia_desc">Es el proceso de investigar y verificar el origen, la trazabilidad digital, las huellas de estilo y las evidencias técnicas (como metadatos o patrones lingüísticos) para determinar en qué medida un texto, imagen u obra ha sido creado por un humano o generado por un sistema de inteligencia artificial</p>
+                        <!-- Exportar: esquina superior derecha, visible SOLO con resultados -->
+                        <button class="btn-menu-datos" id="btn-exportar-ia" style="display:none"
+                            aria-haspopup="true" aria-expanded="false" data-i18n="doc_exportar_datos">⬇️ Exportar datos</button>
+                    </div>
+                    <div class="panel-content">
+                        <div class="ia-resultado" id="ia-resultado" style="display:none;">
+                            <div class="ia-categorias">
+                                <div class="ia-cat ia-humano">
+                                    <span class="ia-cat-label" data-i18n="ia_humano">Probablemente Humano</span>
+                                    <div class="ia-cat-barra"><div class="ia-cat-fill" id="ia-fill-humano"></div></div>
+                                    <span class="ia-cat-pct" id="ia-pct-humano">—</span>
+                                </div>
+                                <div class="ia-cat ia-ambiguo">
+                                    <span class="ia-cat-label" data-i18n="ia_ambiguo">Zona ambigua</span>
+                                    <div class="ia-cat-barra"><div class="ia-cat-fill" id="ia-fill-ambiguo"></div></div>
+                                    <span class="ia-cat-pct" id="ia-pct-ambiguo">—</span>
+                                </div>
+                                <div class="ia-cat ia-ia">
+                                    <span class="ia-cat-label" data-i18n="ia_ia">Compatible con IA</span>
+                                    <div class="ia-cat-barra"><div class="ia-cat-fill" id="ia-fill-ia"></div></div>
+                                    <span class="ia-cat-pct" id="ia-pct-ia">—</span>
+                                </div>
+                            </div>
+                            <div class="ia-informe" id="ia-informe"></div>
+                        </div>
+                        <p class="ia-aviso" id="ia-aviso" data-i18n="ia_aviso"
+                           style="font-size:12.5px;color:var(--texto-secundario);margin:10px 0 12px;">
+                            Es una estimación estadística orientativa, no un veredicto definitivo de autoría.
+                            Los datos se preparan con «Preparar análisis» en la pestaña Documento.</p>
+                    </div>
+                </div>
+
+                <!-- Panel Consultas IA (bloque FUENTE estilo DetectStudio) -->
+                <div class="panel" id="panel-consultas">
+                    <div class="panel-header">
+                        <h2 data-i18n="panel_consultas">💬 Consultas IA</h2>
+                            <p class="panel-desc" data-i18n="panel_consultas_desc">Conversa con el asistente local de LibraryDS sobre tu documento: preguntas y consultas sin enviar el texto a ningún servicio.</p>
+                    </div>
+                    <div class="panel-content consultas-layout">
+                        <div class="consultas-col-izq">
+                            <div class="fuente-caja">
+                                <div class="fuente-titulo" data-i18n="consultas_fuente">FUENTE</div>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="documento" disabled onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_documento">📄 Usar texto cargado en Documento</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="adicional" onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_adicional">📝 Usar texto adicional</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="sin_texto" checked onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_sin_texto">🚫 Sin texto</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="imagen" onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_imagen">🔎 Análisis de imagen</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="texto_a_imagen" onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_texto_a_imagen">✨ Texto → imagen</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="imagen_a_imagen" onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_imagen_a_imagen">🖼️ Imagen → imagen</span>
+                                </label>
+                                <label class="radio-opcion">
+                                    <input type="radio" name="fuente" value="mejorar_imagen" onchange="actualizarFuente()">
+                                    <span data-i18n="con_fuente_mejorar_imagen">🛠️ Mejorar imagen</span>
+                                </label>
+                            </div>
+
+                            <div id="zona_mejorar_imagen" style="display:none;">
+                                <div class="parametro-mejora">
+                                    <label for="mejora_resultado" data-i18n="consultas_resultado">RESULTADO</label>
+                                    <select id="mejora_resultado">
+                                        <option value="ruido_nitidez" selected data-i18n="consultas_mejora_nitidez">Eliminar ruido y mejorar nitidez</option>
+                                        <option value="restaurar" data-i18n="consultas_mejora_restaurar">Restaurar foto</option>
+                                        <option value="restaurar_color" data-i18n="consultas_mejora_color">Restaurar + color</option>
+                                        <option value="resolucion" data-i18n="consultas_mejora_resolucion">Aumentar resolución</option>
+                                    </select>
+                                </div>
+                                <div class="parametro-mejora">
+                                    <label for="mejora_restauracion" data-i18n="consultas_restauracion">RESTAURACIÓN</label>
+                                    <select id="mejora_restauracion">
+                                        <option value="suave" data-i18n="consultas_restauracion_suave">Suave</option>
+                                        <option value="normal" selected data-i18n="ribbon_normal">Normal</option>
+                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
+                                    </select>
+                                </div>
+                                <div class="parametro-mejora">
+                                    <label for="mejora_personas" data-i18n="consultas_personas">PROTECCIÓN DE PERSONAS</label>
+                                    <select id="mejora_personas">
+                                        <option value="maxima" selected data-i18n="consultas_personas_max">Máxima — no modificar caras ni personas</option>
+                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
+                                        <option value="normal" data-i18n="ribbon_normal">Normal</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Orden intuitivo (v3.20.4): 1.º cargar la imagen,
+                                 2.º la instrucción (opcional), 3.º el botón.
+                                 Antes la zona IMAGEN estaba al final de la
+                                 columna derecha, DEBAJO del resultado: el
+                                 usuario tenía que buscar el cargador después
+                                 de haber leído la respuesta. -->
+                            <div id="zona_imagen" style="display:none;">
+                                <label for="selector_imagen" data-i18n="consultas_imagen_lbl">IMAGEN</label>
+                                <input id="selector_imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" onchange="cargarImagen(event)">
+                                <div id="nombre_imagen"></div>
+                                <img id="previsualizacion_imagen" alt="Previsualización de la imagen seleccionada" style="display:none;max-width:100%;border-radius:8px;margin-top:8px;">
+                            </div>
+
+                            <div id="zona_instruccion" style="display:none;">
+                                <label for="instruccion" data-i18n="consultas_instruccion">INSTRUCCIÓN</label>
+                                <textarea id="instruccion" rows="3" data-i18n-placeholder="consultas_instruccion_ph" placeholder="¿Qué quieres que haga con la fuente?"></textarea>
+                            </div>
+
+                            <div class="acciones-izquierda">
+                                <button class="btn-accion" id="boton-analizar" onclick="consultasAnalizar()" data-i18n="consultas_analizar">Analizar</button>
+                                <button class="btn-accion" id="boton_generar_imagen" onclick="consultasGenerarImagen()" style="display:none;" data-i18n="consultas_generar">🎨 Generar imagen</button>
+                            </div>
+                        </div>
+
+                        <div class="consultas-col-der">
+                            <div id="estado_fuente" class="estado-fuente">
+                                Modo de consulta libre: no se enviará ningún texto.
+                            </div>
+                            <div id="zona_texto_fuente" style="display:none;">
+                                <label id="etiqueta_texto" for="texto-fuente" data-i18n="consultas_texto_cargado">TEXTO CARGADO</label>
+                                <textarea id="texto-fuente" rows="6"></textarea>
+                            </div>
+                            <div id="resultado_derecha">
+                                <div id="resultado_cabecera" class="resultado-cabecera">
+                                    <div id="resultado_titulo" data-i18n="consultas_resultado">RESULTADO</div>
+                                    <div id="zona_exportar" class="exportar" style="display:none;">
+                                        <!-- v3.20.13 · La exportación de Consultas IA usa la MISMA
+                                             ventana de formatos que las demás pantallas (el desplegable
+                                             propio no coincidía ni en formatos ni en aspecto). -->
+                                        <button class="btn-menu-datos" id="btn-exportar-consultas"
+                                            aria-haspopup="true" aria-expanded="false"
+                                            data-i18n="doc_exportar_datos">⬇️ Exportar datos</button>
+                                    </div>
+                                </div>
+                                <div id="resultado" class="resultado-caja">
+                                    <div class="vacio" data-i18n="consultas_vacio">Aquí aparecerá la respuesta.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel Escritor: universo del libro, manuscrito y asistente -->
+                <div class="panel" id="panel-escritor">
+                    <div class="panel-header">
+                        <h2 data-i18n="esc_titulo">✍️ Escritor</h2>
+                        <p class="panel-desc" data-i18n="esc_desc">Organiza tu libro, escribe el manuscrito y consúltalo con el asistente, sin salir de LibraryDS.</p>
+                    </div>
+                    <div class="panel-content">
+                        <!-- Contexto: el libro sobre el que se trabaja -->
+                        <div id="esc-libro" class="esc-libro"></div>
+                        <!-- Los tres universos -->
+                        <div id="esc-universos" class="esc-universos" hidden>
+                            <div class="esc-pestanas" role="tablist" aria-label="Universos de Escritor">
+                                <button class="esc-pestana active" role="tab" aria-selected="true"
+                                        data-universo="libro" data-i18n="esc_univ_libro">Universo del libro</button>
+                                <button class="esc-pestana" role="tab" aria-selected="false"
+                                        data-universo="manuscrito" data-i18n="esc_univ_manuscrito">Universo Manuscrito</button>
+                                <button class="esc-pestana" role="tab" aria-selected="false"
+                                        data-universo="asistente" data-i18n="esc_univ_asistente">Asistente y análisis</button>
+                            </div>
+                            <!-- Modo privado total -->
+                            <div class="esc-privado">
+                                <label class="esc-privado-label">
+                                    <input type="checkbox" id="esc-privado-check">
+                                    <span data-i18n="esc_privado_titulo">Modo privado total</span>
+                                </label>
+                                <p class="esc-privado-msg" data-i18n="esc_privado_msg">Esta opción desactiva todos los motores IA para que los datos no salgan de este entorno.</p>
+                            </div>
+                            <!-- Ayuda contextual: explica el universo abierto -->
+                            <p id="esc-ayuda" class="esc-ayuda"></p>
+                            <div id="esc-contenido" class="esc-contenido"></div>
+                        </div>
+                        <!-- Estado de guardado: color rojo acordado + texto -->
+                        <p id="esc-estado" class="esc-estado" role="status" aria-live="polite"></p>
+                    </div>
+                </div>
+
+                <!-- Panel Admin -->
+                <div class="panel" id="panel-admin" style="display: none;">
+                    <div class="panel-header">
+                        <h2 data-i18n="admin_titulo">⚙️ Configuración LibraryDS</h2>
+                        <!-- v3.20.8: el panel mide 3714 px de contenido en
+                             636 px de ventana y la sección de novedades
+                             empieza a 2643 px. Sin este acceso había que
+                             bajar a ciegas y la cabecera fija se comía el
+                             título al llegar. -->
+                        <button type="button" class="admin-ir-novedades"
+                                id="btn-ir-novedades" data-i18n="adm_nov_ir">📝 Gestionar novedades</button>
+                        <span class="modal-close" id="admin-cerrar">&times;</span>
+                    </div>
+                    <div class="panel-content">
+                        <h3 data-i18n="admin_idioma">Idioma de interfaz</h3>
+                        <label for="config-idioma" data-i18n="admin_idioma_etiqueta">Idioma:</label>
+                        <select id="config-idioma">
+                            <option value="es">Español</option>
+                            <option value="ca">Català</option>
+                            <option value="en">English</option>
+                        </select>
+
+                        <h3 data-i18n="admin_pestanas">Pestañas visibles</h3>
+                        <div class="pestanas-grid">
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-0" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="nav_documento">📄 Documento</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-1" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="panel_editorial">📊 Análisis Editorial</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-2" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="panel_literario">📚 Análisis Literario</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-3" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="panel_correccion">🔧 Corrección</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-4" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="panel_traducciones">🌐 Traducciones</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-5" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="nav_ia">🤖 Análisis IA</span>
+                            </label>
+                            <label class="pestana-opcion">
+                                <input type="checkbox" id="pestaña-6" class="pestana-checkbox">
+                                <span class="label-pestana" data-i18n="panel_consultas">💬 Consultas IA</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 data-i18n="admin_ia_titulo">Proveedores de IA (autoría, consultas y traducción literaria)</h3>
+                        <div id="ia-estado" class="info-box" style="margin-top:10px;" data-i18n="admin_ia_consultando">Consultando disponibilidad…</div>
+                        <label class="check-inline" data-i18n-title="admin_groq_usar"
+                              title="Usar Groq (LLM real)"><input type="checkbox" id="config-groq-activo">
+                              <span data-i18n="admin_groq_usar">Usar Groq (LLM real)</span></label>
+                        <label for="config-groq-modelo" style="display:block;margin:8px 0 4px;" data-i18n="admin_groq_modelo">Modelo Groq:</label>
+                        <select id="config-groq-modelo" style="padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;margin-bottom:12px;">
+                            <option value="llama-3.1-8b-instant">llama-3.1-8b-instant</option>
+                            <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+                        </select>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_groq_nota2">
+                            Si no hay clave GROQ_API_KEY configurada, LibraryDS usa el motor estilométrico local,
+                            el asistente local y MyMemory (gratuito) para traducciones.
+                        </p>
+                    </div>
+
+                    <!-- v3.20.0 · Administración de IA (3 apartados reales) -->
+                    <!-- 1) IA en tiempo real -->
+                    <div>
+                        <h3 data-i18n="admin_ia_real_titulo">1 · IA en tiempo real</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_ia_real_nota">
+                            Estado y latencias de cada servicio de IA de LibraryDS, leídos del
+                            servidor en este momento. Instalación propia de FreeLLMAPI (loopback).
+                        </p>
+                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+                            <button class="accion-secundaria" id="btn-ia-real-actualizar" type="button"
+                                    data-i18n="admin_ia_real_refrescar">🔄 Actualizar estado</button>
+                            <span id="ia-real-aviso" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                        </div>
+                        <div id="ia-tiempo-real" class="info-box" style="margin-top:10px;"
+                             data-i18n="admin_ia_consultando">Consultando disponibilidad…</div>
+                    </div>
+
+                    <!-- 2) Control de IA -->
+                    <div>
+                        <h3 data-i18n="admin_ia_ctrl_titulo">2 · Control de IA</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_ia_ctrl_nota">
+                            Activa o desactiva cada proveedor y fija el orden de la cadena de
+                            failover: si uno cae, la consulta sigue con el siguiente. El asistente
+                            local es el suelo garantizado y nunca se puede quitar.
+                        </p>
+                        <label class="check-inline" data-i18n-title="admin_ia_ctrl_flm"
+                              title="Usar FreeLLMAPI propio (loopback)"><input type="checkbox" id="config-flm-activo">
+                              <span data-i18n="admin_ia_ctrl_flm">Usar FreeLLMAPI propio (instalación local de LibraryDS)</span></label>
+                        <label class="check-inline" data-i18n-title="admin_ia_ctrl_groq"
+                              title="Usar Groq"><input type="checkbox" id="config-groq-ia-activo">
+                              <span data-i18n="admin_ia_ctrl_groq">Usar Groq (si el cliente lo pide)</span></label>
+                        <label for="config-flm-modelo" style="display:block;margin:8px 0 4px;" data-i18n="admin_ia_ctrl_modelo">Modelo del router:</label>
+                        <input type="text" id="config-flm-modelo" data-i18n-placeholder="admin_ia_ctrl_modelo_ph"
+                                      placeholder="p. ej. meta/llama-3.2-90b-vision-instruct"
+                               style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                        <p style="font-size:12.5px;color:var(--texto-secundario);margin:4px 0 8px;" data-i18n="admin_ia_ctrl_modelo_nota">
+                            El catálogo de proveedores cambia y trae modelos caducados; un modelo
+                            explícito evita errores 410/404. Déjalo vacío para el primero habilitado.
+                        </p>
+                        <span style="font-size:13px;" data-i18n="admin_ia_ctrl_cadena">Orden de la cadena:</span>
+                        <div id="ia-cadena-lista" style="margin-top:6px;display:flex;flex-direction:column;gap:6px;"></div>
+                        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+                            <button class="accion-secundaria" id="btn-ia-ctrl-guardar" type="button" data-i18n="admin_ia_ctrl_guardar">💾 Guardar control de IA</button>
+                            <span id="ia-ctrl-estado" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                        </div>
+                    </div>
+
+                    <!-- 3) Gestión de IA -->
+                    <div>
+                        <h3 data-i18n="admin_ia_gest_titulo">3 · Gestión de IA</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_ia_gest_nota">
+                            Catálogo de proveedores y modelos del router propio, claves de
+                            proveedor (siempre enmascaradas) y prueba real gratuita de chat.
+                            Solo proveedores gratuitos: coste 0 €.
+                        </p>
+                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <button class="accion-secundaria" id="btn-ia-catalogo" type="button" data-i18n="admin_ia_gest_catalogo">📦 Ver catálogo</button>
+                            <button class="accion-secundaria" id="btn-ia-claves-annadir" type="button" data-i18n="admin_ia_gest_annadir">🔑 Añadir clave propia</button>
+                            <button class="accion-secundaria" id="btn-ia-probar" type="button" data-i18n="admin_ia_gest_probar">🧪 Probar chat</button>
+                        </div>
+
+                        <!-- 3b) Proveedores: estado real y activación -->
+                        <h4 style="margin:14px 0 4px;font-size:13.5px;" data-i18n="admin_ia_gest_prov_titulo">Proveedores del router</h4>
+                        <p style="font-size:12.5px;color:var(--texto-secundario);" data-i18n="admin_ia_gest_prov_nota">Estado comprobado por el router, no deducido de que exista una clave: ■ alguna clave funciona · ■ sin comprobar o fallo del proveedor · ■ clave rechazada.</p>
+                        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <button class="accion-secundaria" id="btn-ia-proveedores" type="button" data-i18n="admin_ia_gest_prov_ver">🌐 Ver proveedores</button>
+                            <button class="accion-secundaria" id="btn-ia-modelos" type="button" data-i18n="admin_ia_gest_mod_ver">🧩 Ver modelos</button>
+                            <button class="accion-secundaria" id="btn-ia-sincronizar" type="button" data-i18n="admin_ia_gest_sincronizar">🔄 Sincronizar catálogo</button>
+                            <button class="accion-secundaria" id="btn-ia-probar-todos" type="button" data-i18n="admin_ia_gest_probar_todos">🧪 Probar todos los modelos</button>
+                        </div>
+                        <div id="ia-proveedores" class="info-box" style="margin-top:6px;max-height:240px;overflow:auto;"></div>
+                        <div id="ia-modelos" class="info-box" style="margin-top:6px;max-height:300px;overflow:auto;"></div>
+
+                        <!-- 3c) Asignación por función -->
+                        <h4 style="margin:14px 0 4px;font-size:13.5px;" data-i18n="admin_ia_gest_asig_titulo">Asignación por función</h4>
+                        <p style="font-size:12.5px;color:var(--texto-secundario);" data-i18n="admin_ia_gest_asig_nota">
+                            Modelo que usa cada función de LibraryDS. Se aplica de verdad en las
+                            llamadas del backend: no es un selector decorativo.
+                        </p>
+                        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <label for="ia-funcion" style="font-size:12.5px;" data-i18n="admin_ia_gest_asig_funcion">Función:</label>
+                            <!-- v3.20.18 · el selector se rellena desde el
+                                 servidor con las acciones de Consultas IA y el
+                                 resto de funciones; los modelos se filtran
+                                 según la tarea elegida (ver script.js). -->
+                            <select id="ia-funcion"
+                                    style="padding:7px 10px;border:1px solid var(--borde-campo);border-radius:6px;">
+                            </select>
+                            <span id="ia-funcion-tipo" style="font-size:12.5px;color:var(--texto-secundario);"></span>
+                            <input type="text" id="ia-funcion-modelo" list="ia-modelos-lista" autocomplete="off"
+                                   placeholder="identificador del modelo"
+                                   data-i18n-placeholder="admin_ia_gest_asig_modelo_ph"
+                                   style="width:260px;padding:7px 10px;border:1px solid var(--borde-campo);border-radius:6px;">
+                            <datalist id="ia-modelos-lista"></datalist>
+                            <button class="accion-secundaria" id="btn-ia-asignar" type="button" data-i18n="admin_ia_gest_asig_guardar">💾 Guardar asignación</button>
+                        </div>
+                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <select id="ia-clave-plataforma"
+                                    style="padding:7px 10px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                <option value="nvidia" data-i18n="admin_ia_gest_op_nvidia">nvidia (clave propia)</option>
+                                <option value="groq" data-i18n="admin_ia_gest_op_groq">groq (clave propia)</option>
+                                <option value="otro" data-i18n="admin_ia_gest_otros">otro proveedor…</option>
+                            </select>
+                            <input type="text" id="ia-clave-proveedor" placeholder="proveedor"
+                                   data-i18n-placeholder="admin_ia_gest_proveedor_ph"
+                                   style="display:none;width:130px;padding:7px 10px;border:1px solid var(--borde-campo);border-radius:6px;">
+                            <input type="password" id="ia-clave-valor" autocomplete="off"
+                                   placeholder="clave (no se muestra nunca)"
+                                   data-i18n-placeholder="admin_ia_gest_clave_ph"
+                                   style="width:220px;padding:7px 10px;border:1px solid var(--borde-campo);border-radius:6px;">
+                        </div>
+                        <p id="ia-gest-aviso" style="font-size:12.5px;color:var(--texto-secundario);margin-top:6px;">—</p>
+                        <div id="ia-catalogo" class="info-box" style="margin-top:6px;max-height:220px;overflow:auto;"></div>
+                        <div id="ia-claves" class="info-box" style="margin-top:6px;"></div>
+                        <div id="ia-prueba" class="info-box" style="margin-top:6px;display:none;"></div>
+                    </div>
+
+                    <div>
+                        <h3 data-i18n="admin_stirling">Stirling PDF (opcional)</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_stirling_nota">
+                            Servicio autoalojado para fusión y OCR de PDF. Desactivado: mientras no se
+                            configure una URL, LibraryDS lee los PDF con su motor local (pypdf) y no se
+                            envía nada a ningún servicio. Al activarlo, el archivo de la operación que
+                            se pida viajará a la URL indicada.
+                        </p>
+                        <label for="config-stirling-url" style="display:block;margin:8px 0 4px;" data-i18n="admin_stirling_url">URL del servicio (p. ej. http://IP-DEL-SERVICIO:PUERTO):</label>
+                        <input type="text" id="config-stirling-url" data-i18n-placeholder="admin_stirling_vacio"
+                                      placeholder="vacío = sin Stirling"
+                               style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                        <label class="check-inline" style="margin-top:8px;" data-i18n-title="admin_stirling_activar"
+                              title="Activar Stirling PDF (OCR de PDF escaneados y fusión)">
+                              <input type="checkbox" id="config-stirling-activo">
+                              <span data-i18n="admin_stirling_activar">Activar Stirling PDF (OCR de PDF escaneados y fusión)</span></label>
+                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+                            <button class="accion-secundaria" id="btn-stirling-probar" type="button" data-i18n="admin_stirling_probar">🔌 Probar conexión</button>
+                            <span id="stirling-estado" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 data-i18n="admin_novedades">Novedades de la versión</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="admin_novedades_nota">
+                            Duración de la cuenta atrás del aviso que ve cada usuario la primera vez
+                            que entra tras una nueva versión. Cambiarla no hace que el aviso vuelva a
+                            aparecer a quien ya lo vio.
+                        </p>
+                        <label for="config-novedades-duracion" style="display:block;margin:8px 0 4px;" data-i18n="admin_novedades_duracion">Duración del aviso (segundos):</label>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <input type="number" id="config-novedades-duracion" min="1" max="120" value="10"
+                                   style="width:110px;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                            <button class="accion-secundaria" id="btn-novedades-guardar" type="button" data-i18n="admin_novedades_guardar">💾 Guardar duración</button>
+                            <span id="novedades-estado" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                        </div>
+                        <p style="font-size:12.5px;color:var(--texto-secundario);margin-top:6px;" id="novedades-info"></p>
+
+                        <!-- v3.20.6 · Gestión de novedades. Hasta aquí solo se podía
+                             cambiar la duración: publicar o corregir una nota obligaba a
+                             editar el CHANGELOG.md y redesplegar. Ahora el administrador
+                             crea, edita y borra notas desde aquí. -->
+                        <h4 style="margin:18px 0 4px;" data-i18n="adm_nov_seccion">Gestión de novedades</h4>
+                        <p style="font-size:12.5px;color:var(--texto-secundario);" data-i18n="adm_nov_seccion_nota">
+                            Crea, corrige y retira las notas que ven los usuarios, sin tocar código
+                            ni ficheros del proyecto.
+                        </p>
+
+                        <p id="nov-vacia" style="font-size:12.5px;color:var(--texto-secundario);display:none;"
+                           data-i18n="adm_nov_vacia"></p>
+                        <div class="nov-tabla-envoltorio">
+                            <table class="nov-tabla" id="nov-tabla">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="adm_nov_titulo_lbl">Título</th>
+                                        <th data-i18n="adm_nov_col_version">Versión</th>
+                                        <th data-i18n="adm_nov_col_fecha">Fecha</th>
+                                        <th data-i18n="adm_nov_col_audiencia">Audiencia</th>
+                                        <th data-i18n="adm_nov_col_activa">Activa</th>
+                                        <th data-i18n="adm_nov_col_vistas">Vistas</th>
+                                        <th data-i18n="adm_nov_col_acciones">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="nov-tabla-cuerpo"></tbody>
+                            </table>
+                        </div>
+
+                        <form id="nov-formulario" autocomplete="off" onsubmit="return false;">
+                            <div class="nov-campo">
+                                <label for="nov-titulo" data-i18n="adm_nov_titulo_lbl">Título</label>
+                                <input type="text" id="nov-titulo" maxlength="120"
+                                       style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                            </div>
+                            <div class="nov-campo">
+                                <label for="nov-puntos" data-i18n="adm_nov_puntos_lbl">Viñetas (una por línea, empezando con •)</label>
+                                <textarea id="nov-puntos" rows="5"
+                                          style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;resize:vertical;"></textarea>
+                            </div>
+                            <div class="nov-campo">
+                                <label for="nov-puntos-admin" data-i18n="adm_nov_puntos_admin_lbl">Viñetas solo para administración</label>
+                                <textarea id="nov-puntos-admin" rows="3"
+                                          style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;resize:vertical;"></textarea>
+                            </div>
+                            <div class="nov-fila">
+                                <div class="nov-campo">
+                                    <label for="nov-version" data-i18n="adm_nov_col_version">Versión</label>
+                                    <input type="text" id="nov-version" maxlength="20" placeholder="3.20.6"
+                                           data-i18n-placeholder="adm_nov_version_ph"
+                                           style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                </div>
+                                <div class="nov-campo">
+                                    <label for="nov-fecha" data-i18n="adm_nov_col_fecha">Fecha</label>
+                                    <input type="text" id="nov-fecha" maxlength="20" placeholder="18/11/2026"
+                                           data-i18n-placeholder="adm_nov_fecha_ph"
+                                           style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                </div>
+                                <div class="nov-campo">
+                                    <label for="nov-max" data-i18n="adm_nov_max_lbl">Vistas máximas por usuario</label>
+                                    <input type="number" id="nov-max" min="1" max="99" value="1"
+                                           style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                </div>
+                            </div>
+                            <div class="nov-fila">
+                                <div class="nov-campo">
+                                    <label for="nov-idioma" data-i18n="adm_nov_idioma_lbl">Idioma de esta edición</label>
+                                    <select id="nov-idioma"
+                                            style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                        <option value="es">Español</option>
+                                        <option value="ca">Català</option>
+                                        <option value="en">English</option>
+                                    </select>
+                                    <small style="color:var(--texto-secundario);" data-i18n="adm_nov_idioma_nota"></small>
+                                </div>
+                                <div class="nov-campo">
+                                    <label for="nov-audiencia" data-i18n="adm_nov_audiencia_lbl">Audiencia</label>
+                                    <select id="nov-audiencia"
+                                            style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
+                                        <option value="todos" data-i18n="adm_nov_audiencia_todos">Todos los usuarios</option>
+                                        <option value="admin" data-i18n="adm_nov_audiencia_admin">Solo administración</option>
+                                    </select>
+                                </div>
+                                <div class="nov-campo nov-chequeo">
+                                    <label class="check-inline">
+                                        <input type="checkbox" id="nov-activa" checked>
+                                        <span data-i18n="adm_nov_activa_lbl">Nota activa</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+                                <button class="btn-accion" id="btn-nov-guardar" type="button" data-i18n="adm_nov_guardar">💾 Guardar nota</button>
+                                <button class="accion-secundaria" id="btn-nov-nueva" type="button" data-i18n="adm_nov_nueva">✨ Nota nueva</button>
+                                <span id="nov-guardado" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                            </div>
+                        </form>
+                    </div>
+                    <!-- v3.20.9 · Correo a los usuarios. Encargo del propietario:
+                         avisos de novedades, errores o caídas y reinicios
+                         programados, en CCO, con logo por URL pública y baja
+                         reversible. -->
+                    <div>
+                        <h3 data-i18n="adm_correo">Correo a los usuarios</h3>
+                        <p style="font-size:13px;color:var(--texto-secundario);" data-i18n="adm_correo_nota">
+                            Avisos de novedades, errores o caídas y reinicios programados. Sale en CCO
+                            (nadie ve a quién más lo recibe), con el logo y el nombre de LibraryDS.
+                        </p>
+                        <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                            <button class="accion-secundaria" id="btn-correo-abrir" type="button" data-i18n="adm_correo_abrir">✉️ Redactar correo</button>
+                            <span id="correo-smtp-estado" style="font-size:12.5px;color:var(--texto-secundario);">—</span>
+                        </div>
+                        <p style="font-size:12.5px;color:var(--texto-secundario);margin-top:6px;" id="correo-bajas-resumen"></p>
+                    </div>
+                    <div class="panel-footer">
+                        <button class="btn-accion" id="guardar-config" data-i18n="admin_guardar_config">Guardar configuración</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Internacionalización (Bloque D): cargador y diccionarios. Debe ir
+         ANTES de script.js y auth.js porque ellos usan _t() al renderizar. -->
+    <script src="i18n.js?v={{LDS_VERSION}}"></script>
+    <script src="script.js?v={{LDS_VERSION}}"></script>
+    <script src="ocr.js?v={{LDS_VERSION}}"></script>
+    <script src="ocr-ui.js?v={{LDS_VERSION}}"></script>
+    <!-- v3.9.0: segunda pasada de OCR con visión (IA multimodal) en el servidor,
+         con progreso real. Se carga después de script.js porque usa _t(),
+         abrirModal() y mensajeErrorServidor(). -->
+    <script src="ocr-profundo.js?v={{LDS_VERSION}}"></script>
+    <script src="auth.js?v={{LDS_VERSION}}"></script>
+        <!-- Escritor: sección integrada en LibraryDS (mismo i18n, misma sesión). -->
+        <script src="escritor.js?v={{LDS_VERSION}}"></script>
+
+<!-- v3.20.9: redacción de correos a los usuarios (encargo CORREO-ADMIN-001).
+     Se abre desde Administración → «Redactar correo». CCO real, logo por URL
+     pública y baja reversible desde el pie de cada mensaje. -->
+<div class="correo-aviso" id="correo-aviso" role="dialog" aria-modal="true"
+     aria-labelledby="correo-titulo" hidden>
+    <div class="correo-caja">
+        <button class="correo-cerrar" id="correo-cerrar" type="button"
+                aria-label="Cerrar" data-i18n-aria="cor_cerrar">×</button>
+        <h3 id="correo-titulo" data-i18n="cor_titulo">Enviar un correo a los usuarios</h3>
+
+        <div class="correo-cuerpo">
+            <div class="correo-fila">
+                <label for="correo-idioma" data-i18n="cor_idioma">Idioma del correo:</label>
+                <select id="correo-idioma">
+                    <option value="es">Español</option>
+                    <option value="ca">Català</option>
+                    <option value="en">English</option>
+                </select>
+                <label for="correo-categoria" data-i18n="cor_categoria">Tipo de aviso:</label>
+                <select id="correo-categoria">
+                    <option value="novedades" data-i18n="cor_cat_novedades">Novedades</option>
+                    <option value="fallo" data-i18n="cor_cat_fallo">Errores o caídas de la app</option>
+                    <option value="reinicio" data-i18n="cor_cat_reinicio">Reinicios programados</option>
+                    <option value="libre" data-i18n="cor_cat_libre">Asunto libre</option>
+                </select>
+            </div>
+
+            <fieldset class="correo-destinos">
+                <legend data-i18n="cor_destinatarios">Destinatarios (en CCO)</legend>
+                <div class="correo-fila">
+                    <label><input type="radio" name="correo-destino" value="uno" checked>
+                        <span data-i18n="cor_dest_uno">A uno</span></label>
+                    <label><input type="radio" name="correo-destino" value="varios">
+                        <span data-i18n="cor_dest_varios">A varios (seleccionados)</span></label>
+                    <label><input type="radio" name="correo-destino" value="todos">
+                        <span data-i18n="cor_dest_todos">A todos</span></label>
+                </div>
+                <div class="correo-lista" id="correo-lista"></div>
+                <p class="correo-ayuda" id="correo-dest-ayuda" data-i18n="cor_dest_ayuda"></p>
+            </fieldset>
+
+            <div class="correo-fila correo-horas" id="correo-horas" hidden>
+                <label for="correo-hora-inicio" data-i18n="cor_hora_inicio">Hora de inicio:</label>
+                <input type="text" id="correo-hora-inicio" placeholder="22:00">
+                <label for="correo-hora-fin" data-i18n="cor_hora_fin">Hora de fin:</label>
+                <input type="text" id="correo-hora-fin" placeholder="22:20">
+                <label for="correo-zona" data-i18n="cor_zona">Zona horaria:</label>
+                <input type="text" id="correo-zona" placeholder="hora peninsular">
+            </div>
+
+            <label for="correo-asunto" data-i18n="cor_asunto">Asunto:</label>
+            <input type="text" id="correo-asunto">
+
+            <label for="correo-cuerpo" data-i18n="cor_cuerpo">Cuerpo del mensaje:</label>
+            <textarea id="correo-cuerpo" rows="10" spellcheck="true"></textarea>
+            <p class="correo-ayuda" data-i18n="cor_cuerpo_nota"></p>
+
+            <div class="correo-fila correo-previo">
+                <button class="accion-secundaria" id="correo-preview" type="button" data-i18n="cor_preview">👁️ Vista previa</button>
+                <span id="correo-pendientes" class="correo-aviso-pendientes"></span>
+            </div>
+            <!-- v3.20.19 · vista previa REAL: panel flotante delante del de
+                 redactar, con el correo tal y como lo recibirá el usuario. -->
+            <div class="correo-previa" id="correo-previa" hidden></div>
+            <div class="correo-modal-previa" id="correo-modal-previa" hidden>
+                <div class="correo-previa-caja">
+                    <button class="correo-previa-cerrar" id="correo-previa-cerrar"
+                            type="button" aria-label="Cerrar"
+                            data-i18n-aria="cor_cerrar">×</button>
+                    <h4 id="correo-previa-titulo" data-i18n="cor_previa_titulo">Vista previa del correo</h4>
+                    <p class="correo-previa-nota" id="correo-previa-nota"></p>
+                    <iframe class="correo-previa-marco" id="correo-previa-marco"
+                            title="Vista previa del correo"></iframe>
+                    <div class="correo-previa-pie">
+                        <button class="accion-secundaria" id="correo-previa-cerrar-btn"
+                                type="button" data-i18n="cor_previa_cerrar">Cerrar</button>
+                        <span class="correo-previa-aviso" id="correo-previa-aviso"></span>
+                    </div>
+                </div>
+            </div>
+
+            <details class="correo-bajas" id="correo-bajas">
+                <summary data-i18n="cor_bajas_titulo">Quien no quiere recibir correos</summary>
+                <p class="correo-ayuda" id="correo-bajas-vacia" data-i18n="cor_bajas_ninguna" hidden></p>
+                <ul class="correo-bajas-lista" id="correo-bajas-lista"></ul>
+            </details>
+        </div>
+
+        <div class="correo-pie">
+            <button class="btn-accion" id="correo-enviar" type="button" data-i18n="cor_enviar">✉️ Enviar</button>
+            <button class="accion-secundaria" id="correo-cancelar" type="button" data-i18n="cor_cancelar">Cancelar</button>
+            <span class="correo-estado" id="correo-estado" aria-live="polite"></span>
+        </div>
+    </div>
+</div>
+
+<!-- v3.20.0: aviso de novedades (una sola vez por usuario y versión) -->
+<div class="novedades-aviso" id="novedades-aviso" role="dialog" aria-modal="false"
+     aria-labelledby="novedades-titulo" hidden>
+    <div class="novedades-caja">
+        <button class="novedades-cerrar" id="novedades-cerrar" type="button"
+                aria-label="Cerrar" data-i18n-aria="nov_cerrar">×</button>
+        <h3 id="novedades-titulo" data-i18n="nov_titulo">Novedades de la versión</h3>
+        <div class="novedades-cuerpo" id="novedades-cuerpo"></div>
+        <div class="novedades-pie">
+            <button class="novedades-entendido" id="novedades-entendido" type="button"
+                    data-i18n="nov_entendido">Entendido</button>
+            <button class="novedades-historial" id="novedades-historial" type="button"
+                    data-i18n="nov_historial">Ver novedades anteriores</button>
+            <span class="novedades-cuenta" id="novedades-cuenta" aria-live="polite"></span>
+        </div>
+    </div>
+</div>
+
+<!-- Pie de página: atribución a DetectStudio con enlace de correo.
+     SEO-MANUAL-PUBLICO-001 (v3.20.22): aquí va también el enlace al manual, porque
+     el pie es la única zona de la portada que se ve SIN iniciar sesión (la pantalla
+     de acceso tapa el ribbon). Un visitante anónimo y los rastreadores tienen así
+     una ruta pública y visible hacia el manual. -->
+<div class="app-pie">
+    <small>created by <a href="mailto:detect.studio.pro@gmail.com">DetectStudio</a>
+        · <a class="pie-enlace" id="pie-manual" href="manual/index.html" data-i18n="ribbon_manual_btn">Manual</a></small>
+</div>
+
+</body>
+</html>
