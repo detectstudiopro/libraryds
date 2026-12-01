@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  comprobar:
+    name: Suite, arranque y guardian de datos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Dependencias
+        run: pip install -r requirements.txt
+
+      - name: Compilar todo el backend
+        run: python3 -m compileall -q backend despliegue herramientas
+
+      # Las pruebas del backend son scripts autonomos: salen con codigo 1 si
+      # algo falla. La suite necesita los lexicos de backend/datos, que si van
+      # en el repositorio.
+      - name: Suite de pruebas del backend
+        run: |
+          fallan=0
+          for t in backend/pruebas_*.py; do
+            if python3 "$t" > /dev/null 2>&1; then
+              echo "OK    $t"
+            else
+              echo "FALLA $t"
+              fallan=$((fallan + 1))
+            fi
+          done
+          echo "Pruebas fallidas: $fallan"
+          [ "$fallan" -eq 0 ]
+
+      - name: Arranque de humo
+        run: |
+          LIBRARYDS_PORT=5099 python3 backend/app.py > app-ci.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:5099/ -o index-ci.html && break
+            sleep 2
+          done
+          head -c 200 index-ci.html
+          curl -sf http://127.0.0.1:5099/manual/index.html -o manual-ci.html
+          head -c 120 manual-ci.html
+          echo "Servidor responde en / y en el manual"
+        env:
+          PYTHONUNBUFFERED: "1"
+
+      # Guardian: si alguien anade por descuido datos de usuario o secretos,
+      # la CI falla antes de que lleguen al repositorio publico.
+      - name: Guardian de datos y secretos
+        run: |
+          fichas=$(git ls-files | grep -E "backend/(uploads|uploads\.cuarentena|modelos_argos|secrets)/|usuarios\.json|sesiones\.json|smtp\.json|\.key$|\.bak$" || true)
+          if [ -n "$fichas" ]; then
+            echo "Se ha colado un fichero de datos o de secretos:"
+            echo "$fichas"
+            exit 1
+          fi
+          echo "Sin datos de usuarios ni secretos: OK"
+
+      - name: Registro del arranque (solo si algo falla)
+        if: failure()
+        run: cat app-ci.log

@@ -2,11 +2,14 @@
 backend/uploads/
 backend/uploads.cuarentena/
 backend/modelos_argos/
-backend/datos/
 backend/secrets/
 backend/*.json
 backend/*.log
 backend/*.key
+
+# En backend/datos solo van los léxicos (.gz); el resto es estado de ejecución
+backend/datos/*
+!backend/datos/*.gz
 
 # Copias antiguas y temporales
 versiones/
