@@ -80,10 +80,10 @@ restauración no funciona, la copia no es una copia.
 
 ```bash
 # 1) versión real en memoria
-curl -s https://libraryds.duckdns.org/health        # debe decir 3.20.2
+curl -s https://tudominio.example/health        # debe decir 3.20.2
 # 2) recurso nuevo servido por el proceso vivo
-curl -s -o /dev/null -w '%{http_code}\n' https://libraryds.duckdns.org/escritor.js
-curl -s https://libraryds.duckdns.org/ | grep -c '?v=3.20.2'   # >= 13
+curl -s -o /dev/null -w '%{http_code}\n' https://tudominio.example/escritor.js
+curl -s https://tudominio.example/ | grep -c '?v=3.20.2'   # >= 13
 ```
 
 **FreeLLMAPI (lo que no se había podido comprobar nunca):**
@@ -94,7 +94,7 @@ curl -s -m5 http://127.0.0.1:31415/api/ping        # {"status":"ok",...}
 # 4) su base de datos es PROPIA (no la de otra instalación)
 ls -la /datos/freellmapi/freeapi.db                 # creada en el servidor
 # 5) la aplicación habla con él (no con el proceso ajeno)
-curl -s https://libraryds.duckdns.org/api/admin/ia/estado   # con sesión admin
+curl -s https://tudominio.example/api/admin/ia/estado   # con sesión admin
 ```
 
 Si `/api/ping` no responde, el router no ha arrancado: revisar
@@ -126,8 +126,8 @@ autorización (D-013). Los caminos de error SÍ están probados con clave invál
 # 2. Verificar por descarga + SHA-256 contra el MANIFIESTO.json del backup
 # 3. Reiniciar en OuiPanel (autorización del propietario)
 # 4. Comprobar la reversión:
-curl -s https://libraryds.duckdns.org/health        # vuelve a la versión anterior
-curl -s -o /dev/null -w '%{http_code}\n' https://libraryds.duckdns.org/escritor.js
+curl -s https://tudominio.example/health        # vuelve a la versión anterior
+curl -s -o /dev/null -w '%{http_code}\n' https://tudominio.example/escritor.js
 ```
 
 Para que el router **no** reaparezca tras la reversión, retirar también

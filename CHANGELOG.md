@@ -18,7 +18,7 @@ integración.
   recuperación de cuenta sin duplicados ni fusión automática por correo.
   Botón «Continuar con Microsoft» en el acceso, visible **solo** cuando el
   proveedor está configurado; bloque de administración con instrucciones de
-  registro en Entra y el callback `https://libraryds.duckdns.org/api/auth/oauth/microsoft/callback`.
+  registro en Entra y el callback `https://tudominio.example/api/auth/oauth/microsoft/callback`.
 - **Apple**: marcado «Aplazado» en administración; eliminado de la pantalla de
   acceso pública (no se presenta como disponible).
 - **Corrección de raíz (medido en producción)**: el callback OAuth se enviaba
@@ -35,7 +35,7 @@ duplicados, sin fusión, administración sin filtrar el secreto), zona de acceso
 i18n 70 + idiomas 34 = **693 comprobaciones, 0 fallos**.
 
 **Verificado en producción**: `/health` → `3.15.3`; callback de Google con
-`redirect_uri=https://libraryds.duckdns.org/api/auth/oauth/google/callback`
+`redirect_uri=https://tudominio.example/api/auth/oauth/google/callback`
 (antes salía `http://`, causa del `redirect_uri_mismatch`); «Quitar» credenciales
 operativo; botón de Microsoft oculto mientras no haya credenciales y **cero**
 textos de «pendiente» en la pantalla de acceso; Apple «Aplazado»; inicio de
@@ -692,7 +692,7 @@ ampliación v3.13.0).
   vías de lectura verificadas sin llamadas de pago.
 - **OAuth verificado EN PRODUCCIÓN (solo lectura):** Google ✓ y Microsoft ✓
   configurados; **Apple ✗ NO configurado** (faltan credenciales de Apple
-  Developer). Producción responde por `https://libraryds.duckdns.org/` (443,
+  Developer). Producción responde por `https://tudominio.example/` (443,
   proxy inverso): `/health` → **v3.15.5**.
 - **Producción NO modificada** (sigue en v3.15.5). Sin despliegues, sin
   transferencias, sin llamadas de pago.
@@ -1240,13 +1240,13 @@ abre un cuadro flotante para avisar a los usuarios.
 - **En CCO, de verdad.** Cada destinatario recibe su propio mensaje con su
   dirección en `Bcc` y `To` en el propio remitente: nadie ve a quién más se
   escribe. Se envía uno por usuario porque el enlace de baja es personal.
-- **Remitente con marca:** «LibraryDS <detect.studio.pro@gmail.com>», el correo
+- **Remitente con marca:** «LibraryDS <[correo redactado]>», el correo
   que el propietario ya tiene configurado y verificado en Administración →
   Correo. Sin SMTP activo no se envía nada y se dice por qué.
 - **El nombre del destinatario es FIJO** y sale de los datos de la cuenta (lo
   resuelve el servidor, nunca se escribe a mano). Las **horas del reinicio sí
   son editables** y faltar se avisa antes de enviar, no después.
-- **Logo por URL pública** (`https://libraryds.duckdns.org/img/icono-192.png`,
+- **Logo por URL pública** (`https://tudominio.example/img/icono-192.png`,
   54 KB) dentro del HTML, nunca en base64. El correo sale también en texto
   plano para quien no ve HTML.
 - **Baja reversible.** Pie de cada mensaje con un enlace personal e
@@ -1580,9 +1580,9 @@ correctos; si modifico algo, se debe ver reflejado».
 ## v3.20.20 · El remitente ya no recibe copia de los envíos — 20 Nov 2026
 
 Defecto real encontrado por el propietario al comprobar el envío a «Varios»:
-el correo del remitente (`detect.studio.pro@gmail.com`) recibía copia de cada
+el correo del remitente (`[correo redactado]`) recibía copia de cada
 mensaje. **Medido:** 3 cuentas → 6 destinos en el RCPT TO
-(`ana`, `beto`, `carla` + `detect.studio.pro` tres veces). Con 100 usuarios
+(`ana`, `beto`, `carla` + [correo redactado] tres veces). Con 100 usuarios
 habrían sido 100 correos en la bandeja del remitente.
 
 - Antes el `To` era el propio remitente (para ocultar a los demás) y eso
@@ -1679,7 +1679,7 @@ propietario del 20/11/2026). **Solo local, sin desplegar**: producción sigue en
   perderse el índice. **Cero errores de consola.**
 - Adaptación: escritorio a 1766 px y móvil emulado a 390×844 (columna única,
   índice arriba). La vista de impresión ya existía.
-- Producción **intacta**: `https://libraryds.duckdns.org/health` sigue dando
+- Producción **intacta**: `https://tudominio.example/health` sigue dando
   3.20.21. Pendiente de despliegue y reinicio por decisión del propietario.
 
 ### Despliegue del frontal — 21/11/2026 (autorizado por el propietario)
@@ -1829,7 +1829,7 @@ documentado como condición.
 **Motivo:** Google Search Console no podía leer `/sitemap.xml` («No se ha podido
 leer el sitemap», 0 páginas descubiertas) porque la base de las URLs salía tal
 cual de la cabecera `X-Forwarded-Host`: con un puerto en ella
-(`libraryds.duckdns.org:3276`) el sitemap y el `Sitemap:` de `robots.txt`
+(`tudominio.example:3276`) el sitemap y el `Sitemap:` de `robots.txt`
 apuntaban a un puerto que Google no puede leer.
 
 **Implementado:**
@@ -2095,7 +2095,7 @@ calidad_* 72/72 · (dom_traduccion: sin ejecutar, falta el árbol de pruebas de
 
 - En el móvil, las notas de **Administración → Acceso con Google/Microsoft** se
   salían del cuadro: llevan la URI de redirección
-  (`https://libraryds.duckdns.org/api/auth/oauth/google/callback`) dentro de
+  (`https://tudominio.example/api/auth/oauth/google/callback`) dentro de
   `<code>`, que es **una palabra sin espacios** y no envuelve. También pasaba
   con las notas de Microsoft.
 - Ahora envuelve, con una regla general para todos los paneles (no un parche

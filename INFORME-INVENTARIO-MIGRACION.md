@@ -99,7 +99,7 @@ Renovación: OuiHeberg declara **«sin permanencia, el precio mostrado es la tar
 ### Común a los tres
 1. **Backup verificable con SHA-256** antes de tocar nada (la Pi queda intacta como respaldo).
 2. Subir por SFTP/Git; datos en rutas propias con variables de entorno.
-3. Dominios: `musicds.duckdns.org` y `libraryds.duckdns.org` pueden **conservarse** apuntando al nuevo servidor (acción tuya en DuckDNS). PadelDS usaría un subdominio nuevo.
+3. Dominios: `musicds.duckdns.org` y `tudominio.example` pueden **conservarse** apuntando al nuevo servidor (acción tuya en DuckDNS). PadelDS usaría un subdominio nuevo.
 4. HTTPS: Proxy Manager de OuiHeberg (Python) o Let's Encrypt (VPS).
 5. **Prueba de restauración** real de una copia antes de dar nada por bueno.
 6. Vuelta atrás: no cambiar el DNS hasta validar; la Pi sigue operativa.

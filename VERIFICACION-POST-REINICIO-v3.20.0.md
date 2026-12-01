@@ -33,7 +33,7 @@ La verificación del despliegue de LibraryDS v3.20.0 revela una discrepancia sig
 
 ### 1. Versión en Producción
 ```bash
-curl -s https://libraryds.duckdns.org/health
+curl -s https://tudominio.example/health
 # Resultado: {"status":"ok","version":"3.18.2"}
 ```
 

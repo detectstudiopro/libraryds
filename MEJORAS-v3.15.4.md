@@ -170,7 +170,7 @@ Comprobaciones nuevas destacadas:
 - proveedor no válido → 400; usuario no administrador → 403;
 - el HTML del panel de administración no contiene valores de secreto;
 - el URI de redirección de Google y de Microsoft es exactamente
-  `https://libraryds.duckdns.org/api/auth/oauth/{google,microsoft}/callback`;
+  `https://tudominio.example/api/auth/oauth/{google,microsoft}/callback`;
 - inyección de versión: portada con 13 referencias `?v=3.15.4`, 0 marcadores
   sin sustituir, 0 versiones fijas antiguas, `/health` → `3.15.4`.
 
@@ -205,7 +205,7 @@ Procedimiento listo para la prueba real (pasos del propietario): entrar en
 Administración → *Acceso con Google/Microsoft*, comprobar que Google muestra
 «Client ID: guardado · Secreto: guardado», escribir las credenciales de Entra en
 Microsoft, pulsar «Guardar Microsoft» y, con el navegador en
-`https://libraryds.duckdns.org`, usar «Continuar con Microsoft».
+`https://tudominio.example`, usar «Continuar con Microsoft».
 
 ---
 

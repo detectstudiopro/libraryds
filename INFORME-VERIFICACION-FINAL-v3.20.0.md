@@ -36,7 +36,7 @@ La verificaci처n del despliegue de LibraryDS v3.20.0 revela una **incidencia cr�
 
 ### 1. Verificaci처n de Versi처n
 ```bash
-curl -s https://libraryds.duckdns.org/health
+curl -s https://tudominio.example/health
 # Resultado: {"status":"ok","version":"3.18.2"}
 ```
 
@@ -49,7 +49,7 @@ curl -s http://127.0.0.1:31415/health
 ### 3. Endpoints de Administraci처n IA
 ```bash
 # Todos los endpoints requieren autenticaci처n (comportamiento esperado)
-curl -s https://libraryds.duckdns.org/api/admin/ia/estado
+curl -s https://tudominio.example/api/admin/ia/estado
 # Resultado: {"error":"acceso sin autenticar","ok":false}
 ```
 

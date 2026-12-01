@@ -28,7 +28,7 @@ Pruebas complementarias del código nuevo vivo:
 
 - La URL real de autorización de Google se genera con el código desplegado:
   `302 → accounts.google.com/o/oauth2/v2/auth` con `redirect_uri=
-  https://libraryds.duckdns.org/api/auth/oauth/google/callback`, `scope=openid
+  https://tudominio.example/api/auth/oauth/google/callback`, `scope=openid
   email`, `state`, `nonce` y `code_challenge_method=S256` (PKCE) presentes.
 - `/traducir` responde con la forma actual (`estado`, `huella`, `edad_s`) y
   `/traducir/motores` informa con honestidad de que Argos no está operativo
@@ -52,7 +52,7 @@ en Administración. Evidencia (sin leer ningún valor):
 | `/api/auth/oauth/microsoft/inicio` | 400 «no está configurado» | **302 → `login.microsoftonline.com/common/oauth2/v2.0/authorize`** |
 
 URL real de autorización de Microsoft medida: `redirect_uri=
-https://libraryds.duckdns.org/api/auth/oauth/microsoft/callback`,
+https://tudominio.example/api/auth/oauth/microsoft/callback`,
 `response_type=code`, `scope=openid email profile`, con `state`, `nonce` y
 `code_challenge_method=S256`. El callback sin código responde con error honesto
 (`#auth=error&motivo=el proveedor no devolvió código de autorización`): **no crea
@@ -161,7 +161,7 @@ de tu autorización:
 
 1. `bash /tmp/lds_subir_abs.sh frontend/ocr-profundo.js /LibraryDS-OuiHeberg/frontend/ocr-profundo.js`
    (un solo fichero estático: **no requiere reinicio**, se sirve desde disco).
-2. Verificar: `curl -s -o /dev/null -w '%{http_code}' https://libraryds.duckdns.org/ocr-profundo.js`
+2. Verificar: `curl -s -o /dev/null -w '%{http_code}' https://tudominio.example/ocr-profundo.js`
    → debe dar **200**.
 3. Recargar la portada en el navegador y comprobar que desaparece el error de consola.
 
@@ -226,7 +226,7 @@ Aplazado, sin cambios: «Aplazado» en administración, fuera de la pantalla de 
 
 1. *(Opcional, recomendado)* Autorizar la subida de `frontend/ocr-profundo.js`
    (§4) para recuperar la función de OCR profundo.
-2. **Inicio de sesión real con Google**: en `https://libraryds.duckdns.org`,
+2. **Inicio de sesión real con Google**: en `https://tudominio.example`,
    «Continuar con Google» y completar el acceso.
 3. **Inicio de sesión real con Microsoft**: «Continuar con Microsoft» (las
    credenciales ya están guardadas) y completar el acceso con una cuenta Microsoft.

@@ -22,7 +22,7 @@ v3.15.1). Incrementa la versión de parche sobre v3.15.2 pendiente de despliegue
 - **`backend/app.py`**: el administrador puede guardar y quitar credenciales de
   Microsoft (`/api/admin/oauth`).
 - **Callback acordado**:
-  `https://libraryds.duckdns.org/api/auth/oauth/microsoft/callback`
+  `https://tudominio.example/api/auth/oauth/microsoft/callback`
 
 ### 1.2 Frontal (`frontend/auth.js`)
 - La zona de acceso público muestra **Google** y **Microsoft**, cada uno **solo
@@ -87,7 +87,7 @@ proveedor. Con prueba de regresión para Google, Microsoft y Apple.
 2. Tipo de cuenta admitido: «Cuentas de Microsoft e inquilinos concretos» o
    «Multiorganización + personal».
 3. **URI de redirección** (plataforma: Web) exactamente:
-   `https://libraryds.duckdns.org/api/auth/oauth/microsoft/callback`
+   `https://tudominio.example/api/auth/oauth/microsoft/callback`
 4. Certificados y secretos → **nuevo secreto de cliente** (copiar el VALOR, no
    el ID).
 5. En LibraryDS → Administración → «Acceso con Google/Apple» → bloque

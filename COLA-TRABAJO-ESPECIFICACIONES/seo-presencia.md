@@ -60,7 +60,7 @@ editorial, corrección) y el coste 0.
 
 ## 3. Criterios de aceptación
 
-- Ver `curl -s https://libraryds.duckdns.org/` y encontrar título,
+- Ver `curl -s https://tudominio.example/` y encontrar título,
   descripción, Open Graph y canonical, en los tres idiomas.
 - `curl /robots.txt` y `/sitemap.xml` devuelven 200 sin sesión.
 - Compartir el enlace en un chat enseña título, descripción y logo.

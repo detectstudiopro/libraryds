@@ -41,7 +41,7 @@ las que están por delante en la cola.
 > ### 🕹️ ¿Cómo probarlo?
 >
 > Solo tenéis que acceder a través del siguiente enlace:
-> 👉 **https://libraryds.duckdns.org**
+> 👉 **https://tudominio.example**
 >
 > *Si aún no visualizáis la actualización, os rogamos esperar unos minutos y
 > volver a intentarlo. La actualización se aplicará automáticamente.*

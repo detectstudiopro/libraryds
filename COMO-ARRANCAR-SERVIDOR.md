@@ -53,5 +53,5 @@ ls ~/Desktop/Textos_prova/{IMG_2730.HEIC,mejor.HEIC,mejor.vision.jpg,mejor_recor
 ## 6. Estado conocido
 
 - **Local**: v3.0.4 · servidor puerto **5002** · datos en `/Users/albertruiz/LibraryDS/backend/`.
-- **Producción**: v3.0.3 en la Pi (`https://libraryds.duckdns.org:5002`) — **no tocar sin autorización**.
+- **Producción**: v3.0.3 en la Pi (`https://tudominio.example:5002`) — **no tocar sin autorización**.
 - El add-on `local_libraryds` de la Pi estaba **caído por OOM** (memoria) cuando dejaste el Mac.

@@ -84,11 +84,11 @@ sus datos. Si la restauración no funciona, la copia no es una copia.
 
 ```bash
 # 1) versión real en memoria
-curl -s https://libraryds.duckdns.org/health   # debe decir 3.20.1
+curl -s https://tudominio.example/health   # debe decir 3.20.1
 # 2) un recurso nuevo servido por el proceso vivo (no vale la portada:
 #    index() sustituye marcadores leyendo version.txt del disco)
-curl -s -o /dev/null -w '%{http_code}\n' https://libraryds.duckdns.org/escritor.js   # 200
-curl -s https://libraryds.duckdns.org/ | grep -c '?v=3.20.1'                        # >= 13
+curl -s -o /dev/null -w '%{http_code}\n' https://tudominio.example/escritor.js   # 200
+curl -s https://tudominio.example/ | grep -c '?v=3.20.1'                        # >= 13
 ```
 
 Si tras transferir `/health` sigue diciendo 3.18.2, el proceso no ha recargado:
@@ -118,8 +118,8 @@ Si tras transferir `/health` sigue diciendo 3.18.2, el proceso no ha recargado:
 # 2. Verificar por descarga + SHA-256 contra el MANIFIESTO.json del backup
 # 3. Reiniciar en OuiPanel (autorización del propietario)
 # 4. Comprobar la reversión:
-curl -s https://libraryds.duckdns.org/health   # debe volver a 3.18.2
-curl -s -o /dev/null -w '%{http_code}\n' https://libraryds.duckdns.org/escritor.js
+curl -s https://tudominio.example/health   # debe volver a 3.18.2
+curl -s -o /dev/null -w '%{http_code}\n' https://tudominio.example/escritor.js
 ```
 
 **La reversión solo se da por hecha cuando `/health` vuelve a la versión

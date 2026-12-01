@@ -29,7 +29,7 @@ el envío real de las tres plantillas y entregar el resultado.
 >
 > Funciones:
 > - **Nombre del remitente:** LibraryDS
-> - **Correo, el configurado:** detect.studio.pro@gmail.com
+> - **Correo, el configurado:** [correo redactado]
 > - **A quien:** Función de A uno, a los seleccionados, a todos. **en CCO**
 > - **Asunto:** desplegable con **Novedades**, **Errores o caídas de la app**,
 >   **Reinicios programados** y un **editable** para poner lo que quiera.
@@ -46,7 +46,7 @@ el envío real de las tres plantillas y entregar el resultado.
 > [Mejora adicional]: [Detalle corto, ej. Hemos rediseñado la pantalla de inicio
 > para que sea más rápida]. *Editable en la plantilla*
 >
-> ¿Cómo probarlo? Solo abre: https://libraryds.duckdns.org en tu dispositivo. Si
+> ¿Cómo probarlo? Solo abre: https://tudominio.example en tu dispositivo. Si
 > no ves la actualización aún espérate un rato y vuelve a probarlo.
 >
 > Pruébalo y cuéntanos qué te parece respondiendo a este correo.
@@ -113,7 +113,7 @@ propia** del texto literal:
 
 **SMTP (18/11/2026, hecho por el propietario): CONFIGURADO Y VERIFICADO EN
 PRODUCCIÓN.** El correo del remitente está activo en Administración → Correo
-(`detect.studio.pro@gmail.com`) y el propietario **ha recibido el correo de
+(`[correo redactado]`) y el propietario **ha recibido el correo de
 prueba**: el envío real funciona. La tarea no vuelve a tocar esa configuración;
 solo comprueba al empezar que sigue activa antes de usarla.
 
@@ -126,7 +126,7 @@ solo comprueba al empezar que sigue activa antes de usarla.
   (timeout 20 s) y, si SMTP no está configurado, deja el mensaje en el buzón
   local en lugar de simular un envío.
 - **Hoy SMTP está DESACTIVADO** (interruptor en Administración → Correo).
-  Activar y configurar el remitente real (`detect.studio.pro@gmail.com` o el que
+  Activar y configurar el remitente real (`[correo redactado]` o el que
   el propietario indique) es parte de la tarea, con verificación real de envío.
 - **Usuarios** con cuenta propia: la lista se obtiene del almacén de usuarios
   (`auth.py`, `<LDS_DATOS>/usuarios.json`). Las cuentas creadas por OAuth
@@ -154,7 +154,7 @@ solo comprueba al empezar que sigue activa antes de usarla.
 5. **Cuerpo**: plantilla por defecto de cada categoría, **editable antes de
    enviar**, con las partes variables marcadas como las del encargo
    (`[Nombre del usuario]`, `[Nombre de la función]`, `[Hora inicio]`…).
-6. **Identidad visual**: logo **por URL pública** (`https://libraryds.duckdns.org/img/logo.png` o la ruta real del logo) incrustado con `<img src="…">`, **nunca en base64** (peso, filtros de correo y portabilidad).
+6. **Identidad visual**: logo **por URL pública** (`https://tudominio.example/img/logo.png` o la ruta real del logo) incrustado con `<img src="…">`, **nunca en base64** (peso, filtros de correo y portabilidad).
 7. **Idioma de envío**: es/ca/en elegible; las plantillas existen en los tres y la
    paridad se comprueba como el resto de la app.
 8. **Baja de avisos (unsubscribe)**:

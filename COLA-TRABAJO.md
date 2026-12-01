@@ -416,13 +416,13 @@ estado PENDIENTE_BLOQUEADA).
 
 **Comprobación pedida por el propietario:** el texto del encargo **no menciona
 SoundDS ni SkateDS** en ningún punto; la aplicación nombrada en todo el encargo
-es **LibraryDS** (y la URL, `https://libraryds.duckdns.org`). No hay confusión
+es **LibraryDS** (y la URL, `https://tudominio.example`). No hay confusión
 de proyecto. El único sitio genérico era `[Nombre de la App]` en la plantilla de
 «Novedades», que se ha resuelto a LibraryDS por ser una variable de la plantilla.
 
 **Resumen del encargo:** un botón en Administración que abra un cuadro flotante
 para enviar correos a los usuarios —remitente LibraryDS con el correo configurado
-(`detect.studio.pro@gmail.com`/SMTP), destinatarios uno/seleccionados/todos **en CCO**,
+(`[correo redactado]`/SMTP), destinatarios uno/seleccionados/todos **en CCO**,
 asunto desplegable (Novedades · Errores o caídas · Reinicios programados ·
 editable), cuerpo con plantillas editables y logo **por URL pública** (nunca
 base64), idioma es/ca/en elegible, y **baja de avisos** con unsubscribe,
@@ -464,7 +464,7 @@ SMTP de captura, nunca datos de producción):
    aviso (Novedades · Errores o caídas · Reinicios · Asunto libre), destina a
    uno, varios o todos (siempre en CCO) y envía.
 2. Sale **un mensaje por persona** con «LibraryDS
-   <detect.studio.pro@gmail.com>» como remitente, la dirección en CCO, el logo
+   <[correo redactado]>» como remitente, la dirección en CCO, el logo
    por URL pública y el nombre de la cuenta resuelto («Hola ana:»).
 3. El pie lleva un **enlace de baja personal**. Quien lo pulsa ve una página
    pública (sin sesión) en el idioma del correo: queda marcado y **no recibe

@@ -1,7 +1,7 @@
 # REGISTRO-DESPLIEGUE-v3.14.1.md — LibraryDS
 
 **Estado: v3.14.1 DESPLEGADA Y VALIDADA EN PRODUCCIÓN el 11/11/2026**
-(`https://libraryds.duckdns.org/health` → `{"status":"ok","version":"3.14.1"}`).
+(`https://tudominio.example/health` → `{"status":"ok","version":"3.14.1"}`).
 Preparación, ejecución y validación real con clave NVIDIA, más abajo.
 
 - **Paquete desplegado:** `versiones/paquete_v3.14.1_20261111_184334/` (16 ficheros +

@@ -14,7 +14,7 @@ A pesar de que el reinicio en OuiPanel se confirmó como realizado, la verificac
 - **Servidor LibraryDS en OuiHeberg:** `a31c7d6c`
 - **Estado en OuiPanel:** `running`
 - **Gunicorn 26.2.0:** Escuchando en puerto 3276
-- **Servidor accesible:** HTTP 200 en https://libraryds.duckdns.org/
+- **Servidor accesible:** HTTP 200 en https://tudominio.example/
 - **Endpoints de autenticación:** Funcionando correctamente
 - **Versión local:** 3.20.0 (lista para despliegue)
 
@@ -28,31 +28,31 @@ A pesar de que el reinicio en OuiPanel se confirmó como realizado, la verificac
 
 #### 1. Verificación de versión
 ```bash
-curl -s https://libraryds.duckdns.org/health
+curl -s https://tudominio.example/health
 # Resultado: {"status":"ok","version":"3.18.2"}
 ```
 
 #### 2. Verificación de versiones en frontend
 ```bash
-curl -s https://libraryds.duckdns.org/ | grep -o "3\.[0-9]*\.[0-9]*" | sort | uniq -c
+curl -s https://tudominio.example/ | grep -o "3\.[0-9]*\.[0-9]*" | sort | uniq -c
 # Resultado: 14 referencias a 3.18.2, 1 a 3.15.0, 1 a 3.18.0, 1 a 3.8.0, 1 a 3.9.0
 ```
 
 #### 3. Verificación de endpoints de IA
 ```bash
-curl -s https://libraryds.duckdns.org/api/admin/ia/estado
+curl -s https://tudominio.example/api/admin/ia/estado
 # Resultado: {"error":"acceso sin autenticar","ok":false}
 ```
 
 #### 4. Verificación de autenticación
 ```bash
-curl -s -X POST -H "Content-Type: application/json" -d '{"usuario":"admin","clave":"test"}' https://libraryds.duckdns.org/api/auth/login
+curl -s -X POST -H "Content-Type: application/json" -d '{"usuario":"admin","clave":"test"}' https://tudominio.example/api/auth/login
 # Resultado: {"error":"usuario o contraseña incorrectos","ok":false}
 ```
 
 #### 5. Verificación de FreeLLMAPI en frontend
 ```bash
-curl -s https://libraryds.duckdns.org/auth.js | grep -o "3\.[0-9]*\.[0-9]*" | sort | uniq -c
+curl -s https://tudominio.example/auth.js | grep -o "3\.[0-9]*\.[0-9]*" | sort | uniq -c
 # Resultado: 2 referencias a 3.7.0, 1 a 3.8.0
 ```
 

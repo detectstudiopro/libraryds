@@ -2,7 +2,7 @@
 
 **Estado:** preparada en local el 11/11/2026. **NO desplegada** (pendiente de
 autorización expresa del propietario). La v3.14.0 sigue intacta y operativa en
-producción (`https://libraryds.duckdns.org` → `3.14.0`).
+producción (`https://tudominio.example` → `3.14.0`).
 
 **Motivo:** las dos limitaciones que el informe final de v3.14.0 dejó anotadas,
 ambas medidas en producción:

@@ -368,7 +368,7 @@
         /* Pie de página: atribución a DetectStudio con enlace de correo. */
         '<div class="lds-login-pie">' +
         '<small>' +
-        _t('created_by').replace('DetectStudio', '<a href="mailto:detect.studio.pro@gmail.com">DetectStudio</a>') +
+        _t('created_by').replace('DetectStudio', '<a href="https://github.com/detectstudiopro">DetectStudio</a>') +
         '</small>' +
         '</div>' +
         '</div></div>';

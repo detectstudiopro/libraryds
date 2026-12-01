@@ -500,7 +500,7 @@ Los nueve se transfirieron a la primera. **No hizo falta reiniciar**: los
 ficheros del frontal se sirven desde disco en cada petición, así que el acceso
 novedad quedó activo en el acto.
 
-## Validación en producción (por el dominio https://libraryds.duckdns.org y por IP)
+## Validación en producción (por el dominio https://tudominio.example y por IP)
 
 | Comprobación | Resultado |
 |---|---|

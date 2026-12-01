@@ -118,7 +118,7 @@ despliegue. Resumen:
 3. **Nunca** transferir `usuarios.json`, `sesiones.json`, `config_ia.json`,
    `secrets/`, `uploads/` ni `datos/`.
 4. Reiniciar la aplicación en OuiPanel (**solo el propietario**).
-5. Comprobar: `curl https://libraryds.duckdns.org/health` → v3.18.0;
+5. Comprobar: `curl https://tudominio.example/health` → v3.18.0;
    `/api/auth/oauth/estado` → google y Microsoft `true`, apple `false`.
 6. Reversión: devolver la copia de `backup_v3.15.5_<fecha>/`, reiniciar y
    comprobar que `/health` responde 3.15.5. Los datos no se tocan.

@@ -56,7 +56,7 @@ Borrador de la frase principal (a pulir con el propietario):
 
 ## 3. El alta, que la hace el propietario
 
-Dar de alta `libraryds.duckdns.org` en **Google Search Console** y **Bing
+Dar de alta `tudominio.example` en **Google Search Console** y **Bing
 Webmaster Tools** (verificación por DNS en el proveedor del dominio). Cuando
 esté hecho, se envía el sitemap desde las dos consolas y el rastreo entra.
 

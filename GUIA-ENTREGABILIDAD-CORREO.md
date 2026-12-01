@@ -21,10 +21,10 @@ a spam. Todo lo de aquí cuesta **cero euros** y no cambia de proveedor.
 Cada correo sale ahora con:
 
 ```
-Reply-To: detect.studio.pro@gmail.com
+Reply-To: [correo redactado]
 Auto-Submitted: auto-generated
-List-Unsubscribe: <https://libraryds.duckdns.org/api/correo/baja/TOKEN?i=ca>,
-                  <mailto:detect.studio.pro@gmail.com?subject=unsubscribe (usuario)>
+List-Unsubscribe: <https://tudominio.example/api/correo/baja/TOKEN?i=ca>,
+                  <mailto:[correo redactado]?subject=unsubscribe (usuario)>
 List-Unsubscribe-Post: List-Unsubscribe=One-Click
 ```
 
@@ -40,7 +40,7 @@ List-Unsubscribe-Post: List-Unsubscribe=One-Click
 
 1. **Del propio Gmail remitente, envía un correo normal a cada usuario** y pídeles:
    - que respondan una vez (un «recibido» basta); y
-   - que añadan `detect.studio.pro@gmail.com` a sus contactos.
+   - que añadan `[correo redactado]` a sus contactos.
    La respuesta y el contacto son la señal más fuerte de «esto no es spam».
 2. **Si un correo acaba en spam**, el destinatario debe pulsar
    «No es spam» una vez: Gmail aprende y los siguientes llegan bien.

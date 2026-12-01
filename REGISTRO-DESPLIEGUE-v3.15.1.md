@@ -1,7 +1,7 @@
 # REGISTRO-DESPLIEGUE-v3.15.1.md — Traducción (motor propio, clásicas e idiomática)
 
 **Estado: v3.15.1 DESPLEGADA Y VALIDADA EN PRODUCCIÓN** el 12/11/2026
-(`https://libraryds.duckdns.org/health` → `{"status":"ok","version":"3.15.1"}`).
+(`https://tudominio.example/health` → `{"status":"ok","version":"3.15.1"}`).
 
 - **Paquete desplegado:** `versiones/paquete_v3.15.1_20261112_021507/`
   (24 ficheros + `MANIFIESTO.json` con SHA-256, motores y pruebas documentados).
