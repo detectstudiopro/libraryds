@@ -30,10 +30,11 @@ jobs:
         run: |
           fallan=0
           for t in backend/pruebas_*.py; do
-            if python3 "$t" > /dev/null 2>&1; then
+            if python3 "$t" > "salida-$(basename "$t" .py).log" 2>&1; then
               echo "OK    $t"
             else
               echo "FALLA $t"
+              tail -25 "salida-$(basename "$t" .py).log"
               fallan=$((fallan + 1))
             fi
           done
