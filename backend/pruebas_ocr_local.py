@@ -37,6 +37,7 @@ import json
 import os
 import shutil
 import sys
+import time
 import tempfile
 
 DIR_TMP = tempfile.mkdtemp(prefix="lds_ocr_local_")
@@ -538,9 +539,16 @@ def grupo_12_modulos(doc_id_escaneado=None):
     original_traductor = _traductor.traducir_gratuito
     _traductor.traducir_gratuito = lambda t, o, d: (
         "[traducido] " + (t or "")[:30], "", "", True)
+    # La traduccion es asincrona: el primer POST responde «en_proceso» y hay
+    # que sondear hasta que resuelva (igual que hace el frontal).
+    cuerpo = {"texto": texto, "origen": "es", "destino": "en"}
     try:
-        r = C.post("/traducir", json={"texto": texto, "origen": "es",
-                                      "destino": "en"})
+        r = C.post("/traducir", json=cuerpo)
+        for _ in range(40):
+            if (r.get_json() or {}).get("estado") != "en_proceso":
+                break
+            time.sleep(0.25)
+            r = C.post("/traducir", json=cuerpo)
     finally:
         _traductor.traducir_gratuito = original_traductor
     datos = (r.get_json() or {}).get("data") or {}
