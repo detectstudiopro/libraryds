@@ -551,7 +551,10 @@ def grupo_12_modulos(doc_id_escaneado=None):
             r = C.post("/traducir", json=cuerpo)
     finally:
         _traductor.traducir_gratuito = original_traductor
-    datos = (r.get_json() or {}).get("data") or {}
+    # /traducir responde plano (no envuelto en «data» como los demás
+    # módulos): se aceptan las dos formas, como hace el frontal.
+    _crudo = r.get_json() or {}
+    datos = _crudo.get("data") or _crudo
     comprobar("12.4 · Traducción recibe el texto reconocido (motor simulado)",
               r.status_code == 200 and str(datos.get("traduccion")
                                   or datos.get("texto_traducido") or "").startswith("[traducido]"),
