@@ -1362,9 +1362,15 @@ def pruebas_identidad_y_pro():
     lds_auth.crear_usuario("renombrable", "ClaveRen12", "free")
     resultados = []
     def renombrar():
-        cc = cliente("renombrable", "ClaveRen12")
-        resultados.append(cc.post("/api/auth/nombre",
-                                  json={"nombre": "Nombre Unico"}).status_code)
+        try:
+            cc = cliente("renombrable", "ClaveRen12")
+            resultados.append(cc.post("/api/auth/nombre",
+                                      json={"nombre": "Nombre Unico"}).status_code)
+        except Exception as e:
+            # En un runner lento (la CI) una peticion simultanea puede morir
+            # dentro del hilo: sin recogerla, el informe dice [200, 200] y no
+            # se ve que falta una. Se recoge siempre para que el fallo se vea.
+            resultados.append("EXC:%s" % type(e).__name__)
     hilos = [threading.Thread(target=renombrar) for _ in range(3)]
     for h in hilos:
         h.start()

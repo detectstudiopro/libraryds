@@ -537,7 +537,7 @@ def grupo_12_modulos(doc_id_escaneado=None):
     import traductor as _traductor
     original_traductor = _traductor.traducir_gratuito
     _traductor.traducir_gratuito = lambda t, o, d: (
-        "[traducido] " + (t or "")[:30], "", "")
+        "[traducido] " + (t or "")[:30], "", "", True)
     try:
         r = C.post("/traducir", json={"texto": texto, "origen": "es",
                                       "destino": "en"})
