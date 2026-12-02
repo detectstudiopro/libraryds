@@ -326,11 +326,17 @@ def grupo_6_imagen():
     comprobar("6.2 · el resultado viene estructurado",
               all(k in res for k in ("motor", "duracion_s", "errores", "limite")),
               "texto, motor, duración, errores y límite")
-    # La app sigue tratando las imágenes sueltas con el OCR del navegador.
-    codigo, resp = subir(C, ruta, "foto.png")
-    comprobar("6.3 · una imagen suelta sigue yendo al OCR del navegador",
-              codigo == 200 and resp.get("necesita_ocr") is True,
-              "sin cambiar el comportamiento de siempre (v3.0.4)")
+    # Con motor propio en el servidor la imagen se reconoce aqui; sin el,
+    # sigue yendo al OCR del navegador. Las dos cosas son correctas.
+    con_motor = lds_ocr_local.disponible()[0]
+    comprobar("6.3 · una imagen suelta se reconoce o va al OCR del navegador",
+              codigo == 200 and (
+                  resp.get("necesita_ocr") is True if not con_motor
+                  else bool(resp.get("texto") or resp.get("motor"))),
+              ("sin motor servidor: hace falta el OCR del navegador"
+               if not con_motor else
+               f"motor={resp.get('motor')} · "
+               f"texto={len(resp.get('texto') or '')} chars"))
 
 
 def grupo_7_varias_paginas():
@@ -441,7 +447,9 @@ def grupo_9_fallo_motor():
             comprobar("9.2b · con los DOS motores fuera, se informa del motivo",
                       codigo2 == 200 and resp2.get("necesita_ocr") is True and
                       "escaneado" in str(resp2.get("motivo_sin_texto", "")),
-                      str(resp2.get("motivo_sin_texto"))[:60])
+                      f"HTTP {codigo2} · motivo_sin_texto="
+                      f"{str(resp2.get('motivo_sin_texto'))[:60]} · "
+                      f"necesita_ocr={resp2.get('necesita_ocr')}")
         else:
             comprobar("9.2 · se informa de que falta texto, con el motivo",
                       resp.get("necesita_ocr") is True and
