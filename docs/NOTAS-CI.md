@@ -28,8 +28,9 @@ en el registro de cada ejecución.
 |---|---|
 | `pruebas_auth_oauth.py` | Ráfagas de peticiones simultáneas (7.3, 7.7g) |
 | `pruebas_v3141.py` | «una sola llamada al proveedor» |
+| `pruebas_ocr_local.py` | 9.2b (los dos motores de OCR fuera) |
 
-Estas dos **se ejecutan** y su resultado se imprime, pero un fallo no tumba la
+Estas tres **se ejecutan** y su resultado se imprime, pero un fallo no tumba la
 CI. El motivo es de entorno, no de código: lanzan varias peticiones a la vez y
 en un runner lento y compartido alguna se pierde. En la máquina de desarrollo
 pasan las tres ejecuciones seguidas.

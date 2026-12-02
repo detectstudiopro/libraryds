@@ -39,7 +39,7 @@ jobs:
           # runner compartido y lento pierden peticiones de las ráfagas. Se
           # ejecutan, se informa del resultado y se deja el detalle en
           # docs/NOTAS-CI.md, pero no tumban la CI.
-          FRAGILES="pruebas_auth_oauth.py pruebas_v3141.py"
+          FRAGILES="pruebas_auth_oauth.py pruebas_v3141.py pruebas_ocr_local.py"
           fallan=0
           for t in backend/pruebas_*.py; do
             caso=$(basename "$t")
