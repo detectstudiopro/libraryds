@@ -52,7 +52,15 @@ PENDIENTES = []
 
 LENTO = "--lento" in sys.argv
 REFERENCIA = "--referencia" in sys.argv
-IMG_REFERENCIA = os.path.expanduser("~/Desktop/Textos_prova/IMG_2885.png")
+# La foto de referencia es material del autor: se busca primero en el
+# repo (fixtures/) y si no está, en su escritorio. Sin ella, el grupo de
+# referencia se omite con aviso en lugar de romperse.
+_AQUI = os.path.dirname(os.path.abspath(__file__))
+IMG_REFERENCIA = os.path.join(os.path.dirname(_AQUI), "fixtures",
+                               "imagen_referencia.png")
+if not os.path.exists(IMG_REFERENCIA):
+    IMG_REFERENCIA = os.path.expanduser(
+        "~/Desktop/Textos_prova/IMG_2885.png")
 
 
 def seccion(titulo):
@@ -147,6 +155,9 @@ def grupo_1_disponibilidad():
     comprobar("Tesseract se detecta (o se informa de su ausencia)",
               isinstance(tess, bool))
     idiomas = orq.tesseract_idiomas()
+    if not tess:
+        print("     (sin Tesseract en el sistema: comprobacion omitida)")
+        return
     comprobar("se listan los idiomas de Tesseract", len(idiomas) > 10,
               f"{len(idiomas)} idiomas")
     nv = orq.nvidia_disponible()

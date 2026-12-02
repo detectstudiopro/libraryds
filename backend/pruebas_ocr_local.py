@@ -531,17 +531,23 @@ def grupo_12_modulos(doc_id_escaneado=None):
               r.status_code == 200 and (r.get_json() or {}).get("status") == "success",
               f"HTTP {r.status_code}")
     # Traducción: se simula el motor externo para NO salir a Internet.
-    original_traductor = app_mod.traducir_mymemory
-    app_mod.traducir_mymemory = lambda t, o, d: ("[traducido] " + t[:30], "", "")
+    # El motor gratuito real hace una llamada a MyMemory por la red: en la CI
+    # eso es fragil (y caro). Se simula donde se usa de verdad, en el
+    # orquestador, para que la comprobacion no dependa de internet.
+    import traductor as _traductor
+    original_traductor = _traductor.traducir_gratuito
+    _traductor.traducir_gratuito = lambda t, o, d: (
+        "[traducido] " + (t or "")[:30], "", "")
     try:
         r = C.post("/traducir", json={"texto": texto, "origen": "es",
                                       "destino": "en"})
     finally:
-        app_mod.traducir_mymemory = original_traductor
+        _traductor.traducir_gratuito = original_traductor
     datos = (r.get_json() or {}).get("data") or {}
     comprobar("12.4 · Traducción recibe el texto reconocido (motor simulado)",
-              r.status_code == 200 and str(datos.get("texto_traducido", "")).startswith("[traducido]"),
-              f"HTTP {r.status_code} · destino='{str(datos.get('texto_traducido'))[:40]}'")
+              r.status_code == 200 and str(datos.get("traduccion")
+                                  or datos.get("texto_traducido") or "").startswith("[traducido]"),
+              f"HTTP {r.status_code} · traduccion='{str(datos.get('traduccion') or datos.get('texto_traducido'))[:40]}'")
 
 
 def grupo_13_config():

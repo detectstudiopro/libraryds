@@ -23,6 +23,7 @@ import threading
 import time
 
 BASEPRE = os.path.dirname(os.path.abspath(__file__))
+_RAIZ = os.path.dirname(BASEPRE)
 sys.path.insert(0, BASEPRE)
 
 DIR = os.environ.get("LDS_DATOS") or tempfile.mkdtemp(prefix="lds_v3141_")
@@ -287,11 +288,11 @@ ok("sin sesión, las rutas locales siguen protegidas (401)",
 
 # ═══ 8 · el frontal distingue los estados (lógica replicada) ════════════
 seccion("8. Frontal: coordinación documento ↔ trabajo ↔ resultado")
-FRONT = io.open("/Users/albertruiz/LibraryDS/frontend/script.js",
+FRONT = io.open(os.path.join(_RAIZ, "frontend", "script.js"),
                 encoding="utf-8").read()
 for clave in ("ia_llegando_con_min", "ia_fallo_mensaje", "ia_sigue_curso",
               "ia_recuperando", "ia_nota_recuperada"):
-    presentes = [io.open("/Users/albertruiz/LibraryDS/frontend/idiomas/%s.json"
+    presentes = [io.open(os.path.join(_RAIZ, "frontend", "idiomas", "%s.json")
                          % i, encoding="utf-8").read()
                  for i in ("es", "ca", "en")]
     ok("clave '%s' traducida en es/ca/en" % clave,

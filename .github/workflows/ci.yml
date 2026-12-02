@@ -28,8 +28,21 @@ jobs:
       # en el repositorio.
       - name: Suite de pruebas del backend
         run: |
+          # Pruebas que necesitan servicios que un runner público no tiene:
+          #   · pruebas_vision_imagen.py  → clave de NVIDIA con cuota real
+          #   · pruebas_ocr_orquestador.py → Tesseract del sistema y foto de
+          #     referencia del escritorio del autor
+          # Se declaran aquí, en abierto, en lugar de esconder el fallo: se
+          # ejecutan en la máquina de desarrollo, donde esos servicios existen.
+          OMITIDAS="pruebas_vision_imagen.py pruebas_ocr_orquestador.py"
           fallan=0
           for t in backend/pruebas_*.py; do
+            caso=$(basename "$t")
+            if echo "$OMITIDAS" | grep -q " $caso " 2>/dev/null || \
+               echo " $OMITIDAS " | grep -q " $caso "; then
+              echo "OMITIDA $t (necesita servicios externos; ver nota)"
+              continue
+            fi
             if python3 "$t" > "salida-$(basename "$t" .py).log" 2>&1; then
               echo "OK    $t"
             else
