@@ -555,7 +555,9 @@ def grupo_12_modulos(doc_id_escaneado=None):
     comprobar("12.4 · Traducción recibe el texto reconocido (motor simulado)",
               r.status_code == 200 and str(datos.get("traduccion")
                                   or datos.get("texto_traducido") or "").startswith("[traducido]"),
-              f"HTTP {r.status_code} · traduccion='{str(datos.get('traduccion') or datos.get('texto_traducido'))[:40]}'")
+                 f"HTTP {r.status_code} · estado={datos.get('estado')} · "
+                 f"traduccion='{str(datos.get('traduccion') or datos.get('texto_traducido'))[:40]}' · "
+                 f"motivo={str(datos.get('motivo') or datos.get('mensaje'))[:70]}")
 
 
 def grupo_13_config():
