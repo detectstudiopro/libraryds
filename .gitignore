@@ -1,3 +1,5 @@
+# Las fixtures de pruebas SÍ van en el repo (fixtures/)
+
 # Datos de usuarios y de gestión (nunca en el repositorio)
 backend/uploads/
 backend/uploads.cuarentena/

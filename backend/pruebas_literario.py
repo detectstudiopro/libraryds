@@ -375,6 +375,10 @@ def grupo_7_ia():
 
 def grupo_8_i18n():
     seccion("8. i18n de los textos nuevos (es/ca/en)")
+    if TEXTO_B is None:
+        seccion("8. i18n de los textos nuevos (es/ca/en) - OMITIDO")
+        print("     (falta la fixture lds_doc20.txt)")
+        return
     for i, idio in enumerate(lds_i18n.IDIOMAS):
         lds_i18n.fijar(idio)
         texto = TEXTO_B

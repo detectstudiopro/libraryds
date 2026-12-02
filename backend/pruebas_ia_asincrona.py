@@ -9,7 +9,8 @@ import sys
 import threading
 import time
 
-sys.path.insert(0, "/Users/albertruiz/LibraryDS/backend")
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 import os
 os.environ["LDS_IA_EDITORIAL"] = "1"
 os.environ["LDS_IA_LITERARIA"] = "1"

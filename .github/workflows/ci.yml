@@ -54,6 +54,9 @@ jobs:
           echo "Servidor responde en / y en el manual"
         env:
           PYTHONUNBUFFERED: "1"
+          # Clave ficticia: las pruebas de visión comprueban el camino
+          # «sin motor real» sin needitar una clave de verdad.
+          LDS_NVIDIA_CLAVE: "nvapi-ficticia-ci"
 
       # Guardian: si alguien anade por descuido datos de usuario o secretos,
       # la CI falla antes de que lleguen al repositorio publico.

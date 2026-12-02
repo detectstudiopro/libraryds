@@ -22,7 +22,7 @@ import tempfile
 import threading
 import time
 
-BASEPRE = "/Users/albertruiz/LibraryDS/backend"
+BASEPRE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASEPRE)
 
 DIR = os.environ.get("LDS_DATOS") or tempfile.mkdtemp(prefix="lds_v3141_")

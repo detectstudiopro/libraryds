@@ -33,13 +33,16 @@ batería sin arrastrar dependencias.
 import os
 
 
-DIR_FIXTURES = os.path.join(os.path.expanduser("~"), "fixtures_lds")
+DIR_FIXTURES = os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))), "fixtures")
+# Compatibilidad: las fixtures de la máquina del autor siguen funcionando
+OTRAS_FIXTURES = [os.path.join(os.path.expanduser("~"), "fixtures_lds"), "/tmp"]
 DIR_VOLATIL = "/tmp"
 
 
 def ruta(nombre):
     """Ruta absoluta de la fixture, o None si no está en ningún sitio."""
-    for base in (DIR_VOLATIL, DIR_FIXTURES):
+    for base in (DIR_VOLATIL, DIR_FIXTURES) + tuple(OTRAS_FIXTURES):
         candidata = os.path.join(base, nombre)
         if os.path.exists(candidata):
             return candidata

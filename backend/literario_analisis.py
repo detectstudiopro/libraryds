@@ -851,7 +851,7 @@ def analizar(texto):
     cifra) y `capitulos`.
     """
     import i18n as _i18n
-    vacio = not texto.strip()
+    vacio = not (texto or '').strip()
     caps = _Capitulos(texto)
     n_pal = max(1, _n_palabras(texto))
 
