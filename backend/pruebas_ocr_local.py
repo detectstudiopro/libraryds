@@ -328,6 +328,7 @@ def grupo_6_imagen():
               "texto, motor, duración, errores y límite")
     # Con motor propio en el servidor la imagen se reconoce aqui; sin el,
     # sigue yendo al OCR del navegador. Las dos cosas son correctas.
+    codigo, resp = subir(C, ruta, "foto.png")
     con_motor = lds_ocr_local.disponible()[0]
     comprobar("6.3 · una imagen suelta se reconoce o va al OCR del navegador",
               codigo == 200 and (
