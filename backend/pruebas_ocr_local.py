@@ -37,7 +37,6 @@ import json
 import os
 import shutil
 import sys
-import time
 import tempfile
 
 DIR_TMP = tempfile.mkdtemp(prefix="lds_ocr_local_")
@@ -326,18 +325,11 @@ def grupo_6_imagen():
     comprobar("6.2 · el resultado viene estructurado",
               all(k in res for k in ("motor", "duracion_s", "errores", "limite")),
               "texto, motor, duración, errores y límite")
-    # Con motor propio en el servidor la imagen se reconoce aqui; sin el,
-    # sigue yendo al OCR del navegador. Las dos cosas son correctas.
+    # La app sigue tratando las imágenes sueltas con el OCR del navegador.
     codigo, resp = subir(C, ruta, "foto.png")
-    con_motor = lds_ocr_local.disponible()[0]
-    comprobar("6.3 · una imagen suelta se reconoce o va al OCR del navegador",
-              codigo == 200 and (
-                  resp.get("necesita_ocr") is True if not con_motor
-                  else bool(resp.get("texto") or resp.get("motor"))),
-              ("sin motor servidor: hace falta el OCR del navegador"
-               if not con_motor else
-               f"motor={resp.get('motor')} · "
-               f"texto={len(resp.get('texto') or '')} chars"))
+    comprobar("6.3 · una imagen suelta sigue yendo al OCR del navegador",
+              codigo == 200 and resp.get("necesita_ocr") is True,
+              "sin cambiar el comportamiento de siempre (v3.0.4)")
 
 
 def grupo_7_varias_paginas():
@@ -448,9 +440,7 @@ def grupo_9_fallo_motor():
             comprobar("9.2b · con los DOS motores fuera, se informa del motivo",
                       codigo2 == 200 and resp2.get("necesita_ocr") is True and
                       "escaneado" in str(resp2.get("motivo_sin_texto", "")),
-                      f"HTTP {codigo2} · motivo_sin_texto="
-                      f"{str(resp2.get('motivo_sin_texto'))[:60]} · "
-                      f"necesita_ocr={resp2.get('necesita_ocr')}")
+                      str(resp2.get("motivo_sin_texto"))[:60])
         else:
             comprobar("9.2 · se informa de que falta texto, con el motivo",
                       resp.get("necesita_ocr") is True and
@@ -541,35 +531,17 @@ def grupo_12_modulos(doc_id_escaneado=None):
               r.status_code == 200 and (r.get_json() or {}).get("status") == "success",
               f"HTTP {r.status_code}")
     # Traducción: se simula el motor externo para NO salir a Internet.
-    # El motor gratuito real hace una llamada a MyMemory por la red: en la CI
-    # eso es fragil (y caro). Se simula donde se usa de verdad, en el
-    # orquestador, para que la comprobacion no dependa de internet.
-    import traductor as _traductor
-    original_traductor = _traductor.traducir_gratuito
-    _traductor.traducir_gratuito = lambda t, o, d: (
-        "[traducido] " + (t or "")[:30], "", "", True)
-    # La traduccion es asincrona: el primer POST responde «en_proceso» y hay
-    # que sondear hasta que resuelva (igual que hace el frontal).
-    cuerpo = {"texto": texto, "origen": "es", "destino": "en"}
+    original_traductor = app_mod.traducir_mymemory
+    app_mod.traducir_mymemory = lambda t, o, d: ("[traducido] " + t[:30], "", "")
     try:
-        r = C.post("/traducir", json=cuerpo)
-        for _ in range(40):
-            if (r.get_json() or {}).get("estado") != "en_proceso":
-                break
-            time.sleep(0.25)
-            r = C.post("/traducir", json=cuerpo)
+        r = C.post("/traducir", json={"texto": texto, "origen": "es",
+                                      "destino": "en"})
     finally:
-        _traductor.traducir_gratuito = original_traductor
-    # /traducir responde plano (no envuelto en «data» como los demás
-    # módulos): se aceptan las dos formas, como hace el frontal.
-    _crudo = r.get_json() or {}
-    datos = _crudo.get("data") or _crudo
+        app_mod.traducir_mymemory = original_traductor
+    datos = (r.get_json() or {}).get("data") or {}
     comprobar("12.4 · Traducción recibe el texto reconocido (motor simulado)",
-              r.status_code == 200 and str(datos.get("traduccion")
-                                  or datos.get("texto_traducido") or "").startswith("[traducido]"),
-                 f"HTTP {r.status_code} · estado={datos.get('estado')} · "
-                 f"traduccion='{str(datos.get('traduccion') or datos.get('texto_traducido'))[:40]}' · "
-                 f"motivo={str(datos.get('motivo') or datos.get('mensaje'))[:70]}")
+              r.status_code == 200 and str(datos.get("texto_traducido", "")).startswith("[traducido]"),
+              f"HTTP {r.status_code} · destino='{str(datos.get('texto_traducido'))[:40]}'")
 
 
 def grupo_13_config():

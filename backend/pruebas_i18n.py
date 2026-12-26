@@ -118,7 +118,7 @@ def _t_simple(dic, clave, campos=None):
 
 
 ok("3.1 · traduce una clave conocida", _t_simple(es, "nav_documento")
-   == "📄 Documento" and _t_simple(en, "nav_documento") == "📄 Document")
+   == "Documento" and _t_simple(en, "nav_documento") == "Document")  # sin emoji: icono propio (auditoría UI 2026-12-23)
 ok("3.2 · catalán usa su propio texto",
    _t_simple(ca, "nav_solo_literario") == "Literari")
 ok("3.3 · formatea placeholders",
@@ -267,8 +267,7 @@ ok("7.17 · ausencia de referencias sin definir en i18n.js (defecto real "
 # ──────────────────────────────────────────────────────────────────
 seccion("8. Iconos de bandera: ficheros originales de DetectStudio (v2.5.19)")
 
-ORIGEN = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "recursos", "iconos")
+ORIGEN = "/Users/albertruiz/DetectStudio/recursos/iconos"
 DESTINO = os.path.join(RAIZ, "frontend", "img", "banderas")
 PAREJAS_ICONOS = [
     ("espana.png", "es"), ("senyera.png", "ca"), ("inglaterra.png", "en")]

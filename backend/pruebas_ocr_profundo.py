@@ -23,8 +23,7 @@ import time
 
 DIR_TMP = tempfile.mkdtemp(prefix="lds_orqprof_")
 os.environ["LDS_DATOS"] = DIR_TMP
-import os as _os
-sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+sys.path.insert(0, "/Users/albertruiz/LibraryDS/backend")
 
 import app as app_mod                  # noqa: E402
 import auth as lds_auth                # noqa: E402

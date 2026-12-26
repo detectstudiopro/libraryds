@@ -281,12 +281,33 @@ def reconocer_imagen(ruta):
         return fuera
     try:
         with _semaforo(cfg["simultaneos"]):
-            from PIL import Image
+            from PIL import Image, ImageOps
             with Image.open(ruta) as im:
-                im = im.convert("RGB")
-                fuera["texto"] = _reconocer(im, cfg, t0 + cfg["tiempo_max"])
+                # Foto de móvil: EXIF manda (antes salía girada y el orden
+                # invertido). TIFF multipágina: todas las páginas.
+                n_frames = getattr(im, "n_frames", 1)
+                textos = []
+                for frame in range(min(n_frames, cfg["paginas_max"])):
+                    try:
+                        im.seek(frame)
+                    except Exception:
+                        break
+                    pagina = ImageOps.exif_transpose(im.copy())
+                    if pagina.mode in ("RGBA", "LA", "P"):
+                        fondo = Image.new("RGB", pagina.size, "white")
+                        alfa = pagina.convert("RGBA")
+                        fondo.paste(alfa, mask=alfa.split()[-1])
+                        pagina = fondo
+                    else:
+                        pagina = pagina.convert("RGB")
+                    t = _reconocer(pagina, cfg, t0 + cfg["tiempo_max"])
+                    if t.strip():
+                        textos.append(t.strip())
+                fuera["texto"] = "\n".join(textos)
+                fuera["paginas_procesadas"] = min(n_frames, cfg["paginas_max"])
             fuera["motor"] = cfg["motor"]
-            fuera["paginas_procesadas"] = 1
+            if not fuera.get("paginas_procesadas"):
+                fuera["paginas_procesadas"] = 1
             fuera["ok"] = bool(fuera["texto"].strip())
             if not fuera["ok"]:
                 fuera["paginas_sin_texto"] = 1
@@ -459,6 +480,15 @@ def _normalizar_imagen(imagen, lado_max):
     try:
         if isinstance(imagen, Image.Image):
             ancho, alto = imagen.size
+            if max(ancho, alto) < 1400:
+                # Texto pequeño: ampliar ayuda al detector (medido: 20px
+                # salía con palabras pegadas). Techo: lado_max.
+                escala = min(2.0, lado_max / float(max(ancho, alto)))
+                if escala > 1.05:
+                    return imagen.resize((max(1, int(ancho * escala)),
+                                          max(1, int(alto * escala))),
+                                         Image.LANCZOS)
+                return imagen
             if max(ancho, alto) <= lado_max:
                 return imagen
             escala = lado_max / float(max(ancho, alto))
@@ -485,15 +515,58 @@ def _unir_texto(base, extra):
     deduplicar, el módulo de corrección vería palabras repetidas que no están
     en el original.
     """
-    vistos = set()
-    salida = []
-    for bloque in (base, extra):
-        for linea in (bloque or "").split("\n"):
-            limpia = "".join(linea.split()).lower()
-            if limpia and limpia not in vistos:
-                vistos.add(limpia)
-                salida.append(linea)
+    from collections import Counter
+    conteo_base = Counter("".join(l.split()).lower()
+                          for l in (base or "").split("\n") if l.strip())
+    salida = [l for l in (base or "").split("\n") if l.strip()]
+    vistos_extra = Counter()
+    for linea in (extra or "").split("\n"):
+        limpia = "".join(linea.split()).lower()
+        if not limpia:
+            continue
+        vistos_extra[limpia] += 1
+        # Solo se descarta si ya estaba en base al menos tantas veces:
+        # una línea repetida legítima (estribillo, fila) no se pierde.
+        if vistos_extra[limpia] <= conteo_base.get(limpia, 0):
+            continue
+        salida.append(linea)
     return "\n".join(salida)
+
+
+def _ordenar_cajas(items):
+    """Orden de lectura: columnas por canal vertical ancho; si no, filas.
+
+    items: (x0,y0,x1,y1,texto). Medido: ordenar por round(y/alto) mezclaba
+    líneas vecinas; el detector ya viene casi ordenado y las columnas se
+    intercalaban. Canal >120px sin cajas que lo crucen = dos columnas."""
+    if not items:
+        return []
+    # Buscar canal vertical más ancho con >=2 cajas a cada lado y solape Y.
+    mejor = None
+    xs = sorted({round(i[0]) for i in items} | {round(i[2]) for i in items})
+    for corte in xs:
+        izq = [i for i in items if i[2] <= corte]
+        der = [i for i in items if i[0] >= corte]
+        if len(izq) < 2 or len(der) < 2 or len(izq) + len(der) != len(items):
+            continue
+        hueco = min(i[0] for i in der) - max(i[2] for i in izq)
+        solape_y = min(max(i[3] for i in izq), max(i[3] for i in der)) - max(min(i[1] for i in izq), min(i[1] for i in der))
+        if hueco > 120 and solape_y > 40 and (mejor is None or hueco > mejor[0]):
+            mejor = (hueco, izq, der)
+    if mejor:
+        return _ordenar_cajas(mejor[1]) + _ordenar_cajas(mejor[2])
+    # Filas por solape vertical real.
+    filas = []
+    for item in sorted(items, key=lambda t: (t[1], t[0])):
+        for fila in filas:
+            y0 = min(i[1] for i in fila); y1 = max(i[3] for i in fila)
+            solape = min(y1, item[3]) - max(y0, item[1])
+            if solape > 0.45 * min(y1 - y0, item[3] - item[1]):
+                fila.append(item); break
+        else:
+            filas.append([item])
+    filas.sort(key=lambda f: min(i[1] for i in f))
+    return [" ".join(i[4] for i in sorted(fila, key=lambda t: t[0])) for fila in filas]
 
 
 def _reconocer(imagen, cfg, plazo=None):
@@ -525,9 +598,22 @@ def _reconocer(imagen, cfg, plazo=None):
             _ULTIMO_ERROR_MOTOR = None
             if not resultado:
                 return ""
-            # Cada elemento es [caja, texto, confianza]; se toma el texto.
-            return "\n".join(str(caja[1]) for caja in resultado
-                             if len(caja) > 1 and caja[1])
+            # [caja, texto, confianza]: fuera confianza ínfima y orden de
+            # lectura por bandas (y, luego x), no el orden del detector.
+            items = []
+            for caja in resultado:
+                if len(caja) < 2 or not caja[1]:
+                    continue
+                conf = float(caja[2]) if len(caja) > 2 and caja[2] is not None else 1.0
+                if conf < 0.35:
+                    continue
+                try:
+                    xs = [pt[0] for pt in caja[0]]; ys = [pt[1] for pt in caja[0]]
+                    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+                except Exception:
+                    x0, y0, x1, y1 = 0, len(items) * 1000, 100, len(items) * 1000 + 20
+                items.append((x0, y0, x1, y1, str(caja[1]).strip()))
+            return "\n".join(_ordenar_cajas(items))
 
         # 1) pasada única sobre la imagen reducida (siempre, aunque sea grande).
         texto = _motor(_normalizar_imagen(imagen, cfg["lado_max_px"]))

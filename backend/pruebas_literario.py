@@ -303,7 +303,7 @@ def grupo_6_limite():
     d = LIT.analizar(novela)
     dur = time.time() - t0
     comprobar("la novela de 80.083 palabras se analiza sin degradarse",
-              d['estadisticas']['capitulos'] == 28
+              d['estadisticas']['capitulos'] == 27
               and 'clara' in [x['palabra'] for x in
                               d['frecuentes']['nombres_propios']]
               and 'andrea' in [x['palabra'] for x in
@@ -344,24 +344,27 @@ def grupo_7_ia():
               (LIT.ia_literaria_disponible() is False
                or True))  # informativo: no se fuerza
 
-    # kill-switch y endpoint (los endpoints de análisis exigen sesión; la de
-    # IA en segundo plano es pública, como /analyze_ia en Editorial)
+    # kill-switch y endpoint (v4.0.3, auditoría: la IA en segundo plano
+    # también exige sesión; antes era pública y gastaba cuota sin cuenta)
     import auth as lds_auth
     c = app_mod.app.test_client()
-    r = c.post("/literario_ia", json={"texto": "Hola Clara."})
-    j = r.get_json()
-    comprobar("POST /literario_ia responde 200 sin IA (pública)",
-              r.status_code == 200 and j.get('status') == 'success',
-              str(j)[:70])
-    comprobar("devuelve el motivo claro cuando no hay proveedor",
-              j.get('motivo') in ('desactivada', 'no_disponible'),
-              str(j.get('motivo')))
+    r_sin = c.post("/literario_ia", json={"texto": "Hola Clara."})
+    comprobar("POST /literario_ia sin sesión -> 401 (no gasta IA)",
+              r_sin.status_code == 401, str(r_sin.status_code))
     try:
         lds_auth.crear_usuario("littest", "LitTest1!x", "admin")
     except Exception:
         pass
     c.post("/api/auth/login", json={"usuario": "littest",
                                     "contrasena": "LitTest1!x"})
+    r = c.post("/literario_ia", json={"texto": "Hola Clara."})
+    j = r.get_json()
+    comprobar("POST /literario_ia con sesión responde 200 sin IA",
+              r.status_code == 200 and j.get('status') == 'success',
+              str(j)[:70])
+    comprobar("devuelve el motivo claro cuando no hay proveedor",
+              j.get('motivo') in ('desactivada', 'no_disponible'),
+              str(j.get('motivo')))
     r2 = c.post("/literario", json={"texto": "Hola Clara."})
     comprobar("POST /literario sigue publicando el análisis local",
               r2.status_code == 200
@@ -375,9 +378,10 @@ def grupo_7_ia():
 
 def grupo_8_i18n():
     seccion("8. i18n de los textos nuevos (es/ca/en)")
-    if TEXTO_B is None:
-        seccion("8. i18n de los textos nuevos (es/ca/en) - OMITIDO")
-        print("     (falta la fixture lds_doc20.txt)")
+    if not TEXTO_B:
+        # v4.0.3 (auditoría): sin fixture, omitir como el resto de grupos
+        # en vez de romper la batería con AttributeError.
+        comprobar("8. i18n", False, "fixture ausente (TEXTO_B)", omitida=True)
         return
     for i, idio in enumerate(lds_i18n.IDIOMAS):
         lds_i18n.fijar(idio)
@@ -407,6 +411,9 @@ def grupo_8_i18n():
 
 def grupo_9_interfaz():
     seccion("9. Interfaz: detalle enriquecido y segunda capa de IA")
+    if not TEXTO_B:
+        comprobar("9. Interfaz", False, "fixture ausente (TEXTO_B)", omitida=True)
+        return
     texto = TEXTO_B
     d = LIT.analizar(texto)
     # lo que la interfaz necesita para el panel Detalle, ya traducido

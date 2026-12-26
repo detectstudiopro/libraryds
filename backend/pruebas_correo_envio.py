@@ -44,9 +44,9 @@ def seccion(titulo):
 
 cfg = lds_auth._leer_json("config_ia.json", {}) or {}
 cfg.update({"smtp_activo": True, "smtp_host": "smtp.gmail.com",
-            "smtp_puerto": 587, "smtp_usuario": "pruebas",
+            "smtp_puerto": 587, "smtp_usuario": "detect.studio.pro",
             "smtp_contrasena": "no-se-usa-en-pruebas",
-            "smtp_desde": "pruebas@example.test",
+            "smtp_desde": "detect.studio.pro@gmail.com",
             "smtp_starttls": True})
 lds_auth._guardar_json("config_ia.json", cfg, modo=0o600)
 lds_auth.crear_usuario("admin", "AdminLocal#2026", "admin")
@@ -163,7 +163,9 @@ enviados = []
 
 
 class _SmtpFalso:
-    def send_message(self, msg):
+    def send_message(self, msg, to_addrs=None):
+        # Auditoria 2026-12-23: un solo RCPT aunque To y Bcc coincidan.
+        assert to_addrs is None or len(to_addrs) == 1, to_addrs
         enviados.append(msg)
 
     def quit(self):
@@ -173,7 +175,7 @@ class _SmtpFalso:
 def _config_falsa():
     return {"activo": True, "host": "smtp.example.com", "puerto": 587,
             "usuario": "u", "contrasena": "p", "desde":
-            "pruebas@example.test", "starttls": True}
+            "detect.studio.pro@gmail.com", "starttls": True}
 
 
 _original_config, _original_conectar = C._smtp_config, C._conectar
@@ -195,7 +197,7 @@ ok("el destinatario va en CCO", m["Bcc"] == "ana@example.com", m["Bcc"])
 ok("el To es el propio destinatario: el remitente no recibe copia",
    m["To"] == "ana@example.com", m["To"])
 ok("el remitente visible es «LibraryDS <correo>»",
-   m["From"] == "LibraryDS <pruebas@example.test>", m["From"])
+   m["From"] == "LibraryDS <detect.studio.pro@gmail.com>", m["From"])
 cuerpo = m.get_payload(1).get_payload() if len(m.get_payload()) > 1 else ""
 ok("lleva la versión HTML además del texto",
    any(p.get_content_type() == "text/html" for p in m.walk()),
@@ -253,7 +255,7 @@ ok("trae plantillas, usuarios y bajas",
 ok("NUNCA viaja la contraseña SMTP",
    "contrasena" not in str(d) and "smtp_contrasena" not in str(d))
 ok("el remitente visible es «LibraryDS <correo>»",
-   d["smtp"]["remitente"] == "LibraryDS <pruebas@example.test>",
+   d["smtp"]["remitente"] == "LibraryDS <detect.studio.pro@gmail.com>",
    d["smtp"])
 ok("los usuarios traen su correo para poder elegirlos",
    any(u["usuario"] == "ana" and u["email"] == "ana@example.com"
@@ -379,11 +381,11 @@ ok("la política sin envoltorio no parte los enlaces",
 seccion("9. El remitente NO recibe copia de los envíos (v3.20.20)")
 
 # Medido en producción por el propietario: con «A diversos», el correo del
-# remitente (pruebas@example.test) recibía también cada mensaje. Con 100
+# remitente (detect.studio.pro@gmail.com) recibía también cada mensaje. Con 100
 # usuarios eran 100 correos en su bandeja.
 class _Red:
     def __init__(self): self.rcpt = []
-    def send_message(self, msg):
+    def send_message(self, msg, to_addrs=None):
         self.rcpt.append(str(msg["Bcc"] or ""))
     def quit(self): pass
 
@@ -402,7 +404,7 @@ ok("sale SOLO el correo de quien no está de baja", res["enviados"] == 1
 ok("y a NADIE más (el remitente no recibe copia)",
    red.rcpt == ['ana@example.com'], str(red.rcpt))
 ok("no se marca como destino al correo del remitente",
-   all("pruebas@example.test" not in rcpt for rcpt in red.rcpt),
+   all("detect.studio.pro@gmail.com" not in rcpt for rcpt in red.rcpt),
    str(red.rcpt))
 ok("y el destino es exactamente el del usuario",
    red.rcpt == ['ana@example.com'], str(red.rcpt))
@@ -415,9 +417,9 @@ ok("y el destino es exactamente el del usuario",
 # de las cabeceras del remitente.
 _cfg = lds_auth._leer_json("config_ia.json", {})
 _cfg.update({"smtp_activo": True, "smtp_host": "smtp.gmail.com",
-             "smtp_puerto": 587, "smtp_usuario": "pruebas@example.test",
+             "smtp_puerto": 587, "smtp_usuario": "detect.studio.pro@gmail.com",
              "smtp_contrasena": "ficticia",
-             "smtp_desde": "pruebas@example.test"})
+             "smtp_desde": "detect.studio.pro@gmail.com"})
 lds_auth._guardar_json("config_ia.json", _cfg, modo=0o600)
 
 _original_conectar3 = C._conectar
@@ -434,7 +436,7 @@ class _RedCab:
     def __exit__(self, *a):
         return False
 
-    def send_message(self, msg):
+    def send_message(self, msg, to_addrs=None):
         _vistos["msg"] = msg
 
 
@@ -447,7 +449,7 @@ _m = _vistos.get("msg")
 ok("con SMTP simulado sale el correo", res_c["enviados"] == 1, str(res_c))
 if _m is not None:
     ok("Reply-To: las respuestas llegan al remitente",
-       _m.get("Reply-To") == "pruebas@example.test",
+       _m.get("Reply-To") == "detect.studio.pro@gmail.com",
        str(_m.get("Reply-To")))
     ok("Auto-Submitted: auto-generated (RFC 3834, es aviso automático)",
        _m.get("Auto-Submitted") == "auto-generated",
@@ -457,7 +459,7 @@ if _m is not None:
        "https://libraryds.duckdns.org/api/correo/baja/" in _lu
        and "?i=es" in _lu, _lu)
     ok("List-Unsubscribe trae también el correo del remitente",
-       "mailto:pruebas@example.test" in _lu, _lu)
+       "mailto:detect.studio.pro@gmail.com" in _lu, _lu)
     ok("List-Unsubscribe-Post: un clic (lo exigen Gmail/Yahoo)",
        _m.get("List-Unsubscribe-Post") == "List-Unsubscribe=One-Click",
        str(_m.get("List-Unsubscribe-Post")))
@@ -530,7 +532,7 @@ try:
            str(_m1.get("From") or "").startswith("LibraryDS"),
            str(_m1.get("From")))
         ok("individual: Reply-To",
-           _m1.get("Reply-To") == "pruebas@example.test",
+           _m1.get("Reply-To") == "detect.studio.pro@gmail.com",
            str(_m1.get("Reply-To")))
         ok("individual: Auto-Submitted (RFC 3834)",
            _m1.get("Auto-Submitted") == "auto-generated",

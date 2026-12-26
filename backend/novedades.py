@@ -172,7 +172,23 @@ def _puntos_bloque(bloque, limite=8, solo_usuario=False):
             elif actual is not None and not t.startswith("#"):
                 parrafos[-1] += " " + t
         puntos = parrafos
-    puntos = [_texto_llano(p) for p in puntos]
+    if not puntos:
+        # Bloque en párrafos planos (p. ej. v4.3.0): sin esto la versión
+        # salía «sin novedades» y el correo automático no podía enviar.
+        parrafos, actual = [], None
+        for l in bloque.splitlines()[1:]:
+            t = l.strip()
+            if not t:
+                actual = None
+            elif t.startswith("#") or t.startswith(">"):
+                actual = None
+            elif actual is None:
+                actual = t
+                parrafos.append(actual)
+            else:
+                parrafos[-1] += " " + t
+        puntos = parrafos
+    puntos = [_texto_llano(p) for p in puntos if _texto_llano(p)]
     # v3.20.14 · lo interno (trabajo técnico, pruebas, infraestructura) lleva la
     # marca 🔧 en el CHANGELOG y NO lo ven Free ni Pro: para ellos es ruido.
     # El Admin lo ve todo. El marcador se escribe en el CHANGELOG y lo respeta
@@ -444,14 +460,19 @@ def _nuevo_id(novedades):
 def _textos_validos(textos):
     """Normaliza el bloque de idiomas: solo idiomas conocidos, sin vacíos."""
     salida = {}
-    for idioma, valor in (textos or {}).items():
+    if not isinstance(textos, dict):
+        return salida
+    for idioma, valor in textos.items():
         if idioma not in IDIOMAS_TEXTO or not isinstance(valor, dict):
             continue
-        titulo = str(valor.get("titulo") or "").strip()
-        puntos = [str(p).strip() for p in (valor.get("puntos") or [])
-                  if str(p).strip()]
-        admin = [str(p).strip() for p in (valor.get("puntos_admin") or [])
-                 if str(p).strip()]
+        titulo = str(valor.get("titulo") or "").strip()[:200]
+        def _lista(v):
+            # Una cadena NO es una lista de viñetas (se iteraba letra a letra).
+            if not isinstance(v, list):
+                return []
+            return [str(p).strip()[:1000] for p in v[:50] if str(p).strip()]
+        puntos = _lista(valor.get("puntos"))
+        admin = _lista(valor.get("puntos_admin"))
         if titulo or puntos:
             salida[idioma] = {"titulo": titulo, "puntos": puntos,
                               "puntos_admin": admin}
@@ -467,20 +488,34 @@ def _orden(n):
     return (_version_num(n.get("version")), str(n.get("fecha") or ""))
 
 
-def crear(campos):
+def _max_vistas(valor):
+    try:
+        return max(1, min(100, int(valor)))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _crear_sin_lock(campos):
     """Crea una novedad. Devuelve (novedad, error)."""
+    if not isinstance(campos, dict):
+        return None, "datos no válidos"
+    if "max_vistas" in campos and campos.get("max_vistas") is not None:
+        try:
+            int(campos["max_vistas"])
+        except (TypeError, ValueError):
+            return None, "max_vistas no válido"
     textos = _textos_validos(campos.get("textos"))
     if not textos:
         return None, "falta el título o las viñetas en algún idioma"
     novedades = _leer_store()
     nueva = {
         "id": _nuevo_id(novedades),
-        "version": str(campos.get("version") or "").strip(),
-        "fecha": str(campos.get("fecha") or "").strip(),
+        "version": str(campos.get("version") or "").strip()[:20],
+        "fecha": str(campos.get("fecha") or "").strip()[:20],
         "activa": bool(campos.get("activa", True)),
         "audiencia": (campos.get("audiencia")
                       if campos.get("audiencia") in AUDIENCIAS else "todos"),
-        "max_vistas": max(1, int(campos.get("max_vistas") or 1)),
+        "max_vistas": _max_vistas(campos.get("max_vistas")),
         "textos": textos,
         "vistas": {},
     }
@@ -489,7 +524,7 @@ def crear(campos):
     return nueva, ""
 
 
-def actualizar(id_, campos):
+def _actualizar_sin_lock(id_, campos):
     """Actualiza una novedad existente. Devuelve (novedad, error).
 
     Los textos se FUSIONAN por idioma: corregir la nota en español no deja
@@ -519,18 +554,22 @@ def actualizar(id_, campos):
             actual["textos"] = fusion
     for clave in ("version", "fecha"):
         if clave in campos:
-            actual[clave] = str(campos.get(clave) or "").strip()
+            actual[clave] = str(campos.get(clave) or "").strip()[:20]
     if "activa" in campos:
         actual["activa"] = bool(campos.get("activa"))
     if "audiencia" in campos and campos.get("audiencia") in AUDIENCIAS:
         actual["audiencia"] = campos["audiencia"]
     if "max_vistas" in campos:
-        actual["max_vistas"] = max(1, int(campos.get("max_vistas") or 1))
+        try:
+            int(campos.get("max_vistas"))
+        except (TypeError, ValueError):
+            return None, "max_vistas no válido"
+        actual["max_vistas"] = _max_vistas(campos.get("max_vistas"))
     _guardar_store(novedades)
     return actual, ""
 
 
-def borrar(id_):
+def _borrar_sin_lock(id_):
     """Borra una novedad. Devuelve True si existía."""
     novedades = _leer_store()
     restantes = [n for n in novedades if n.get("id") != id_]
@@ -601,7 +640,7 @@ def pendiente(usuario, idioma="es", es_admin=False, version_actual=""):
         if n.get("audiencia") == "admin" and not es_admin:
             continue
         vistas = (n.get("vistas") or {}).get(usuario, 0)
-        if vistas >= max(1, int(n.get("max_vistas") or 1)):
+        if vistas >= _max_vistas(n.get("max_vistas")):
             continue
         if not _resolver(n, idioma, es_admin):
             continue
@@ -613,7 +652,7 @@ def pendiente(usuario, idioma="es", es_admin=False, version_actual=""):
     salida = _resolver(n, idioma, es_admin)
     salida.update({"id": n.get("id"), "version": n.get("version"),
                    "fecha": n.get("fecha"),
-                   "max_vistas": max(1, int(n.get("max_vistas") or 1)),
+                   "max_vistas": _max_vistas(n.get("max_vistas")),
                    "vistas": (n.get("vistas") or {}).get(usuario, 0)})
     return salida
 
@@ -647,7 +686,7 @@ def hay_activas():
     return any(n.get("activa") for n in _leer_store())
 
 
-def contar_vista(usuario, id_):
+def _contar_vista_sin_lock(usuario, id_):
     """Suma una vista a la novedad indicada (o a la que toque)."""
     novedades = _leer_store()
     objetivo = next((n for n in novedades if n.get("id") == id_), None)
@@ -663,3 +702,60 @@ def contar_vista(usuario, id_):
     vistas[usuario] = int(vistas.get(usuario, 0)) + 1
     _guardar_store(novedades)
     return objetivo.get("id")
+
+# Auditoria admin 2026-12-23: escritures del magatzem sota candado (dues
+# peticions simultànies perdien notes/vistes).
+def crear(campos):
+    import auth as _a
+    with _a._lock:
+        return _crear_sin_lock(campos)
+
+
+def actualizar(id_, campos):
+    import auth as _a
+    if not isinstance(campos, dict):
+        return None, "datos no válidos"
+    with _a._lock:
+        return _actualizar_sin_lock(id_, campos)
+
+
+def borrar(id_):
+    import auth as _a
+    with _a._lock:
+        return _borrar_sin_lock(id_)
+
+
+def contar_vista(usuario, id_):
+    import auth as _a
+    with _a._lock:
+        return _contar_vista_sin_lock(usuario, id_)
+
+
+def quitar_usuario(usuario):
+    """Borra las vistas del usuario (cuenta eliminada)."""
+    import auth as _a
+    with _a._lock:
+        vistas = _leer("novedades_vistas.json", {}) or {}
+        vistas.pop(usuario, None)
+        _guardar("novedades_vistas.json", vistas)
+        novs = _leer_store()
+        for n in novs:
+            if isinstance(n.get("vistas"), dict):
+                n["vistas"].pop(usuario, None)
+        _guardar_store(novs)
+
+
+def migrar_usuario(viejo, nuevo):
+    """Las vistas siguen a la cuenta renombrada."""
+    import auth as _a
+    with _a._lock:
+        vistas = _leer("novedades_vistas.json", {}) or {}
+        if viejo in vistas:
+            vistas[nuevo] = vistas.pop(viejo)
+            _guardar("novedades_vistas.json", vistas)
+        novs = _leer_store()
+        for n in novs:
+            v = n.get("vistas")
+            if isinstance(v, dict) and viejo in v:
+                v[nuevo] = v.pop(viejo)
+        _guardar_store(novs)

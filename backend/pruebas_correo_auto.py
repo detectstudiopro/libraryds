@@ -359,9 +359,9 @@ class _SMTPFalso2:
 _cfg_pru = lds_auth._leer_json("config_ia.json", {})
 _cfg_pru.update({"smtp_activo": True, "smtp_host": "smtp.gmail.com",
                  "smtp_puerto": 587,
-                 "smtp_usuario": "pruebas@example.test",
+                 "smtp_usuario": "detect.studio.pro@gmail.com",
                  "smtp_contrasena": "ficticia",
-                 "smtp_desde": "pruebas@example.test"})
+                 "smtp_desde": "detect.studio.pro@gmail.com"})
 lds_auth._guardar_json("config_ia.json", _cfg_pru, modo=0o600)
 lds_auth.crear_usuario("admin_pru", "ClavePru#2026", "admin",
                        "pru@example.test")

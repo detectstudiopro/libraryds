@@ -11,6 +11,7 @@ Arquitectura:
   5. Idioma por región (no global) con confianza.
   6. Formato de salida estructurado, con marcas de texto dudoso.
 """
+
 import io
 import json
 import os
@@ -18,16 +19,20 @@ import re
 import shutil
 import subprocess
 import unicodedata
+
 # ── Configuración ──────────────────────────────────────────────────────────
-TAM_LADO_MAX = 2400          # techo de píxeles por región para RapidOCR
-TAM_MIN_REGION = 24          # cuadros menores que esto se descartan
-SOLAPE_COLUMNAS = 0.35       # solape horizontal para detectar columnas
-UMBRAL_IDIOMA = 0.62         # confianza mínima para fijar idioma de región
+TAM_LADO_MAX = 2400  # techo de píxeles por región para RapidOCR
+TAM_MIN_REGION = 10  # alto mínimo; 24 dejaba texto pequeño en 0 regiones (forense)
+SOLAPE_COLUMNAS = 0.35  # solape horizontal para detectar columnas
+UMBRAL_IDIOMA = 0.62  # confianza mínima para fijar idioma de región
 
 
 def _tesseract_bin():
-    for ruta in ("/usr/local/bin/tesseract", "/opt/homebrew/bin/tesseract",
-                 "/usr/bin/tesseract"):
+    for ruta in (
+        "/usr/local/bin/tesseract",
+        "/opt/homebrew/bin/tesseract",
+        "/usr/bin/tesseract",
+    ):
         if os.path.isfile(ruta) and os.access(ruta, os.X_OK):
             return ruta
     return shutil.which("tesseract")
@@ -42,8 +47,9 @@ def tesseract_idiomas():
     if not binario:
         return []
     try:
-        r = subprocess.run([binario, "--list-langs"], capture_output=True,
-                           text=True, timeout=60)
+        r = subprocess.run(
+            [binario, "--list-langs"], capture_output=True, text=True, timeout=60
+        )
         return [l.strip() for l in r.stdout.split("\n")[1:] if l.strip()]
     except Exception:
         return []
@@ -54,6 +60,7 @@ def _enderezar(imagen):
     """Corrige inclinación leve con Leptonica (divide and conquer)."""
     try:
         import cv2  # noqa
+
         return _enderezar_cv2(imagen)
     except ImportError:
         return _enderezar_pil(imagen)
@@ -62,10 +69,10 @@ def _enderezar(imagen):
 def _enderezar_cv2(imagen):
     import cv2
     import numpy as np
+
     arr = cv2.cvtColor(np.array(imagen), cv2.COLOR_RGB2BGR)
     gris = cv2.cvtColor(arr, cv2.COLOR_BGR2GRAY)
-    gris = cv2.threshold(gris, 0, 255,
-                         cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
+    gris = cv2.threshold(gris, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)[1]
     coords = cv2.findNonZero(gris)
     if coords is None:
         return imagen
@@ -77,9 +84,11 @@ def _enderezar_cv2(imagen):
     (h, w) = arr.shape[:2]
     centro = (w // 2, h // 2)
     m = cv2.getRotationMatrix2D(centro, angulo, 1.0)
-    rot = cv2.warpAffine(arr, m, (w, h), flags=cv2.INTER_CUBIC,
-                         borderMode=cv2.BORDER_REPLICATE)
+    rot = cv2.warpAffine(
+        arr, m, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE
+    )
     from PIL import Image
+
     return Image.fromarray(cv2.cvtColor(rot, cv2.COLOR_BGR2RGB))
 
 
@@ -106,20 +115,46 @@ def _cuadros_motor(imagen):
 def _cuadros_rapidocr(imagen):
     try:
         import numpy as np
+
         motor = __import__("ocr_local").motor_activo()
-        res, _ = motor(np.asarray(imagen))
+        escala = 1.0
+        trabajo = imagen
+        try:
+            if max(imagen.size) < 1400:
+                # Texto pequeño (20px): sin ampliar salía pegado (medido).
+                escala = min(2.0, 2200 / float(max(imagen.size)))
+                from PIL import Image as _PILImage
+                trabajo = imagen.resize(
+                    (int(imagen.size[0] * escala), int(imagen.size[1] * escala)),
+                    _PILImage.LANCZOS)
+        except Exception:
+            escala, trabajo = 1.0, imagen
+        res, _ = motor(np.asarray(trabajo))
         cajas = []
-        for caja in (res or []):
+        for caja in res or []:
             if len(caja) < 3:
                 continue
             pts, texto, conf = caja[0], str(caja[1]), float(caja[2] or 0)
-            xs = [p[0] for p in pts]
-            ys = [p[1] for p in pts]
-            cajas.append({"x0": min(xs), "y0": min(ys), "x1": max(xs),
-                          "y1": max(ys), "texto": texto, "conf": conf, "pts": pts})
-        return [c for c in cajas
-                if (c["x1"] - c["x0"]) >= TAM_MIN_REGION
-                and (c["y1"] - c["y0"]) >= TAM_MIN_REGION]
+            xs = [p[0] / escala for p in pts]
+            ys = [p[1] / escala for p in pts]
+            cajas.append(
+                {
+                    "x0": min(xs),
+                    "y0": min(ys),
+                    "x1": max(xs),
+                    "y1": max(ys),
+                    "texto": texto,
+                    "conf": conf,
+                    "pts": pts,
+                }
+            )
+        return [
+            c
+            for c in cajas
+            if (c["x1"] - c["x0"]) >= 12
+            and (c["y1"] - c["y0"]) >= TAM_MIN_REGION
+            and c.get("conf", 1) >= 0.30
+        ]
     except Exception:
         return []
 
@@ -146,8 +181,10 @@ def _cuadros_tesseract(imagen, idioma="cat+spa+eng"):
             # Tesseract no gana nada con imágenes enormes y tarda mucho más.
             escala = 4000 / float(max(rec.size))
             from PIL import Image as _P
-            rec = rec.resize((int(rec.size[0] * escala),
-                              int(rec.size[1] * escala)), _P.LANCZOS)
+
+            rec = rec.resize(
+                (int(rec.size[0] * escala), int(rec.size[1] * escala)), _P.LANCZOS
+            )
             esc = escala
         # El fichero temporal es ÚNICO por llamada: con una ruta fija, dos
         # procesos simultáneos (dos subidas a la vez) se pisan la imagen y el
@@ -156,8 +193,11 @@ def _cuadros_tesseract(imagen, idioma="cat+spa+eng"):
         # Sin text=True: la salida TSV puede traer bytes no UTF-8 y el
         # decodificado automático de Python falla. Se leen bytes y se
         # decodifican a mano.
-        r = subprocess.run([binario, tmp, "stdout", "-l", idioma, "--psm", "3",
-                            "tsv"], capture_output=True, timeout=1200)
+        r = subprocess.run(
+            [binario, tmp, "stdout", "-l", idioma, "--psm", "3", "tsv"],
+            capture_output=True,
+            timeout=1200,
+        )
         crudo = r.stdout.decode("utf-8", "replace") if r.stdout else ""
         filas = list(csv.DictReader(io.StringIO(crudo), delimiter="\t"))
         palabras = []
@@ -192,11 +232,18 @@ def _cuadros_tesseract(imagen, idioma="cat+spa+eng"):
                 alto = float(f["height"])
             except (KeyError, TypeError, ValueError):
                 continue
-            palabras.append({"x0": izquierda / esc, "y0": superior / esc,
-                             "x1": (izquierda + ancho) / esc,
-                             "y1": (superior + alto) / esc,
-                             "texto": txt, "conf": round(conf / 100.0, 2),
-                             "pts": None, "origen": "tesseract"})
+            palabras.append(
+                {
+                    "x0": izquierda / esc,
+                    "y0": superior / esc,
+                    "x1": (izquierda + ancho) / esc,
+                    "y1": (superior + alto) / esc,
+                    "texto": txt,
+                    "conf": round(conf / 100.0, 2),
+                    "pts": None,
+                    "origen": "tesseract",
+                }
+            )
         if not palabras:
             return []
         return _agrupar_en_bloques(palabras)
@@ -234,8 +281,7 @@ def _agrupar_en_bloques(palabras):
         actual = [items[0]]
         for caja in items[1:]:
             if caja["x0"] - actual[-1]["x1"] > 90:
-                trozos.append({"y0": linea["y0"], "y1": linea["y1"],
-                               "items": actual})
+                trozos.append({"y0": linea["y0"], "y1": linea["y1"], "items": actual})
                 actual = [caja]
             else:
                 actual.append(caja)
@@ -244,8 +290,13 @@ def _agrupar_en_bloques(palabras):
     # 3. los trozos se unen en párrafos si son vecinos
     bloques = []
     for t in trozos:
-        b = {"items": list(t["items"]), "y0": t["y0"], "y1": t["y1"],
-             "x0": t["items"][0]["x0"], "x1": t["items"][-1]["x1"]}
+        b = {
+            "items": list(t["items"]),
+            "y0": t["y0"],
+            "y1": t["y1"],
+            "x0": t["items"][0]["x0"],
+            "x1": t["items"][-1]["x1"],
+        }
         if bloques:
             prev = bloques[-1]
             cerca = (b["y0"] - prev["y1"]) < 50
@@ -276,24 +327,43 @@ def _agrupar_en_bloques(palabras):
         y1s = [c["y1"] for c in items]
         if (max(x1s) - min(xs)) < 30 or (max(y1s) - min(ys)) < 10:
             continue
-        salida.append({"x0": min(xs), "y0": min(ys), "x1": max(x1s),
-                       "y1": max(y1s), "texto": texto, "conf": round(conf, 2),
-                       "pts": None, "origen": "tesseract"})
+        salida.append(
+            {
+                "x0": min(xs),
+                "y0": min(ys),
+                "x1": max(x1s),
+                "y1": max(y1s),
+                "texto": texto,
+                "conf": round(conf, 2),
+                "pts": None,
+                "origen": "tesseract",
+            }
+        )
     return salida
 
 
 # ── 3. Idioma por región ──────────────────────────────────────────────────
 _PESOS = {
-    "es": {"que", "para", "los", "las", "una", "con", "por", "del", "está"},
-    "ca": {"que", "i", "la", "el", "els", "les", "amb", "més", "tot", "es"},
-    "en": {"the", "of", "and", "to", "in", "is", "for", "with"},
-    "fr": {"le", "de", "et", "les", "des", "une", "dans", "pour"},
+    "es": {"el", "la", "los", "las", "un", "una", "que", "de", "del", "al",
+           "para", "con", "por", "está", "también", "muy", "pero", "como",
+           "cuando", "donde", "hasta", "desde", "sobre", "entre", "después",
+           "antes", "porque", "aunque", "siempre", "nunca", "y", "su", "sus"},
+    "ca": {"el", "la", "els", "les", "un", "una", "que", "de", "del", "al",
+           "amb", "per", "més", "tot", "tota", "però", "com", "quan", "on",
+           "fins", "des", "sobre", "entre", "després", "abans", "perquè",
+           "encara", "sempre", "mai", "aquest", "aquesta", "aquell", "seva",
+           "seu", "seus", "nostre", "vostre", "també", "molt", "poc", "ja",
+           "hi", "ho", "i", "sense", "cap", "secció", "territori"},
+    "en": {"the", "of", "and", "to", "in", "is", "for", "with", "that", "this"},
+    "fr": {"le", "la", "de", "et", "les", "des", "une", "dans", "pour",
+           "avec", "sur", "tout", "son", "sa", "ses", "est", "qui", "que"},
 }
 
 
 def _idioma_region(texto):
     """Idioma probable de un fragmento corto, por palabras funcionales."""
-    palabras = [p for p in re.findall(r"[a-zà-ÿ]+", texto.lower()) if len(p) > 1]
+    bajo = texto.lower()
+    palabras = [p for p in re.findall(r"[a-zà-ÿ]+", bajo) if len(p) > 1 or p in ("i", "y", "a", "e")]
     if not palabras:
         return "desconocido", 0.0
     puntos = {}
@@ -302,6 +372,11 @@ def _idioma_region(texto):
         n = sum(1 for p in palabras if p in claves)
         puntos[idioma] = n
         total += n
+    # Señales ortográficas casi inequívocas ca/es.
+    if "ñ" in bajo or "¿" in texto or "¡" in texto:
+        puntos["es"] += 3; total += 3
+    if "ç" in bajo or "l·l" in bajo or "·l" in bajo or "à" in bajo or "è" in bajo or "ò" in bajo:
+        puntos["ca"] += 3; total += 3
     if not total:
         return "desconocido", 0.0
     mejor = max(puntos, key=puntos.get)
@@ -310,60 +385,43 @@ def _idioma_region(texto):
 
 # ── 4. Reconstrucción espacial (columnas y orden de lectura) ──────────────
 def _columnas(cajas):
-    """Agrupa cuadros en COLUMNAS reales.
+    """Grupos en orden de lectura: canal vertical ancho = columnas.
 
-    Error anterior: agrupar por solape horizontal parte una misma columna en
-    trozos cuando el texto tiene márgenes irregulares. Ahora se agrupa por
-    cercanía vertical (bandas de texto) y las bandas se reparten en columnas por
-    su solape horizontal.
-    """
+    Forense: el algoritmo anterior partía facturas/tablas en regiones y
+    desordenaba columnas. Un canal >120px sin cajas que lo crucen, con
+    >=2 cajas a cada lado y solape vertical, separa columnas de verdad;
+    si no, todo es un grupo y manda el orden por filas (_lineas)."""
     if not cajas:
         return []
-    bandas = []
-    for caja in sorted(cajas, key=lambda c: (c["y0"], c["x0"])):
-        puesto = False
-        for banda in bandas:
-            if caja["y0"] <= banda["y1"] + 6 and caja["y1"] >= banda["y0"] - 6:
-                banda["items"].append(caja)
-                banda["y0"] = min(banda["y0"], caja["y0"])
-                banda["y1"] = max(banda["y1"], caja["y1"])
-                puesto = True
-                break
-        if not puesto:
-            bandas.append({"y0": caja["y0"], "y1": caja["y1"], "items": [caja]})
-
-    columnas = []
-    for banda in bandas:
-        items = sorted(banda["items"], key=lambda c: c["x0"])
-        actual = [items[0]]
-        for caja in items[1:]:
-            hueco = caja["x0"] - max(c["x1"] for c in actual)
-            ancho_medio = sum(c["x1"] - c["x0"] for c in actual) / len(actual)
-            if hueco > max(40, ancho_medio * 0.6):
-                columnas.append(actual)
-                actual = [caja]
-            else:
-                actual.append(caja)
-        columnas.append(actual)
-
-    # Fusión final: dos trozos se unen solo si son vecinos Y de anchura parecida
-    # (misma columna que continúa). Sin el control de anchura, una linea ancha
-    # se come las columnas siguientes y el cartel entero acaba en una caja.
-    fusionadas = []
-    for col in columnas:
-        ancho = max(c["x1"] for c in col) - min(c["x0"] for c in col)
-        if fusionadas:
-            previa = fusionadas[-1]
-            ancho_prev = max(c["x1"] for c in previa) - min(c["x0"] for c in previa)
-            vecino = (min(c["y0"] for c in col) <= max(c["y1"] for c in previa) + 30
-                      and max(c["y1"] for c in col) >= min(c["y0"] for c in previa) - 30)
-            proporcion = min(ancho, ancho_prev) / max(ancho, ancho_prev)
-            if vecino and proporcion > 0.5:
-                previa.extend(col)
-                continue
-        fusionadas.append(list(col))
-    return fusionadas
-
+    mejor = None
+    cortes = sorted({round(c["x0"]) for c in cajas} | {round(c["x1"]) for c in cajas})
+    for corte in cortes:
+        izq = [c for c in cajas if c["x1"] <= corte]
+        der = [c for c in cajas if c["x0"] >= corte]
+        if len(izq) < 2 or len(der) < 2 or len(izq) + len(der) != len(cajas):
+            continue
+        hueco = min(c["x0"] for c in der) - max(c["x1"] for c in izq)
+        solape_y = (min(max(c["y1"] for c in izq), max(c["y1"] for c in der))
+                    - max(min(c["y0"] for c in izq), min(c["y0"] for c in der)))
+        if hueco > 120 and solape_y > 40 and (mejor is None or hueco > mejor[0]):
+            mejor = (hueco, izq, der)
+    if mejor:
+        return _columnas(mejor[1]) + _columnas(mejor[2])
+    # Bloques separados por un hueco vertical grande (multilingüe, secciones):
+    # sin esto todo el documento era una región con un solo idioma.
+    ordenadas = sorted(cajas, key=lambda c: (c["y0"], c["x0"]))
+    altos = sorted(c["y1"] - c["y0"] for c in cajas)
+    mediana = altos[len(altos) // 2] if altos else 20
+    umbral = max(90.0, 2.2 * mediana)
+    mejor_corte = None
+    for i in range(len(ordenadas) - 1):
+        arriba = ordenadas[:i + 1]; abajo = ordenadas[i + 1:]
+        hueco = min(c["y0"] for c in abajo) - max(c["y1"] for c in arriba)
+        if hueco > umbral and (mejor_corte is None or hueco > mejor_corte[0]):
+            mejor_corte = (hueco, arriba, abajo)
+    if mejor_corte:
+        return _columnas(mejor_corte[1]) + _columnas(mejor_corte[2])
+    return [list(cajas)]
 
 def _lineas(columna):
     """Ordena una columna en líneas y devuelve texto con posición y confianza.
@@ -372,15 +430,32 @@ def _lineas(columna):
     manchas gráficas saldría en la transcripción como si fuera texto bueno y el
     informe de cobertura no podría avisar.
     """
-    items = sorted(columna, key=lambda c: (round(c["y0"] / 12), c["x0"]))
+    # Filas por solape vertical real (round(y/12) mezclaba líneas vecinas).
+    filas = []
+    for caja in sorted(columna, key=lambda c: (c["y0"], c["x0"])):
+        for fila in filas:
+            y0 = min(c["y0"] for c in fila); y1 = max(c["y1"] for c in fila)
+            solape = min(y1, caja["y1"]) - max(y0, caja["y0"])
+            if solape > 0.45 * min(y1 - y0, caja["y1"] - caja["y0"]):
+                fila.append(caja); break
+        else:
+            filas.append([caja])
+    filas.sort(key=lambda f: min(c["y0"] for c in f))
+    items = [c for fila in filas for c in sorted(fila, key=lambda c: c["x0"])]
     salida = []
     for c in items:
-        salida.append({"texto": c.get("texto", ""), "conf": c.get("conf", 0),
-                       "x": round(c["x0"]), "y": round(c["y0"]),
-                       "ancho": round(c["x1"] - c["x0"]),
-                       "alto": round(c["y1"] - c["y0"]),
-                       "dudoso": bool(c.get("dudoso")),
-                       "motor": c.get("motor", c.get("origen", "rapidocr"))})
+        salida.append(
+            {
+                "texto": c.get("texto", ""),
+                "conf": c.get("conf", 0),
+                "x": round(c["x0"]),
+                "y": round(c["y0"]),
+                "ancho": round(c["x1"] - c["x0"]),
+                "alto": round(c["y1"] - c["y0"]),
+                "dudoso": bool(c.get("dudoso")),
+                "motor": c.get("motor", c.get("origen", "rapidocr")),
+            }
+        )
     return salida
 
 
@@ -411,12 +486,13 @@ def tesseract_region(imagen, caja, idioma="cat+spa+eng"):
         x0, y0, x1, y1 = caja["x0"], caja["y0"], caja["x1"], caja["y1"]
         if x1 - x0 < 8 or y1 - y0 < 8:
             return None
-        recorte = imagen.crop((int(x0) - 4, int(y0) - 4,
-                              int(x1) + 4, int(y1) + 4))
+        recorte = imagen.crop((int(x0) - 4, int(y0) - 4, int(x1) + 4, int(y1) + 4))
         recorte.save(tmp, dpi=(300, 300))
         r = subprocess.run(
             [binario, tmp, "stdout", "-l", idioma, "--psm", "7"],
-            capture_output=True, timeout=90)
+            capture_output=True,
+            timeout=90,
+        )
         texto = r.stdout.decode("utf-8", "replace").strip()
         return _limpiar(texto) if texto else None
     except Exception:
@@ -444,11 +520,26 @@ def contrastar(imagen, cajas, idioma="cat+spa+eng", max_regiones=60):
       - Se limita el número de segundas lecturas para no convertir un cartel
         grande en un proceso de diez minutos.
     """
-    dudosas = [c for c in cajas if not c.get("texto", "").strip()]
+    dudosas = [c for c in cajas if not c.get("texto", "").strip()
+               or c.get("conf", 1) < 0.55]
+    leidas = 0
     for caja in dudosas[:max_regiones]:
-        caja["texto"] = "[texto dudoso: región sin leer]"
-        caja["dudoso"] = True
-        caja["motor"] = "ninguno"
+        # Segunda lectura REAL si Tesseract está; si no, se marca dudosa.
+        texto_t = None
+        if tesseract_disponible():
+            texto_t = tesseract_region(imagen, caja, idioma)
+        if texto_t and texto_t.strip():
+            if caja.get("texto", "").strip() and _similitud(caja["texto"], texto_t) < 0.35:
+                caja["texto_alternativo"] = texto_t
+                caja["dudoso"] = True
+            else:
+                caja["texto"] = texto_t
+                caja["motor"] = "tesseract"
+                leidas += 1
+        elif not caja.get("texto", "").strip():
+            caja["texto"] = "[texto dudoso: región sin leer]"
+            caja["dudoso"] = True
+            caja["motor"] = "ninguno"
     # marcado de confianza para el informe de cobertura
     for caja in cajas:
         if "motor" not in caja:
@@ -465,6 +556,7 @@ def contrastar(imagen, cajas, idioma="cat+spa+eng", max_regiones=60):
 def _modelo_vision():
     try:
         import modelos_ia
+
         return modelos_ia.modelo_vision()
     except Exception:
         return "stepfun-ai/step-5-preview"
@@ -483,19 +575,35 @@ NVIDIA_MAX_TOKENS = 24576
 #   · por debajo de 2000 px de lado funcionó siempre (medido en cartel).
 NVIDIA_LADO_MAX = 2000
 NVIDIA_PESO_MAX = 1_300_000
-NVIDIA_FRANJAS = 6          # división de una región ancha en franjas horizontales
-NVIDIA_REINTENTOS = 2       # segundo intento más estrecho si el primero falla
+NVIDIA_FRANJAS = 6  # división de una región ancha en franjas horizontales
+NVIDIA_REINTENTOS = 2  # segundo intento más estrecho si el primero falla
 
 # Tope TOTAL del análisis pictórico: con más de 150 s de espera el usuario
 # veía una pantalla quieta y decía «no hace nada» (medido con la foto de
 # ejemplo). Cada motor tiene su plazo y el total no pasa de aquí.
-PRESUPUESTO_VISION = 120
+# v3.26.5 · el gateway de OuiHeberg corta la petición a los 90 s (medido:
+# HTTP 504 a los 90,5 s). PRESUPUESTO_VISION es el límite ABSOLUTO de la
+# función: antes de empezar cada intento se comprueba que `transcurrido +
+# plazo del intento` cabe dentro de él, de modo que NINGÚN intento puede
+# arrancar si no va a terminar antes del corte. El usuario siempre recibe
+# el motivo real en vez de un 504.
+PRESUPUESTO_VISION = 85
+# 75 s por intento (medido dic 2026: el modelo step-5 razona y tarda ~57 s
+# cuando responde bien; con 50 s se cortaban respuestas válidas). La regla
+# `transcurrido + plazo ≤ PRESUPUESTO_VISION` garantiza que el intento
+# termina antes del corte del gateway a los 90 s pase lo que pase.
+_PLAZO_INTENTO_VISION = 75
+# Runcomputer (v3.26.6, 0 $): medido 5-10 s por imagen. Plazo propio y CORTO:
+# NVIDIA se cuelga con frecuencia y con 75 s de intento se comía todo el
+# presupuesto, así que el respaldo gratuito no llegaba a intentarse nunca.
+_PLAZO_RC_VISION = 45
 
 _PROMPT_BASE = (
     "Transcribe EXACTAMENTE el texto visible de esta imagen, en su idioma "
     "original, sin corregir, sin traducir, sin resumir y sin añadir nada que no "
     "aparezca. Conserva los saltos de línea y el orden de lectura. Devuelve "
-    "solo la transcripción, sin comentarios.")
+    "solo la transcripción, sin comentarios."
+)
 
 _nvidia_cache = {"clave": None}
 
@@ -515,6 +623,7 @@ def _llave_nvidia():
         return _nvidia_cache["clave"]
     try:
         import clave_nvidia
+
         clave = clave_nvidia.clave_nvidia()
         if clave:
             _nvidia_cache["clave"] = clave
@@ -523,9 +632,20 @@ def _llave_nvidia():
         pass
     try:
         import subprocess as sp
-        clave = sp.run(["security", "find-generic-password", "-s", NVIDIA_LLAVE_SERVICIO,
-                        "-a", NVIDIA_LLAVE_SERVICIO, "-w"],
-                       capture_output=True, text=True).stdout.strip()
+
+        clave = sp.run(
+            [
+                "security",
+                "find-generic-password",
+                "-s",
+                NVIDIA_LLAVE_SERVICIO,
+                "-a",
+                NVIDIA_LLAVE_SERVICIO,
+                "-w",
+            ],
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
         if clave:
             _nvidia_cache["clave"] = clave
     except Exception:
@@ -538,8 +658,7 @@ def nvidia_disponible():
     return bool(_llave_nvidia())
 
 
-def _nvidia_llamar(b64, pista="", lado_max=NVIDIA_LADO_MAX, prompt=None,
-                   timeout=900):
+def _nvidia_llamar(b64, pista="", lado_max=NVIDIA_LADO_MAX, prompt=None, timeout=900):
     """Una llamada al endpoint. Devuelve (texto, segundos) o (None, motivo).
 
     `prompt` sustituye por completo a la transcripción (`_PROMPT_BASE`): lo usa
@@ -551,16 +670,32 @@ def _nvidia_llamar(b64, pista="", lado_max=NVIDIA_LADO_MAX, prompt=None,
     import urllib.request
 
     prompt = prompt if prompt else (_PROMPT_BASE + ((" " + pista) if pista else ""))
-    cuerpo = {"model": _modelo_vision(), "max_tokens": NVIDIA_MAX_TOKENS,
-              "temperature": 0.1,
-              "messages": [{"role": "user", "content": [
-                  {"type": "text", "text": prompt},
-                  {"type": "image_url", "image_url":
-                   {"url": "data:image/png;base64," + b64}}]}]}
+    cuerpo = {
+        "model": _modelo_vision(),
+        "max_tokens": NVIDIA_MAX_TOKENS,
+        "temperature": 0.1,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": "data:image/png;base64," + b64},
+                    },
+                ],
+            }
+        ],
+    }
     req = urllib.request.Request(
-        NVIDIA_ENDPOINT, data=json.dumps(cuerpo).encode(), method="POST",
-        headers={"Content-Type": "application/json",
-                 "Authorization": "Bearer " + (_llave_nvidia() or "")})
+        NVIDIA_ENDPOINT,
+        data=json.dumps(cuerpo).encode(),
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + (_llave_nvidia() or ""),
+        },
+    )
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -586,8 +721,9 @@ def _nvidia_imagen(trozo, lado_max=NVIDIA_LADO_MAX):
     rec = trozo
     if max(rec.size) > lado_max:
         escala = lado_max / float(max(rec.size))
-        rec = rec.resize((int(rec.size[0] * escala), int(rec.size[1] * escala)),
-                         _LANCZOS)
+        rec = rec.resize(
+            (int(rec.size[0] * escala), int(rec.size[1] * escala)), _LANCZOS
+        )
     buf = io.BytesIO()
     rec.convert("RGB").save(buf, format="PNG", optimize=True)
     datos = buf.getvalue()
@@ -598,7 +734,7 @@ try:
     from PIL import Image as _PILImagen
 
     _LANCZOS = _PILImagen.LANCZOS
-except Exception:                                    # pragma: no cover
+except Exception:  # pragma: no cover
     _LANCZOS = 1
 
 
@@ -611,6 +747,7 @@ def _motor_vision():
     """
     try:
         import auth as lds_auth
+
         cfg = lds_auth._leer_json("config_ia.json", {}) or {}
         if cfg.get("ocr_profundo_motor") == "ahm7x" and cfg.get("ahm7x_activo"):
             return "ahm7x"
@@ -635,6 +772,7 @@ def ia_transcribir(imagen, pista="", callback=None):
     if motor == "ahm7x":
         import time as _t
         import servicios_externos as _serv
+
         b64, _peso = _nvidia_imagen(imagen)
         t0 = _t.time()
         txt = _serv.ahm7x_vision(b64, prompt=pista or None)
@@ -681,14 +819,15 @@ def ia_transcribir(imagen, pista="", callback=None):
                 texto = txt
                 break
             motivo = dur or "sin respuesta"
-            lado = int(lado * 0.75)          # reintento más estrecho
+            lado = int(lado * 0.75)  # reintento más estrecho
         if texto:
             textos.append(texto)
             if callback:
                 callback(i + 1, len(trozos), texto)
         else:
-            textos.append("[texto dudoso: franja %d sin transcripción (%s)]"
-                          % (i + 1, motivo))
+            textos.append(
+                "[texto dudoso: franja %d sin transcripción (%s)]" % (i + 1, motivo)
+            )
     return "\n".join(textos), round(t_total, 1)
 
 
@@ -705,8 +844,9 @@ def _b64_para_vision(imagen, lado_max=NVIDIA_LADO_MAX):
     rec = imagen
     if max(rec.size) > lado_max:
         escala = lado_max / float(max(rec.size))
-        rec = rec.resize((int(rec.size[0] * escala), int(rec.size[1] * escala)),
-                         _LANCZOS)
+        rec = rec.resize(
+            (int(rec.size[0] * escala), int(rec.size[1] * escala)), _LANCZOS
+        )
     buf = io.BytesIO()
     rec.convert("RGB").save(buf, format="PNG", optimize=True)
     datos = buf.getvalue()
@@ -716,12 +856,75 @@ def _b64_para_vision(imagen, lado_max=NVIDIA_LADO_MAX):
     # modifica el original, solo la copia que se envía).
     for calidad in (75, 50, 30):
         buf = io.BytesIO()
-        rec.convert("RGB").save(buf, format="JPEG", quality=calidad,
-                                optimize=True)
+        rec.convert("RGB").save(buf, format="JPEG", quality=calidad, optimize=True)
         datos = buf.getvalue()
         if len(datos) <= NVIDIA_PESO_MAX:
             return base64.b64encode(datos).decode(), len(datos)
     return base64.b64encode(datos).decode(), len(datos)
+
+
+def _runcomputer_vision(b64, prompt, timeout=60):
+    """v3.26.6 · Visión con Runcomputer (DeepSeek V4.1 Flash 1017, GRATUITO).
+
+    Devuelve (texto, segundos) o (None, motivo). Respaldo cuando NVIDIA no
+    está disponible o no responde; coste 0.
+    """
+    import json
+    import time
+    import urllib.error
+    import urllib.request
+
+    try:
+        import cadena_ia as _cadena
+
+        clave = _cadena._clave_runcomputer()
+        url = _cadena._url_runcomputer()
+        modelo = _cadena._modelo_runcomputer()
+    except Exception as e:  # noqa: BLE001
+        return None, "config: %s" % str(e)[:60]
+    if not clave:
+        return None, "sin clave"
+    cuerpo = {
+        "model": modelo,
+        "max_tokens": 1200,
+        "temperature": 0.1,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": "data:image/png;base64," + b64},
+                    },
+                ],
+            }
+        ],
+    }
+    req = urllib.request.Request(
+        url + "/chat/completions",
+        data=json.dumps(cuerpo).encode(),
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + clave,
+        },
+    )
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode())
+        m = d["choices"][0]["message"]
+        txt = (m.get("content") or "").strip()
+        return (txt or None), round(time.time() - t0, 1)
+    except urllib.error.HTTPError as e:
+        try:
+            det = e.read().decode("utf-8", "replace")[:120]
+        except Exception:  # noqa: BLE001
+            det = ""
+        return None, "HTTP %s %s" % (e.code, det)
+    except Exception as e:  # noqa: BLE001
+        return None, str(e)[:120]
 
 
 def analizar_visual(imagen, prompt=""):
@@ -734,11 +937,12 @@ def analizar_visual(imagen, prompt=""):
     nada», y el cuadro ni se enteraba de que estuviera trabajando.
 
     Ahora es una CADENA con tiempo acotado, el patrón que ya usa la app
-    (FreeLLMAPI → Groq → MyMemory), y los dos motores son gratuitos:
+    (FreeLLMAPI → Groq → MyMemory), con motores gratuitos:
 
-      1. VisionChat (freeapi.pro): sin clave y sin cuota que se agote.
-      2. NVIDIA (clave del propietario): gratis, cuota amplia de capa gratuita.
-      3. Si ninguno responde, se devuelve el motivo REAL: quien llama lo enseña.
+      1. VisionChat (freeapi.pro): sin clave, si el admin lo activó.
+      2. Runcomputer (DeepSeek V4.1 Flash 1017): 0 $ y rápido (5-10 s).
+      3. NVIDIA (clave del propietario): gratis, más lento y a veces cuelga.
+      4. Si ninguno responde, se devuelve el motivo REAL: quien llama lo enseña.
 
     Cada motor tiene su propio plazo y el total no pasa de `PRESUPUESTO_VISION`
     segundos: nadie se queda mirando una pantalla quieta.
@@ -746,38 +950,73 @@ def analizar_visual(imagen, prompt=""):
     if not prompt:
         try:
             import i18n as lds_i18n
+
             prompt = lds_i18n.t("img_analisis_pictorico")
         except Exception:
-            prompt = ("Describe esta imagen con un análisis pictórico: qué se "
-                      "ve, composición, colores y texto visible si lo hubiera.")
+            prompt = (
+                "Describe esta imagen con un análisis pictórico: qué se "
+                "ve, composición, colores y texto visible si lo hubiera."
+            )
     import time as _tiempo
+
     arranque = _tiempo.time()
     motivos = []
 
     # 1) VisionChat: gratis y sin cuota que se agote (si el admin lo activó).
     if _motor_vision() == "ahm7x":
         import servicios_externos as _serv
+
         b64, _peso = _nvidia_imagen(imagen)
         try:
             txt = _serv.ahm7x_vision(b64, prompt=prompt)
-        except Exception as e:                              # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             txt = None
             motivos.append("VisionChat: %s" % str(e)[:80])
         if txt:
             return txt, "AHM7x VisionChat"
         motivos.append("VisionChat no devolvió texto")
 
-    # 2) NVIDIA: la clave del propietario, con un intento por tamaño y un
+    # 2) Runcomputer (v3.26.6): DeepSeek V4.1 Flash 1017, GRATUITO y rápido
+    #    (medido 5-10 s). Va ANTES que NVIDIA a propósito: NVIDIA se cuelga
+    #    con frecuencia (medido: 75 s sin respuesta) y, si va primero, se come
+    #    el presupuesto y el análisis termina sin texto. Aquí el usuario recibe
+    #    un análisis real en segundos y NVIDIA queda como respaldo.
+    try:
+        import cadena_ia as _cadena
+
+        hay_rc = bool(_cadena._clave_runcomputer())
+        nombre_rc = _cadena._modelo_runcomputer()
+    except Exception:  # noqa: BLE001
+        hay_rc = False
+        nombre_rc = "deepseek"
+    if hay_rc:
+        transcurrido = _tiempo.time() - arranque
+        if transcurrido + _PLAZO_RC_VISION > PRESUPUESTO_VISION:
+            motivos.append("Runcomputer: se agotó el tiempo de espera")
+        else:
+            b64, _peso = _b64_para_vision(imagen, lado_max=NVIDIA_LADO_MAX)
+            txt_rc, det_rc = _runcomputer_vision(b64, prompt, timeout=_PLAZO_RC_VISION)
+            if txt_rc:
+                return txt_rc, "Runcomputer (%s)" % nombre_rc
+            motivos.append("Runcomputer: %s" % (det_rc or "sin respuesta"))
+
+    # 3) NVIDIA: la clave del propietario, con un intento por tamaño y un
     #    plazo CORTO por intento (medido: 180 s por tamaño dejaba al usuario
-    #    más de dos minutos y medio mirando una pantalla vacía).
+    #    más de dos minutos y medio mirando una pantalla vacía). Se ejecuta
+    #    con el presupuesto que quede (si Runcomputer ya se ha gastado el
+    #    suyo, esta regla lo salta: nunca se arranca un intento que no cabe).
     if nvidia_disponible():
         ultimo = ""
         for lado in (NVIDIA_LADO_MAX, 1500, 1000):
-            if _tiempo.time() - arranque >= PRESUPUESTO_VISION:
+            transcurrido = _tiempo.time() - arranque
+            if transcurrido + _PLAZO_INTENTO_VISION > PRESUPUESTO_VISION:
                 motivos.append("NVIDIA: se agotó el tiempo de espera")
                 break
             b64, _peso = _b64_para_vision(imagen, lado_max=lado)
-            txt, dur = _nvidia_llamar(b64, prompt=prompt, timeout=90)
+            # v3.26.5 · 50 s por intento (antes 90): un intento que se cuelga
+            # no puede comerse el plazo ni empujar la petición más allá del
+            # corte del gateway.
+            txt, dur = _nvidia_llamar(b64, prompt=prompt, timeout=_PLAZO_INTENTO_VISION)
             if txt:
                 return txt, "NVIDIA (%s)" % _modelo_vision()
             # Se conserva el motivo del último intento (HTTP 403, respuesta
@@ -785,17 +1024,20 @@ def analizar_visual(imagen, prompt=""):
             if isinstance(dur, str) and dur:
                 ultimo = dur
         motivos.append("NVIDIA: %s" % (ultimo or "sin respuesta"))
+
     return None, " · ".join(motivos) or "sin motor de visión disponible"
 
 
 # ── 8. Proceso completo con progreso y reanudación ────────────────────────
-_DIR_PROGRESO = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "datos", "ocr_progreso")
+_DIR_PROGRESO = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "datos", "ocr_progreso"
+)
 
 
 def _clave_archivo(ruta):
     """Identificador estable del fichero (md5), para reanudar procesos."""
     import hashlib
+
     h = hashlib.md5()
     try:
         with open(ruta, "rb") as f:
@@ -818,9 +1060,12 @@ def guardar_progreso(ruta, estado, doc=None):
         os.makedirs(_DIR_PROGRESO, exist_ok=True)
         destino = os.path.join(_DIR_PROGRESO, _clave_archivo(ruta) + ".json")
         with open(destino, "w", encoding="utf-8") as f:
-            json.dump({"estado": estado, "doc": doc,
-                       "archivo": os.path.basename(ruta)}, f,
-                      ensure_ascii=False, default=_serializar)
+            json.dump(
+                {"estado": estado, "doc": doc, "archivo": os.path.basename(ruta)},
+                f,
+                ensure_ascii=False,
+                default=_serializar,
+            )
         return destino
     except Exception:
         return None
@@ -855,10 +1100,20 @@ def borrar_progreso(ruta):
 
 def nuevo_estado():
     """Estado visible del proceso (para la interfaz)."""
-    return {"porcentaje": 0.0, "fase": 0, "fases": [], "texto_fase": "",
-            "segundos": 0.0, "regiones_total": 0, "regiones_hechas": 0,
-            "regiones_pendientes": 0, "motores": [], "fin": False,
-            "error": None, "mensaje": ""}
+    return {
+        "porcentaje": 0.0,
+        "fase": 0,
+        "fases": [],
+        "texto_fase": "",
+        "segundos": 0.0,
+        "regiones_total": 0,
+        "regiones_hechas": 0,
+        "regiones_pendientes": 0,
+        "motores": [],
+        "fin": False,
+        "error": None,
+        "mensaje": "",
+    }
 
 
 def _reconstruir(cajas):
@@ -879,20 +1134,26 @@ def _reconstruir(cajas):
         ys = [l["y"] for l in lineas]
         x1s = [l["x"] + l["ancho"] for l in lineas]
         y1s = [l["y"] + l["alto"] for l in lineas]
-        columnas.append({
-            "idioma": idioma_r, "confianza_idioma": conf,
-            "x": min(xs), "y": min(ys),
-            "caja": (min(xs), min(ys), max(x1s), max(y1s)),
-            "lineas": lineas, "texto": texto,
-            "motor": lineas[0].get("motor", "local")})
-    # orden de lectura: bandas horizontales, y dentro de cada banda de
-    # izquierda a derecha (así la cabecera va antes que las columnas)
-    columnas.sort(key=lambda c: (round(c["y"] / 120.0), c["x"]))
+        columnas.append(
+            {
+                "idioma": idioma_r,
+                "confianza_idioma": conf,
+                "x": min(xs),
+                "y": min(ys),
+                "caja": (min(xs), min(ys), max(x1s), max(y1s)),
+                "lineas": lineas,
+                "texto": texto,
+                "motor": lineas[0].get("motor", "local"),
+            }
+        )
+    # _columnas ya devuelve orden de lectura (columna izquierda primero);
+    # reordenar por bandas volvía a intercalarlas (medido).
     return columnas
 
 
-def analizar_imagen(ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng",
-                    estado=None, reanudar=True):
+def analizar_imagen(
+    ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng", estado=None, reanudar=True
+):
     """Proceso completo sobre una imagen.
 
     - Nunca modifica el fichero original (trabaja sobre copias en memoria).
@@ -934,13 +1195,27 @@ def analizar_imagen(ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng",
 
     _fase(1, 5, "abriendo la imagen")
     try:
+        from PIL import ImageOps
         with Image.open(ruta) as im:
-            imagen = im.convert("RGB")
+            im = ImageOps.exif_transpose(im.copy())
+            if im.mode in ("RGBA", "LA", "P"):
+                fondo = Image.new("RGB", im.size, "white")
+                alfa = im.convert("RGBA")
+                fondo.paste(alfa, mask=alfa.split()[-1])
+                imagen = fondo
+            else:
+                imagen = im.convert("RGB")
     except Exception as e:
         estado["error"] = "no se pudo abrir la imagen: %s" % e
         estado["fin"] = True
-        return {"bloques": [], "texto": "", "regiones": 0, "fases": fases,
-                "tamaño": {"ancho": 0, "alto": 0}, "ia_usada": False}
+        return {
+            "bloques": [],
+            "texto": "",
+            "regiones": 0,
+            "fases": fases,
+            "tamaño": {"ancho": 0, "alto": 0},
+            "ia_usada": False,
+        }
 
     _fase(2, 5, "enderezando y preprocesando")
     trabajo = _enderezar(imagen)
@@ -965,17 +1240,21 @@ def analizar_imagen(ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng",
     if usar_ia and nvidia_disponible():
         ya_hechas = _reanudar_ia(columnas, previo)
         if ya_hechas:
-            estado["mensaje"] = ("reanudado: %d regiones ya estaban "
-                                 "transcritas con IA" % ya_hechas)
+            estado["mensaje"] = (
+                "reanudado: %d regiones ya estaban transcritas con IA" % ya_hechas
+            )
         destino = _DIR_PROGRESO
 
         def _cb_franja(n, total, texto):
             estado["franja"] = "%d/%d" % (n, total)
-            _avance(80 + 18 * (estado.get("ia_regiones", 0) * 1.0
-                               + n / float(max(1, total)))
-                    / max(1, regiones_ia),
-                    "transcribiendo con IA",
-                    motores=motores + ["nvidia"])
+            _avance(
+                80
+                + 18
+                * (estado.get("ia_regiones", 0) * 1.0 + n / float(max(1, total)))
+                / max(1, regiones_ia),
+                "transcribiendo con IA",
+                motores=motores + ["nvidia"],
+            )
 
         for i, col in enumerate(columnas[:regiones_ia]):
             if col.get("texto_ia"):
@@ -984,10 +1263,14 @@ def analizar_imagen(ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng",
                 estado["regiones_hechas"] = i + 1
                 continue
             caja = col["caja"]
-            recorte = imagen.crop((max(0, int(caja[0]) - 15),
-                                   max(0, int(caja[1]) - 15),
-                                   min(imagen.size[0], int(caja[2]) + 15),
-                                   min(imagen.size[1], int(caja[3]) + 15)))
+            recorte = imagen.crop(
+                (
+                    max(0, int(caja[0]) - 15),
+                    max(0, int(caja[1]) - 15),
+                    min(imagen.size[0], int(caja[2]) + 15),
+                    min(imagen.size[1], int(caja[3]) + 15),
+                )
+            )
             txt, dur = ia_transcribir(recorte, callback=_cb_franja)
             col["texto_local"] = col["texto"]
             if txt:
@@ -999,10 +1282,13 @@ def analizar_imagen(ruta, usar_ia=True, regiones_ia=6, idioma="cat+spa+eng",
             estado["ia_regiones"] = i + 1
             estado["regiones_hechas"] = i + 1
             estado["regiones_pendientes"] = len(columnas) - (i + 1)
-            _avance(80 + 18 * (i + 1) / max(1, regiones_ia),
-                    "transcribiendo con IA", motores=motores + ["nvidia"],
-                    regiones_hechas=i + 1,
-                    regiones_pendientes=len(columnas) - (i + 1))
+            _avance(
+                80 + 18 * (i + 1) / max(1, regiones_ia),
+                "transcribiendo con IA",
+                motores=motores + ["nvidia"],
+                regiones_hechas=i + 1,
+                regiones_pendientes=len(columnas) - (i + 1),
+            )
             # resultado parcial: si el proceso se interrumpe, no se pierde
             parcial = _doc_desde(columnas, imagen, fases, usar_ia, estado)
             guardar_progreso(ruta, estado, parcial)
@@ -1036,8 +1322,10 @@ def _reanudar_ia(columnas, previo):
         for b in previo.get("doc", {}).get("bloques", []):
             if b.get("motor") != "nvidia" or not b.get("texto_ia"):
                 continue
-            if (abs(b["posicion"]["x"] - col["x"]) < 30
-                    and abs(b["posicion"]["y"] - col["y"]) < 30):
+            if (
+                abs(b["posicion"]["x"] - col["x"]) < 30
+                and abs(b["posicion"]["y"] - col["y"]) < 30
+            ):
                 col["texto_ia"] = b["texto_ia"]
                 col["texto_local"] = col["texto"]
                 col["texto"] = b["texto_ia"]
@@ -1058,27 +1346,36 @@ def _doc_desde(columnas, imagen, fases, usar_ia, estado):
         dudoso = any(l.get("dudoso") for l in c["lineas"])
         if c.get("motor") == "nvidia" and "[texto dudoso" not in c["texto"]:
             dudoso = False
-        conf_media = (sum(l.get("conf", 0) for l in c["lineas"])
-                      / max(1, len(c["lineas"])))
-        bloques.append({"orden": i, "tipo": "columna",
-                        "idioma": c["idioma"],
-                        "confianza_idioma": c["confianza_idioma"],
-                        "confianza_lectura": round(conf_media, 2),
-                        "posicion": {"x": c["x"], "y": c["y"]},
-                        "caja": list(c["caja"]),
-                        "texto": c["texto"],
-                        "texto_local": c.get("texto_local", c["texto"]),
-                        "motor": c.get("motor", "local"),
-                        "ia_duracion": c.get("ia_duracion"),
-                        "dudoso": dudoso,
-                        "lineas": c["lineas"]})
-    return {"bloques": bloques,
-            "texto": "\n\n".join(b["texto"] for b in bloques),
-            "regiones": len(bloques), "fases": fases,
-            "tamaño": {"ancho": imagen.size[0], "alto": imagen.size[1]},
-            "ia_usada": bool(usar_ia and nvidia_disponible()),
-            "motores": sorted({b["motor"] for b in bloques}),
-            "segundos": estado.get("segundos", 0)}
+        conf_media = sum(l.get("conf", 0) for l in c["lineas"]) / max(
+            1, len(c["lineas"])
+        )
+        bloques.append(
+            {
+                "orden": i,
+                "tipo": "columna",
+                "idioma": c["idioma"],
+                "confianza_idioma": c["confianza_idioma"],
+                "confianza_lectura": round(conf_media, 2),
+                "posicion": {"x": c["x"], "y": c["y"]},
+                "caja": list(c["caja"]),
+                "texto": c["texto"],
+                "texto_local": c.get("texto_local", c["texto"]),
+                "motor": c.get("motor", "local"),
+                "ia_duracion": c.get("ia_duracion"),
+                "dudoso": dudoso,
+                "lineas": c["lineas"],
+            }
+        )
+    return {
+        "bloques": bloques,
+        "texto": "\n\n".join(b["texto"] for b in bloques),
+        "regiones": len(bloques),
+        "fases": fases,
+        "tamaño": {"ancho": imagen.size[0], "alto": imagen.size[1]},
+        "ia_usada": bool(usar_ia and nvidia_disponible()),
+        "motores": sorted({b["motor"] for b in bloques}),
+        "segundos": estado.get("segundos", 0),
+    }
 
 
 # ── 8b. Documentos PDF ─────────────────────────────────────────────────
@@ -1086,7 +1383,7 @@ def _doc_desde(columnas, imagen, fases, usar_ia, estado):
 # las renderiza y las trata como las demás imágenes, con el MISMO pipeline
 # (segmentación, columnas, idioma por región), así un documento de 40 páginas y
 # una foto de cartel se leen con la misma lanza.
-PDF_PPP = 200              # resolución de renderizado (200 ppp: legible y rápido)
+PDF_PPP = 200  # resolución de renderizado (200 ppp: legible y rápido)
 PDF_PAGINAS_MAX = 60
 PDF_TIEMPO_MAX = 900
 
@@ -1094,14 +1391,14 @@ PDF_TIEMPO_MAX = 900
 def pdf_renderizable(ruta):
     """¿Se pueden renderizar las páginas de este PDF? (nunca lanza)"""
     try:
-        import pypdfium2 as pdfium          # noqa: F401
+        import pypdfium2 as pdfium  # noqa: F401
+
         return True
     except Exception:
         return False
 
 
-def _paginas_pdf(ruta, ppp=PDF_PPP, paginas_max=PDF_PAGINAS_MAX,
-                 plazo=None):
+def _paginas_pdf(ruta, ppp=PDF_PPP, paginas_max=PDF_PAGINAS_MAX, plazo=None):
     """Renderiza las páginas del PDF a imágenes PIL (sin tocar el fichero)."""
     import time
 
@@ -1137,9 +1434,15 @@ def _paginas_pdf(ruta, ppp=PDF_PPP, paginas_max=PDF_PAGINAS_MAX,
     return imagenes
 
 
-def analizar_pdf(ruta, usar_ia=False, paginas_max=PDF_PAGINAS_MAX,
-                 ppp=PDF_PPP, idioma="cat+spa+eng", estado=None,
-                 plazo=PDF_TIEMPO_MAX):
+def analizar_pdf(
+    ruta,
+    usar_ia=False,
+    paginas_max=PDF_PAGINAS_MAX,
+    ppp=PDF_PPP,
+    idioma="cat+spa+eng",
+    estado=None,
+    plazo=PDF_TIEMPO_MAX,
+):
     """Lee un PDF escaneado con el motor universal.
 
     - Renderiza cada página con pypdfium2 (nunca modifica el original).
@@ -1166,20 +1469,42 @@ def analizar_pdf(ruta, usar_ia=False, paginas_max=PDF_PAGINAS_MAX,
 
     fases.append({"n": 1, "total": 3, "texto": "renderizando páginas"})
     _avance(0, "renderizando páginas")
-    imagenes = _paginas_pdf(ruta, ppp=ppp, paginas_max=paginas_max,
-                            plazo=plazo)
-    if not imagenes:
-        estado["error"] = ("no se han podido renderizar las páginas "
-                           "(¿falta pypdfium2 o el PDF está dañado?)")
+    # Streaming página a página: antes se renderizaban TODAS a memoria
+    # (60 págs. 200ppp ≈ 700 MB: peligro real en VPS pequeña).
+    try:
+        import pypdfium2 as _pdfium
+        _doc = _pdfium.PdfDocument(ruta)
+        total_paginas = len(_doc)
+    except Exception:
+        _doc = None
+        total_paginas = 0
+    if not total_paginas:
+        estado["error"] = (
+            "no se han podido renderizar las páginas "
+            "(¿falta pypdfium2 o el PDF está dañado?)"
+        )
         estado["fin"] = True
-        return {"ok": False, "texto_por_pagina": {}, "texto": "",
-                "paginas": 0, "motores": []}
+        return {
+            "ok": False,
+            "texto_por_pagina": {},
+            "texto": "",
+            "paginas": 0,
+            "motores": [],
+        }
 
     texto_por_pagina = {}
     bloques_todos = []
     motores = set()
-    total = len(imagenes)
-    for i, imagen in enumerate(imagenes):
+    total = min(total_paginas, paginas_max)
+    limite_paginas = total_paginas > total
+    primera_size = None
+    for i in range(total):
+        try:
+            imagen = _doc[i].render(scale=ppp / 72.0).to_pil().convert("RGB")
+        except Exception:
+            continue
+        if primera_size is None:
+            primera_size = imagen.size
         if time.time() - t0 > plazo:
             estado["mensaje"] = "plazo alcanzado en la página %d" % (i + 1)
             break
@@ -1187,45 +1512,69 @@ def analizar_pdf(ruta, usar_ia=False, paginas_max=PDF_PAGINAS_MAX,
         cajas = _cuadros_motor(trabajo)
         cajas = contrastar(trabajo, cajas, idioma)
         columnas = _reconstruir(cajas)
-        motores.update(c.get("motor", c.get("origen", "local"))
-                       for c in cajas)
+        motores.update(c.get("motor", c.get("origen", "local")) for c in cajas)
         texto = "\n\n".join(c["texto"] for c in columnas).strip()
         if texto:
             texto_por_pagina[i] = texto
             for j, c in enumerate(columnas):
-                bloques_todos.append({"orden": len(bloques_todos),
-                                      "pagina": i,
-                                      "idioma": c["idioma"],
-                                      "posicion": {"x": c["x"], "y": c["y"]},
-                                      "texto": c["texto"],
-                                      "motor": c.get("motor", "local")})
-        _avance(100.0 * (i + 1) / total,
-                "página %d de %d" % (i + 1, total),
-                regiones_total=len(bloques_todos), regiones_hechas=i + 1,
-                regiones_pendientes=total - (i + 1))
+                bloques_todos.append(
+                    {
+                        "orden": len(bloques_todos),
+                        "pagina": i,
+                        "idioma": c["idioma"],
+                        "posicion": {"x": c["x"], "y": c["y"]},
+                        "texto": c["texto"],
+                        "motor": c.get("motor", "local"),
+                    }
+                )
+        _avance(
+            100.0 * (i + 1) / total,
+            "página %d de %d" % (i + 1, total),
+            regiones_total=len(bloques_todos),
+            regiones_hechas=i + 1,
+            regiones_pendientes=total - (i + 1),
+        )
 
-    texto = "\n\n".join(texto_por_pagina[k]
-                          for k in sorted(texto_por_pagina))
+    try:
+        _doc.close()
+    except Exception:
+        pass
+    texto = "\n\n".join(texto_por_pagina[k] for k in sorted(texto_por_pagina))
     estado["porcentaje"] = 100.0
     estado["fin"] = True
     estado["motores"] = sorted(motores)
     estado["regiones_total"] = len(bloques_todos)
     estado["regiones_hechas"] = len(bloques_todos)
     estado["regiones_pendientes"] = 0
-    return {"ok": bool(texto.strip()), "texto_por_pagina": texto_por_pagina,
-            "texto": texto, "paginas": len(imagenes),
-            "bloques": bloques_todos, "motores": sorted(motores),
-            "segundos": round(time.time() - t0, 1),
-            "ia_usada": False, "regiones": len(bloques_todos),
-            "tamaño": {"ancho": imagenes[0].size[0],
-                       "alto": imagenes[0].size[1]}}
+    return {
+        "ok": bool(texto.strip()),
+        "texto_por_pagina": texto_por_pagina,
+        "texto": texto,
+        "paginas": total,
+        "paginas_total": total_paginas,
+        "limite_paginas": limite_paginas,
+        "bloques": bloques_todos,
+        "motores": sorted(motores),
+        "segundos": round(time.time() - t0, 1),
+        "ia_usada": False,
+        "regiones": len(bloques_todos),
+        "tamaño": {"ancho": primera_size[0] if primera_size else 0,
+                   "alto": primera_size[1] if primera_size else 0},
+    }
 
 
 # ── 9. Formato de salida documental ───────────────────────────────────────
-NOMBRES_IDIOMA = {"ca": "Catalán", "es": "Castellano", "en": "Inglés",
-                  "fr": "Francés", "de": "Alemán", "it": "Italiano",
-                  "pt": "Portugués", "oc": "Occitano",
-                  "desconocido": "Idioma no determinado"}
+NOMBRES_IDIOMA = {
+    "ca": "Catalán",
+    "es": "Castellano",
+    "en": "Inglés",
+    "fr": "Francés",
+    "de": "Alemán",
+    "it": "Italiano",
+    "pt": "Portugués",
+    "oc": "Occitano",
+    "desconocido": "Idioma no determinado",
+}
 
 
 def formato_salida(doc, titulo=None):
@@ -1255,8 +1604,11 @@ def formato_salida(doc, titulo=None):
     alto = doc.get("tamaño", {}).get("alto", 0) or 0
     if bloques:
         primero = bloques[0]
-        if (alto and primero["posicion"]["y"] < alto * 0.25
-                and len(primero["texto"]) < 400):
+        if (
+            alto
+            and primero["posicion"]["y"] < alto * 0.25
+            and len(primero["texto"]) < 400
+        ):
             salida.append("**%s**" % primero["texto"].strip())
             salida.append("")
             bloques = bloques[1:]
@@ -1266,22 +1618,23 @@ def formato_salida(doc, titulo=None):
         por_idioma.setdefault(b["idioma"], []).append(b)
 
     n = 0
-    for idioma, grupo in sorted(por_idioma.items(),
-                                key=lambda kv: kv[1][0]["orden"]):
+    for idioma, grupo in sorted(por_idioma.items(), key=lambda kv: kv[1][0]["orden"]):
         n += 1
         salida.append("## %d. %s" % (n, NOMBRES_IDIOMA.get(idioma, idioma)))
         salida.append("")
         for b in grupo:
-            etiqueta = ["región %d" % (b["orden"] + 1),
-                        "motor: %s" % b.get("motor", "?")]
+            etiqueta = [
+                "región %d" % (b["orden"] + 1),
+                "motor: %s" % b.get("motor", "?"),
+            ]
             if b.get("confianza_idioma"):
-                etiqueta.append("idioma al %d%%"
-                                % round(b["confianza_idioma"] * 100))
+                etiqueta.append("idioma al %d%%" % round(b["confianza_idioma"] * 100))
             if b.get("dudoso"):
                 etiqueta.append("DUDOSO")
-            salida.append("<!-- %s · posición x=%d y=%d -->"
-                          % (" · ".join(etiqueta), b["posicion"]["x"],
-                             b["posicion"]["y"]))
+            salida.append(
+                "<!-- %s · posición x=%d y=%d -->"
+                % (" · ".join(etiqueta), b["posicion"]["x"], b["posicion"]["y"])
+            )
             salida.append(b["texto"].strip())
             salida.append("")
 
@@ -1303,31 +1656,41 @@ def formato_salida(doc, titulo=None):
         for b in dudosos:
             parcial = (b.get("texto") or "").strip()
             conf = b.get("confianza_lectura")
-            salida.append("- **Región %d** · x=%d, y=%d · motor %s · "
-                          "confianza de lectura %.0f%%"
-                          % (b["orden"] + 1, b["posicion"]["x"],
-                             b["posicion"]["y"], b.get("motor", "?"),
-                             (conf or 0) * 100))
+            salida.append(
+                "- **Región %d** · x=%d, y=%d · motor %s · "
+                "confianza de lectura %.0f%%"
+                % (
+                    b["orden"] + 1,
+                    b["posicion"]["x"],
+                    b["posicion"]["y"],
+                    b.get("motor", "?"),
+                    (conf or 0) * 100,
+                )
+            )
             if parcial:
-                salida.append("  - Texto parcial reconocido: %s"
-                              % parcial[:160].replace("\n", " / "))
+                salida.append(
+                    "  - Texto parcial reconocido: %s"
+                    % parcial[:160].replace("\n", " / ")
+                )
             else:
-                salida.append("  - Texto parcial reconocido: (ninguno; la "
-                              "región no ha dado texto legible)")
+                salida.append(
+                    "  - Texto parcial reconocido: (ninguno; la "
+                    "región no ha dado texto legible)"
+                )
             salida.append("  - Parte dudosa: la región completa")
-            salida.append("  - Motivo: %s"
-                          % _motivo_duda(b))
-    salida.append("- Idiomas reconocidos: %s"
-                  % ", ".join(sorted(NOMBRES_IDIOMA.get(i, i)
-                                     for i in por_idioma)))
+            salida.append("  - Motivo: %s" % _motivo_duda(b))
+    salida.append(
+        "- Idiomas reconocidos: %s"
+        % ", ".join(sorted(NOMBRES_IDIOMA.get(i, i) for i in por_idioma))
+    )
     salida.append("- Caracteres recuperados: %d" % len(doc.get("texto", "")))
-    salida.append("- Motores utilizados: %s"
-                  % ", ".join(doc.get("motores", ["?"])))
+    salida.append("- Motores utilizados: %s" % ", ".join(doc.get("motores", ["?"])))
     if doc.get("segundos"):
         salida.append("- Duración: %.1f s" % doc["segundos"])
-    salida.append("- Imagen: %dx%d px"
-                  % (doc.get("tamaño", {}).get("ancho", 0),
-                     doc.get("tamaño", {}).get("alto", 0)))
+    salida.append(
+        "- Imagen: %dx%d px"
+        % (doc.get("tamaño", {}).get("ancho", 0), doc.get("tamaño", {}).get("alto", 0))
+    )
     return "\n".join(salida)
 
 
@@ -1341,8 +1704,10 @@ def _motivo_duda(bloque):
         motivos.append("el motor no ha podido leer la región")
     texto = (bloque.get("texto") or "").strip()
     if not texto:
-        motivos.append("región sin texto reconocible (puede ser un gráfico, "
-                       "una zona borrosa o una mancha)")
+        motivos.append(
+            "región sin texto reconocible (puede ser un gráfico, "
+            "una zona borrosa o una mancha)"
+        )
     if not motivos:
         motivos.append("confianza insuficiente para darla por fiable")
     return "; ".join(motivos)

@@ -79,19 +79,149 @@ PALABRAS_HABLA = {
     'aseguró', 'aseguro', 'murmullo', 'voz', 'voz',
 }
 
+# Palabras FUNCIONALES (clases cerradas: pronombres, determinantes,
+# preposiciones, conjunciones, auxiliares, interrogativos, cuantificadores
+# y adverbios gramaticales) en es/ca/en. No describen el estilo: son la
+# gramática. La lista de `app.PALABRAS_FUNCIONALES` es corta y dejaba fuera
+# «había/cómo/cada/mientras/bajo/contra/hacia/todo/algo/solo…», que en una
+# novela real (22/12/2026) salían como las palabras «frecuentes» más
+# marcadas (4.500 de 4.540 marcas). Esta lista se SUMA a la de `app`
+# (véase `_funcionales`), no la sustituye. Se incluyen variantes con y sin
+# tilde porque el manuscrito puede venir sin acentuar.
+PALABRAS_FUNCIONALES_EXTRA = {
+    # ── español ──
+    'había', 'habia', 'habían', 'habian', 'hay', 'hubo', 'hubiera', 'hubiese',
+    'haber', 'ha', 'han', 'he', 'has', 'hemos', 'habéis', 'habeis',
+    'cómo', 'como', 'cuándo', 'cuando', 'dónde', 'donde', 'cuánto', 'cuanto',
+    'cuánta', 'cuanta', 'cuántos', 'cuantos', 'cuántas', 'cuantas',
+    'qué', 'que', 'quién', 'quien', 'quiénes', 'quienes', 'cuál', 'cual',
+    'cuáles', 'cuales', 'cuyo', 'cuya', 'cuyos', 'cuyas', 'porqué', 'porque',
+    'cada', 'mientras', 'bajo', 'contra', 'hacia', 'ante', 'tras', 'según',
+    'segun', 'sin', 'sobre', 'entre', 'desde', 'hasta', 'mediante',
+    'durante', 'excepto', 'salvo', 'incluso', 'para', 'por', 'con', 'del',
+    'todo', 'toda', 'todos', 'todas', 'algo', 'alguien', 'nadie', 'nada',
+    'ningún', 'ningun', 'ninguno', 'ninguna', 'algún', 'algun', 'alguno',
+    'alguna', 'algunos', 'algunas', 'cualquier', 'cualquiera', 'solo',
+    'sólo', 'sola', 'solos', 'solas', 'solamente', 'también', 'tambien',
+    'tampoco', 'ya', 'muy', 'más', 'mas', 'menos', 'tan', 'tanto', 'tanta',
+    'tantos', 'tantas', 'así', 'asi', 'aquí', 'aqui', 'allí', 'alli', 'ahí',
+    'ahi', 'allá', 'alla', 'acá', 'aca', 'ahora', 'entonces', 'después',
+    'despues', 'antes', 'siempre', 'nunca', 'jamás', 'jamas', 'quizá',
+    'quiza', 'quizás', 'quizas', 'tal', 'vez', 'veces', 'mismo', 'misma',
+    'mismos', 'mismas', 'otro', 'otra', 'otros', 'otras', 'cada',
+    'pero', 'sino', 'aunque', 'pues', 'luego', 'además', 'ademas', 'apenas',
+    'casi', 'aún', 'aun', 'todavía', 'todavia', 'pronto', 'tarde', 'temprano',
+    'cerca', 'lejos', 'dentro', 'fuera', 'arriba', 'abajo', 'delante',
+    'detrás', 'detras', 'encima', 'debajo', 'enfrente', 'alrededor',
+    'era', 'eran', 'fue', 'fueron', 'ser', 'sido', 'siendo', 'soy', 'eres',
+    'somos', 'sois', 'está', 'esta', 'están', 'estan', 'estaba', 'estaban',
+    'estuvo', 'estuvieron', 'estar', 'estoy', 'estás', 'estas', 'estamos',
+    'tenía', 'tenia', 'tenían', 'tenian', 'tiene', 'tienen', 'tener',
+    'tengo', 'tienes', 'tenemos', 'tuvo', 'tuvieron',
+    'yo', 'tú', 'tu', 'él', 'el', 'ella', 'nosotros', 'nosotras',
+    'vosotros', 'vosotras', 'ellos', 'ellas', 'usted', 'ustedes', 'me',
+    'te', 'se', 'nos', 'os', 'le', 'les', 'lo', 'la', 'los', 'las', 'mí',
+    'mi', 'ti', 'sí', 'si', 'conmigo', 'contigo', 'consigo', 'mío', 'mio',
+    'mía', 'mia', 'tuyo', 'tuya', 'suyo', 'suya', 'nuestro', 'nuestra',
+    'nuestros', 'nuestras', 'vuestro', 'vuestra', 'este', 'esta', 'estos',
+    'estas', 'ese', 'esa', 'esos', 'esas', 'aquel', 'aquella', 'aquellos',
+    'aquellas', 'esto', 'eso', 'aquello', 'uno', 'una', 'unos', 'unas',
+    'dos', 'tres', 'primero', 'primera', 'segundo', 'segunda',
+    'bien', 'mal', 'mejor', 'peor', 'mucho', 'mucha', 'muchos', 'muchas',
+    'poco', 'poca', 'pocos', 'pocas', 'bastante', 'demasiado', 'demasiada',
+    'suficiente', 'propio', 'propia', 'cierto', 'cierta',
+    # ── català ──
+    'havia', 'havien', 'hi', 'ha', 'han', 'he', 'has', 'hem', 'heu',
+    'haver', 'hagut', 'com', 'quan', 'on', 'quant', 'quanta', 'quants',
+    'quantes', 'què', 'que', 'qui', 'quin', 'quina', 'quins', 'quines',
+    'perquè', 'perque', 'cada', 'mentre', 'sota', 'contra', 'cap',
+    'segons', 'sense', 'sobre', 'entre', 'des', 'fins', 'mitjançant',
+    'durant', 'excepte', 'tret', 'fins', 'amb', 'per', 'tot', 'tota',
+    'tots', 'totes', 'alguna', 'algun', 'alguns', 'algunes', 'algú',
+    'ningú', 'res', 'cap', 'qualsevol', 'només', 'nomes', 'sol', 'sola',
+    'sols', 'soles', 'solament', 'també', 'tambe', 'tampoc', 'ja', 'molt',
+    'molta', 'molts', 'moltes', 'més', 'mes', 'menys', 'tan', 'tant',
+    'tanta', 'tants', 'tantes', 'així', 'aixi', 'aquí', 'aqui', 'allí',
+    'alli', 'allà', 'alla', 'ara', 'llavors', 'aleshores', 'després',
+    'despres', 'abans', 'sempre', 'mai', 'potser', 'tal', 'vegada',
+    'vegades', 'mateix', 'mateixa', 'mateixos', 'mateixes', 'altre',
+    'altra', 'altres', 'però', 'pero', 'sinó', 'sino', 'encara', 'tot',
+    'a més', 'gairebé', 'gairebe', 'quasi', 'encara', 'aviat', 'tard',
+    'prop', 'lluny', 'dins', 'fora', 'damunt', 'davall',
+    'davant', 'darrere', 'darrera', 'sobre', 'sota', 'voltant',
+    'és', 'es', 'són', 'son', 'era', 'eren', 'fou', 'foren', 'ser',
+    'estat', 'essent', 'sóc', 'soc', 'ets', 'som', 'sou', 'està',
+    'estan', 'estava', 'estaven', 'estar', 'estic', 'estàs', 'estas',
+    'estem', 'esteu', 'tenia', 'tenien', 'té', 'te', 'tenen', 'tenir',
+    'tinc', 'tens', 'tenim', 'teniu', 'va', 'van', 'vaig', 'vas', 'vam',
+    'vau', 'anar', 'jo', 'tu', 'ell', 'ella', 'nosaltres', 'vosaltres',
+    'ells', 'elles', 'vostè', 'voste', 'vostès', 'vostes', 'em', 'et',
+    'es', 'ens', 'us', 'li', 'els', 'el', 'la', 'les', 'ho', 'en', 'ne',
+    'meu', 'meva', 'teu', 'teva', 'seu', 'seva', 'nostre', 'nostra',
+    'vostre', 'vostra', 'aquest', 'aquesta', 'aquests', 'aquestes',
+    'aquell', 'aquella', 'aquells', 'aquelles', 'això', 'aixo', 'allò',
+    'allo', 'un', 'una', 'uns', 'unes', 'dos', 'dues', 'tres', 'primer',
+    'primera', 'segon', 'segona', 'bé', 'be', 'malament', 'millor',
+    'pitjor', 'poc', 'poca', 'pocs', 'poques', 'prou', 'massa',
+    'suficient', 'propi', 'pròpia', 'propia', 'cert', 'certa',
+    'i', 'o', 'ni', 'si', 'no', 'de', 'a', 'en',
+    # ── english ──
+    'the', 'and', 'but', 'with', 'without', 'within', 'upon', 'per',
+    'via', 'itself', 'myself', 'yourself', 'himself', 'herself',
+    'ourselves', 'themselves', 'under', 'over', 'against',
+    'toward', 'towards', 'into', 'onto', 'from', 'through', 'between',
+    'among', 'about', 'after', 'before', 'during', 'while', 'when',
+    'where', 'which', 'who', 'whom', 'whose', 'what', 'how', 'why',
+    'this', 'that', 'these', 'those', 'each', 'every', 'any', 'some',
+    'none', 'all', 'both', 'either', 'neither', 'other', 'another',
+    'same', 'own', 'such', 'only', 'also', 'just', 'very', 'more',
+    'most', 'less', 'least', 'much', 'many', 'few', 'now', 'then',
+    'here', 'there', 'always', 'never', 'perhaps', 'maybe', 'still',
+    'already', 'yet', 'even', 'again', 'once', 'twice', 'often',
+    'sometimes', 'soon', 'late', 'early', 'near', 'far', 'inside',
+    'outside', 'above', 'below', 'behind', 'beside', 'around',
+    'something', 'anything', 'nothing', 'everything', 'someone',
+    'anyone', 'everyone', 'nobody', 'somebody', 'anybody', 'everybody',
+    'was', 'were', 'been', 'being', 'had', 'has', 'have', 'having',
+    'does', 'did', 'done', 'doing', 'would', 'could', 'should', 'shall',
+    'will', 'can', 'may', 'might', 'must', 'ought',
+    'you', 'she', 'her', 'hers', 'him', 'his', 'its', 'our', 'ours',
+    'their', 'theirs', 'your', 'yours', 'mine', 'they', 'them', 'we',
+    'us', 'me', 'my', 'he', 'it', 'is', 'are', 'am', 'an', 'of', 'to',
+    'in', 'on', 'at', 'by', 'for', 'as', 'if', 'so', 'than', 'too',
+    'not', 'no', 'yes', 'first', 'second', 'third', 'one', 'two',
+    'three', 'well', 'better', 'best', 'worse', 'worst', 'enough',
+    'quite', 'rather', 'almost', 'nearly', 'really', 'actually',
+    # conectores discursivos: sin ellos «However/Therefore/Moreover» a
+    # inicio de frase se publicaban como nombres propios (medido
+    # 22/12/2026); lo mismo «finalmente/finalment» en es/ca.
+    'however', 'therefore', 'moreover', 'furthermore', 'nevertheless',
+    'nonetheless', 'consequently', 'meanwhile', 'finally', 'instead',
+    'otherwise', 'besides', 'indeed', 'thus', 'hence',
+    'finalmente', 'finalment', 'entretanto', 'mentrestant',
+}
+
 CATEGORIAS = {
     'coloquialismos': ['vale', 'venga', 'oye', 'uf', 'bah', 'guay', 'flipar',
                        'currar', 'tío', 'chulo', 'chaval', 'mola', 'mogollón',
-                       'un montón', 'en plan', 'o sea'],
+                       'un montón', 'en plan', 'o sea',
+                       # català / english (formes inequívocament col·loquials)
+                       'ostres', 'vaja', 'yeah', 'gonna', 'wanna', 'kinda'],
     'vulgarismos': ['joder', 'coño', 'gilipollas', 'imbécil', 'imbecil',
                     'cabrón', 'cabron', 'estúpido', 'estupido', 'idiota',
-                    'maldito', 'mierda'],
-    'tecnicismos': ['algoritmo', 'ciberseguridad', 'circuito', 'compilador',
+                    'maldito', 'mierda',
+                    'collons', 'merda', 'hòstia',
+                    'damn', 'shit', 'fuck', 'bastard'],
+    # «circuito» y «vector» fuera: son palabras comunes (circuito de
+    # gimnasia, de carreras; vector en sentido general) y sin contexto de
+    # especialidad marcaban falsos tecnicismos en una novela (medido
+    # 22/12/2026: «circuito» ×2 en contexto deportivo).
+    'tecnicismos': ['algoritmo', 'ciberseguridad', 'compilador',
                     'entropía', 'entropia', 'homeostasis', 'neurotransmisor',
                     'sinapsis', 'termodinámica', 'termodinamica', 'fotosíntesis',
                     'fotosintesis', 'gradiente', 'hemoglobina', 'isótopo',
                     'isotopo', 'latencia', 'metadato', 'microservicio',
-                    'vector', 'voltaje'],
+                    'voltaje'],
     'cultismos': ['arcano', 'diáfano', 'diafano', 'ignoto', 'incólume',
                   'incolume', 'inefable', 'inexorable', 'inextricable',
                   'inmarcesible', 'lóbrego', 'lobrego', 'ubérrimo', 'ubérrimo',
@@ -106,9 +236,11 @@ CATEGORIAS = {
                  'estar en las nubes', 'no pegar ojo', 'quedarse de piedra',
                  'salir por la tangente', 'ver las estrellas', 'echar una mano',
                  'tener la mosca detrás de la oreja'],
+    # «sonar»/«soñar» fuera: son verbos normales del español actual, no
+    # arcaísmos (medido 22/12/2026: «sonar» ×6 marcados en una novela).
+    # «gallardo»/«feligrés» también son vocabulario vivo, aunque literario.
     'arcaismos': ['antaño', 'antano', 'hogaño', 'hogano', 'otrora', 'feraz',
-                  'maguer', 'soñar', 'sonar', 'empero', 'feligrés', 'feligres',
-                  'gallardo', 'hueste'],
+                  'maguer', 'empero', 'hueste'],
     'extranjerismos': ['software', 'hardware', 'marketing', 'blog', 'e-mail',
                        'email', 'hobby', 'shock', 'standard', 'target',
                        'buffer', 'cookie'],
@@ -134,8 +266,8 @@ TIPO_NOMBRE_PROPIO = 'nombre_propio'
 TIPO_ESTRUCTURA = 'elemento_estructural'
 TIPO_VERBO_HABLA = 'atribucion_de_dialogo'
 
-_RE_PALABRA = re.compile(r'\b([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,})\b')
-_RE_DUP = re.compile(r'\b([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,})(\s+)\1\b', re.I)
+_RE_PALABRA = re.compile(r'\b([A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï]{2,})\b')
+_RE_DUP = re.compile(r'\b([A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï]{2,})(\s+)\1\b', re.I)
 
 # ── capa IA: mismos parámetros calibrados que en Editorial (medidos) ────
 # v3.18.1: el modelo lo decide el catálogo (backend/modelos_ia.py).
@@ -172,7 +304,7 @@ _PROMPT_LITERARIO = (
 # ═══════════════════════════════════════════════════════════════════════
 
 def _palabras(texto):
-    return [m.group(0) for m in re.finditer(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+", texto)]
+    return [m.group(0) for m in re.finditer(r"[A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï']+", texto)]
 
 
 def _n_palabras(texto):
@@ -201,35 +333,138 @@ def _contexto(texto, inicio, fin, margen=110):
     return trozo if len(trozo) <= 260 else trozo[:257] + '…'
 
 
+# Secciones que NO son capítulo numerado (es/ca/en): prólogo, índice,
+# epílogo… El criterio es el mismo en todo el literario: cuentan como
+# sección, nunca suman al número de capítulos (antes: 28 = 27 + prólogo).
+_RE_SECCION = re.compile(
+    r'^\s*(pr[óo]logo|pr[òo]leg|prologue|ep[íi]logo|ep[íi]leg|epilogue|'
+    r'prefacio|prefaci|preface|introducci[óo]n|introducci[óo]|introduction|'
+    r'conclusi[óo]n|conclusi[óo]|conclusion|presentaci[óo]n|presentaci[óo]|'
+    r'advertencia|advert[èe]ncia|agradecimientos|agra[ïi]ments|'
+    r'acknowledg?ments|[íi]ndice|[íi]ndex|contingut|contents|'
+    r'tabla de contenidos|taula de continguts|table of contents|'
+    r'nota del autor|nota de l.autor|author.s note)'
+    r'(?:\s*[:.\-–—]\s*.{0,80})?\s*$', re.I)
+
+
 class _Capitulos:
-    """Posiciones de capítulo + numero para ubicar cada hallazgo."""
+    """Secciones del manuscrito para ubicar cada hallazgo.
+
+    Distingue capítulo NUMERADO («Capítulo 3», «3. Título») de sección sin
+    numerar (prólogo, índice, epílogo…): `total`/`numerados` cuentan solo
+    los numerados, igual que las estadísticas; las secciones van en
+    `secciones` y en `lista()` con `tipo='seccion'` y `numero=None`, para
+    que un hallazgo en el prólogo no se atribuya a un capítulo inventado.
+    """
 
     def __init__(self, texto):
-        caps = _ed.capitulos(texto) or [
-            {"inicio": 0, "fin": len(texto), "numero": None, "texto": texto}]
+        caps = list(_ed.capitulos(texto) or [])
+        # El motor editorial no reconoce «Índice» ni «Prólogo: subtítulo»
+        # como frontera; sin frontera, el índice final se atribuía al
+        # último capítulo. Se añaden esas cabeceras (línea sola) aquí.
+        inicios = {c["inicio"] for c in caps}
+        for m in re.finditer(r'^([^\n]{1,110})$', texto, re.M):
+            if m.start() in inicios:
+                continue
+            if _RE_SECCION.match(m.group(1).strip()):
+                caps.append({"inicio": m.start(), "fin": None,
+                             "numero": None, "titulo": None,
+                             "encabezado": m.group(1).strip()[:90]})
+        # Capítulos numerados con el MISMO criterio que las estadísticas
+        # (`app.detectar_capitulos`: «Capítulo/Capítol/Chapter N», última
+        # aparición de cada número —la del índice queda sustituida por la
+        # real—). El motor editorial solo reconoce «capítulo» en español y
+        # descarta cabeceras a <400 caracteres de la anterior, así que un
+        # prólogo corto se comía el capítulo 1 y un libro en catalán o
+        # inglés salía sin capítulos en el literario.
+        ultimos = {}
+        for m in re.finditer(
+                r'(?im)^[ \t]*(?:cap[íi]tulo|cap[íi]tol|chapter)\s+'
+                r'(\d+|[IVXLCDM]+)\b[^\n]*$', texto):
+            if re.search(r'(?:p[áa]g(?:ina)?\.?|page)\s*\.?\s*\d+\s*$',
+                         m.group(0), re.I):
+                continue          # entrada de índice, no capítulo
+            ultimos[m.group(1).upper()] = m
+        for numero, m in ultimos.items():
+            existente = next(
+                (c for c in caps
+                 if c.get("numero") is not None
+                 and str(c["numero"]).upper() == numero), None)
+            if existente is not None:
+                # Si la frontera conservada era la entrada del índice, se
+                # mueve a la aparición real (la última), como en `app`.
+                if existente["inicio"] != m.start():
+                    existente["inicio"] = m.start()
+                    existente["encabezado"] = m.group(0).strip()[:90]
+                continue
+            caps.append({"inicio": m.start(), "fin": None,
+                         "numero": numero, "titulo": None,
+                         "encabezado": m.group(0).strip()[:90]})
+        caps.sort(key=lambda c: c["inicio"])
+        if not caps:
+            caps = [{"inicio": 0, "fin": len(texto), "numero": None,
+                     "titulo": None, "encabezado": None, "texto": texto}]
         self.pos = [c["inicio"] for c in caps]
         self.num = [c.get("numero") for c in caps]
         self.titulos = [c.get("titulo") for c in caps]
-        self.total = len(caps)
+        self.encabezados = [c.get("encabezado") for c in caps]
+        self.tipos = ['capitulo' if c.get("numero") is not None
+                      else 'seccion' for c in caps]
+        self.numerados = sum(1 for t in self.tipos if t == 'capitulo')
+        self.secciones = len(caps) - self.numerados
+        # `total` = capítulos numerados (criterio unificado); el total de
+        # secciones detectadas queda en `total_secciones`.
+        self.total = self.numerados
+        self.total_secciones = len(caps)
+
+    def _indice(self, pos):
+        return bisect.bisect_right(self.pos, pos) - 1
 
     def de(self, pos):
-        i = bisect.bisect_right(self.pos, pos) - 1
+        """Número de capítulo de una posición (None en prólogo/índice/
+        front matter: no se inventa un capítulo para esas zonas)."""
+        i = self._indice(pos)
         if i < 0:
             return None
         return self.num[i]
 
+    def seccion_de(self, pos):
+        """Etiqueta de la sección de una posición («Prólogo», «3»…)."""
+        i = self._indice(pos)
+        if i < 0:
+            return None
+        if self.num[i] is not None:
+            return str(self.num[i])
+        return self.encabezados[i] or self.titulos[i]
+
     def lista(self):
-        return [{"numero": n, "titulo": t} for n, t in
-                zip(self.num, self.titulos)]
+        return [{"numero": n, "titulo": t, "tipo": tipo,
+                 "encabezado": e}
+                for n, t, tipo, e in zip(self.num, self.titulos,
+                                         self.tipos, self.encabezados)]
 
 
-def _distribucion(posiciones):
-    """Dispersión de un elemento: nº de capítulos y salto medio entre usos."""
+def _distribucion(posiciones, caps=None):
+    """Dispersión de un elemento: capítulos REALES y salto medio.
+
+    Antes `capitulos` era `len(set(posiciones))`, es decir, el número de
+    veces: «había» salía en «364 capítulos» y toda frase repetida era
+    «recurso» por estar supuestamente en varios capítulos. Ahora cada
+    posición se ubica en su capítulo numerado con `caps.de()`; las
+    apariciones en prólogo/índice no cuentan como capítulo.
+    """
     if not posiciones:
-        return {"capitulos": 0, "salto_medio": None}
+        return {"capitulos": 0, "capitulos_lista": [], "salto_medio": None}
+    lista = []
+    if caps is not None:
+        for p in posiciones:
+            n = caps.de(p)
+            if n is not None and n not in lista:
+                lista.append(n)
     saltos = [b - a for a, b in zip(posiciones, posiciones[1:])]
     return {
-        "capitulos": len(set(posiciones)),
+        "capitulos": len(lista),
+        "capitulos_lista": lista,
         "salto_medio": (sum(saltos) / len(saltos)) if saltos else None,
     }
 
@@ -238,17 +473,23 @@ def _distribucion(posiciones):
 #  DETECCIÓN POR CATEGORÍAS
 # ═══════════════════════════════════════════════════════════════════════
 
+def _patron_clave(clave):
+    """Patrón de una clave CON límites de palabra, también si es expresión.
+
+    Antes las expresiones se buscaban sin límites: «o sea» aparecía dentro
+    de «solo sea»/«esto sea» (5 de 6 falsos en una novela real). Los
+    espacios internos aceptan cualquier blanco (salto de línea incluido).
+    """
+    cuerpo = r'\s+'.join(re.escape(parte) for parte in clave.split())
+    return re.compile(r'(?<!\w)' + cuerpo + r'(?!\w)', re.I)
+
+
 def _detectar_categoria(texto, claves, caps):
     """Apariciones reales de cada clave, con capítulo y contexto."""
     salida = []
     for p in claves:
-        if ' ' in p:
-            buscador = [(m.start(), m.end()) for m in
-                        re.finditer(re.escape(p), texto, re.I)]
-        else:
-            buscador = [(m.start(), m.end()) for m in
-                        re.finditer(r'\b' + re.escape(p) + r'\b', texto,
-                                    re.I)]
+        buscador = [(m.start(), m.end())
+                    for m in _patron_clave(p).finditer(texto)]
         for a, b in buscador:
             salida.append({
                 'texto': texto[a:b], 'inicio': a, 'fin': b,
@@ -274,9 +515,8 @@ def duplicados(texto, caps):
             'capitulo': caps.de(a), 'contexto': _contexto(texto, a, b),
             'tipo': TIPO_DUPLICADO,
         })
-    low = texto.lower()
     for pleo in PLEONASMOS:
-        for m in re.finditer(re.escape(pleo), low):
+        for m in _patron_clave(pleo).finditer(texto):
             a, b = m.start(), m.end()
             salida.append({
                 'texto': texto[a:b], 'inicio': a, 'fin': b,
@@ -310,20 +550,26 @@ def frases_repetidas(texto, caps, minimo=3, maximo=40):
     for frase, posiciones in vistas.items():
         if len(posiciones) < minimo:
             continue
-        dist = _distribucion(posiciones)
-        if dist['capitulos'] >= 2:
+        dist = _distribucion(posiciones, caps)
+        caps_lista = dist['capitulos_lista']
+        secciones_lista = []
+        for p in posiciones:
+            s = caps.seccion_de(p)
+            if s is not None and s not in secciones_lista:
+                secciones_lista.append(s)
+        # Recurso solo si de verdad aparece en ≥2 capítulos numerados.
+        # Sin capítulos numerados que repartir (ensayo, relato corto), se
+        # mira el reparto entre secciones; nunca el nº de veces.
+        if dist['capitulos'] >= 2 or (caps.numerados < 2
+                                      and len(secciones_lista) >= 2):
             tipo = TIPO_REPETICION_RECURSO
         else:
             tipo = TIPO_REPETICION_DEFECTO
-        caps_lista = []
-        for p in posiciones:
-            n = caps.de(p)
-            if n is not None and n not in caps_lista:
-                caps_lista.append(n)
         salida.append({
             'frase': frase[:90], 'veces': len(posiciones),
             'capitulos': dist['capitulos'],
             'capitulos_lista': caps_lista,
+            'secciones_lista': secciones_lista,
             'salto_medio': dist['salto_medio'],
             'tipo': tipo,
             'contextos': [_contexto(texto, p, p + len(frase))
@@ -341,7 +587,10 @@ def _funcionales():
     publicaban como repeticiones de estilo y generaban falsos positivos.
     """
     lista = _de_app('PALABRAS_FUNCIONALES')
-    return set(lista) if lista else set()
+    # La lista de `app` es corta (sin «había/cada/mientras…»): se completa
+    # con las clases cerradas es/ca/en de este módulo. Sin `app` (pruebas,
+    # motor suelto) la lista propia ya cubre lo esencial.
+    return set(lista or ()) | PALABRAS_FUNCIONALES_EXTRA
 
 
 def frecuencias(texto, caps, n_top=12):
@@ -396,10 +645,11 @@ def frecuencias(texto, caps, n_top=12):
         if destino == 'candidatas' and en_titular * 2 >= len(posiciones[w]):
             destino = 'andamiaje'
             tipo = TIPO_ESTRUCTURA
-        dist = _distribucion(posiciones[w])
+        dist = _distribucion(posiciones[w], caps)
         salida[destino].append({
             'palabra': w, 'veces': c, 'densidad': round(densidad, 2),
             'capitulos': dist['capitulos'],
+            'capitulos_lista': dist['capitulos_lista'],
             'salto_medio': dist['salto_medio'], 'tipo': tipo,
             'capitulo_primero': caps.de(posiciones[w][0]),
             'exceso_relativo': (round(densidad / referencia, 2)
@@ -470,7 +720,7 @@ def _senal_sujeto(texto, pos_fin):
             corte_clausula = pos
     clausula = limpia[:corte_clausula]
     tokens = [m.group(0) for m in
-              re.finditer(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,}", clausula)][:4]
+              re.finditer(r"[A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï]{3,}", clausula)][:4]
     if not tokens:
         return None
     # «Fuera, el viento movía las ramas»: el sujeto es «el viento», la
@@ -548,7 +798,7 @@ def _linea_titular(texto, pos):
     linea = texto[inicio_linea:fin_linea]
     if re.search(r'[.!?](?:\s|$)', linea):
         return False
-    palabras_linea = re.findall(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,}", linea)
+    palabras_linea = re.findall(r"[A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï]{3,}", linea)
     if len(palabras_linea) < 4:
         return False
     mayus = sum(1 for w in palabras_linea if w[:1].isupper())
@@ -609,15 +859,16 @@ def _vocativos(texto, comunes):
         un nombre o un pronombre, es un inciso del narrador.
     """
     salida = set()
-    for m in re.finditer(r'\b([A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{3,})\s*,', texto):
+    for m in re.finditer(r'\b([A-ZÁÉÍÓÚÜÑÀÈÌÒÙÇÏ][a-záéíóúüñàèìòùçï]{3,})\s*,', texto):
         palabra = m.group(1).lower()
-        if len(palabra) < 4 or palabra in comunes:
-            continue
+        if len(palabra) < 4 or palabra in comunes \
+                or palabra in PALABRAS_FUNCIONALES_EXTRA:
+            continue          # «However, …» no es una llamada a nadie
         tras = texto[m.end():m.end() + 60]
         # se capturan también las palabras de 2 letras: «Fuera, el viento…»
         # necesita ver «el» para saber que no es una llamada
         tokens = [t.group(0) for t in
-                  re.finditer(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}", tras)][:2]
+                  re.finditer(r"[A-Za-zÁÉÍÓÚÜÑÀÈÌÒÙÇÏáéíóúüñàèìòùçï]{2,}", tras)][:2]
         if not tokens:
             salida.add(palabra)
             continue
@@ -668,9 +919,11 @@ def _clasificar_nombres(texto):
     minus_no_ini = set()
     mayus_ini = set()
     pos_fin = {}
+    pos_fin_todas = {}
     pos_inicio = {}
     previos = {}
     caps_ini = {}
+    funcionales = PALABRAS_FUNCIONALES_EXTRA
 
     def _pos_no_inicial(pos):
         antes = texto[max(0, pos - 3):pos]
@@ -683,7 +936,7 @@ def _clasificar_nombres(texto):
 
     def _previo_no_determinante(pos):
         antes = texto[max(0, pos - 12):pos].lower()
-        m = re.search(r'([a-záéíóúüñ]{2,4})\s*$', antes)
+        m = re.search(r'([a-záéíóúüñàèìòùçï]{2,4})\s*$', antes)
         if not m:
             return True
         return m.group(1) not in _DETERMINANTES
@@ -697,7 +950,7 @@ def _clasificar_nombres(texto):
         categorías gramaticales, no por listas de palabras.
         """
         antes = texto[max(0, pos - 24):pos].lower()
-        m = re.search(r'([a-záéíóúüñ]{3,})\s*$', antes)
+        m = re.search(r'([a-záéíóúüñàèìòùçï]{3,})\s*$', antes)
         if m:
             if m.group(1) in _PREPOSICIONES:
                 return True
@@ -710,6 +963,8 @@ def _clasificar_nombres(texto):
         baja = w.lower()
         if len(baja) < 4:
             continue
+        if baja in funcionales:
+            continue          # clase cerrada: nunca es nombre propio
         if _linea_titular(texto, m.start(1)):
             continue                      # cartel o titular: no es prosa
         # URL o identificador técnico («https://…», «www.…», «app/v1»): no es
@@ -720,13 +975,22 @@ def _clasificar_nombres(texto):
             if w[:1].isupper():
                 mayus_no_ini.add(baja)
                 pos_fin[baja] = m.end(1)
+                pos_fin_todas.setdefault(baja, []).append(m.end(1))
                 pos_inicio[baja] = m.start(1)
-                previos[baja] = _previo_no_determinante(m.start(1))
+                # Un determinante delante NO descarta el nombre en
+                # posición no inicial: en catalán el artículo personal
+                # es la norma («la Marta», «en Pere») y en castellano
+                # también aparece («la María»). Una palabra común tras
+                # artículo iría en minúscula; si va en mayúscula a
+                # mitad de frase, es nombre. Descartarla hacía invisible
+                # a la protagonista catalana (medido 22/12/2026).
+                previos[baja] = True
             else:
                 minus_no_ini.add(baja)
         elif w[:1].isupper():
             mayus_ini.add(baja)
             pos_fin.setdefault(baja, m.end(1))
+            pos_fin_todas.setdefault(baja, []).append(m.end(1))
             previos.setdefault(baja, _previo_no_determinante(m.start(1)))
             caps_ini.setdefault(baja, []).append(m.start(1))
 
@@ -756,7 +1020,13 @@ def _clasificar_nombres(texto):
         if w in nombres or not previos.get(w, True):
             continue
         corroborada = w in atribuidas or w in vocativos
-        con_verbo = _senal_sujeto(texto, pos_fin.get(w, 0)) is True
+        # Todas las apariciones iniciales, no solo la primera: «Vega no
+        # vino. Vega llegó tarde» — la primera no da señal de sujeto
+        # («vino» es ambiguo) y la segunda sí; mirar solo la primera
+        # perdía el personaje (batería pruebas_literario, medido
+        # 22/12/2026).
+        con_verbo = any(_senal_sujeto(texto, p) is True
+                        for p in pos_fin_todas.get(w, [pos_fin.get(w, 0)]))
         if not corroborada and con_verbo:
             if w not in minus_no_ini:
                 corroborada = True      # mayúscula consistente + sujeto agente
@@ -776,29 +1046,19 @@ def _parece_nombre_propio(texto, palabra):
 
 
 def _legibilidad(texto):
-    """Legibilidad: se REUTILIZA la métrica del proyecto (`app`
-    Fernández-Huata) en lugar de mantener una segunda fórmula con resultados
-    distintos (la captura de referencia publica 64.8/100 con esa métrica)."""
-    funcion = _de_app('_legibilidad_fernandez')
-    if funcion is not None:
-        try:
-            indice, _nivel = funcion(texto)
-        except Exception:
-            indice, _nivel = None, None
-        if indice is not None:
-            return {'indice': indice, 'nivel': _nivel_de(indice),
-                    'medida': 'indice_fernandez_huerta',
-                    'origen': 'metrica_del_proyecto'}
-    # reserva (si app no está disponible): cálculo propio equivalente
-    n_pal = max(1, _n_palabras(texto))
-    oraciones = max(1, len(re.findall(r'[.!?…]', texto)))
-    silabas = sum(_silabas(p) for p in _palabras(texto))
-    p = silabas / n_pal * 100
-    f = oraciones / n_pal * 100
-    fh = 206.84 - 0.60 * p - 1.02 * f
-    fh = max(0, min(100, fh))
-    return {'indice': round(fh, 1), 'nivel': _nivel_de(fh),
-            'medida': 'indice_fernandez_huerta', 'origen': 'motor_literario'}
+    """Llegibilitat per idioma (`legibilidad.py`): Fernández-Huerta
+    per al castellà, Szigriszt-Pazos adaptada declarada per al català
+    i Flesch per a l'anglès, sempre amb l'etiqueta de la fórmula.
+    Abans s'aplicava Fernández-Huerta a tot sense avís (clàssics
+    ca/en a 95-100 «muy fácil», repassada 22/12/2026)."""
+    try:
+        import legibilidad as _leg
+        return _leg.legibilidad(texto)
+    except Exception:
+        return {'indice': None, 'nivel': 'sin_datos', 'formula': None,
+                'formula_etiqueta': None, 'idioma': None,
+                'aviso': 'motor_no_disponible',
+                'medida': None, 'origen': 'motor_literario'}
 
 
 def _nivel_de(fh):
@@ -851,7 +1111,7 @@ def analizar(texto):
     cifra) y `capitulos`.
     """
     import i18n as _i18n
-    vacio = not (texto or '').strip()
+    vacio = not texto.strip()
     caps = _Capitulos(texto)
     n_pal = max(1, _n_palabras(texto))
 
@@ -865,6 +1125,7 @@ def analizar(texto):
             'riqueza_lexica': 0.0, 'duplicados': [],
             'frases_repetidas': [], 'frecuentes': {},
             'estadisticas': {}, 'nombres_detectados': [], 'elementos': [],
+            'frecuencias_tabla': [], 'repeticiones_datos': [],
             'detalle': [], 'indicadores': [], 'capitulos': caps.lista(),
             'ia_disponible': ia_literaria_disponible(),
         }
@@ -880,39 +1141,31 @@ def analizar(texto):
     reps = frases_repetidas(texto, caps)
     freq = frecuencias(texto, caps)
 
-    # ── REPETICIONES: solo lo que se repite MÁS de lo que el propio
-    #    documento justifica (densidad relativa). Antes eran las mismas 355
-    #    marcas que «frecuencia»: un doble recuento que la auditoría del
-    #    proyecto ya había corregido en otra caja. ──
-    referencia = 0.0
-    top10 = [f['densidad'] for f in freq['candidatas'][:10]]
-    if top10:
-        referencia = sum(top10) / len(top10)
-    rep_rangos = []
-    for f in freq['candidatas']:
-        if not f.get('exceso_relativo') or f['exceso_relativo'] < 1.2:
-            continue
-        for m in re.finditer(r'\b' + re.escape(f['palabra']) + r'\b', texto,
-                             re.I):
-            rep_rangos.append({'texto': m.group(0), 'inicio': m.start(),
-                               'fin': m.end(), 'capitulo': caps.de(m.start()),
-                               'contexto': _contexto(texto, m.start(), m.end()),
-                               'tipo': f['tipo']})
-    if rep_rangos:
-        categorias['repeticiones'] = rep_rangos
-
-    # ── FRECUENCIA: las palabras de contenido más densas del documento
-    #    (informativo, no es un error por sí mismo). ──
-    frec_alta = []
-    for f in freq['candidatas']:
-        for m in re.finditer(r'\b' + re.escape(f['palabra']) + r'\b', texto,
-                             re.I):
-            frec_alta.append({'texto': m.group(0), 'inicio': m.start(),
-                              'fin': m.end(), 'capitulo': caps.de(m.start()),
-                              'contexto': _contexto(texto, m.start(), m.end()),
-                              'tipo': f['tipo']})
-    if frec_alta:
-        categorias['frecuencia'] = frec_alta
+    # ── FRECUENCIAS Y REPETICIONES: DATOS, no marcas ──
+    # Antes cada aparición de las 24 palabras de contenido más frecuentes
+    # entraba en `categorias` como marca resaltada: en una novela real eran
+    # 4.500 de las 4.540 «elementos marcados» («había» ×364, «ojos» ×276…)
+    # y el titular no servía para revisar nada. La frecuencia es
+    # información de estilo, no un hallazgo por aparición: va como TABLA
+    # (`frecuencias_tabla`, con veces/densidad/capítulos reales/contextos
+    # de muestra) y NO suma a las marcas. `categorias` queda solo con lo
+    # revisable aparición a aparición (duplicados y categorías léxicas),
+    # que es lo que el frontal resalta y suma en «elementos marcados».
+    frecuencias_tabla = [
+        {'palabra': f['palabra'], 'veces': f['veces'],
+         'densidad': f['densidad'],
+         'densidad_por_mil': f['densidad'],
+         'capitulos': f['capitulos'],
+         'capitulos_lista': f.get('capitulos_lista', []),
+         'exceso_relativo': f.get('exceso_relativo'),
+         'tipo': f['tipo'], 'contextos': f.get('contextos', [])}
+        for f in freq['candidatas']]
+    # Repetición con exceso sobre lo que el propio documento justifica
+    # (densidad relativa ≥1,2): también como dato por palabra, no como
+    # cientos de marcas idénticas.
+    repeticiones_datos = [dict(f) for f in frecuencias_tabla
+                          if f.get('exceso_relativo')
+                          and f['exceso_relativo'] >= 1.2]
 
     # ── detalle por categoría (lo que pide el panel) ──
     detalle = []
@@ -963,6 +1216,41 @@ def analizar(texto):
                  'contexto': d.get('contexto', ''),
                  'tipo': d.get('tipo')}
                 for d in datos[:8]],
+            'es_marca': True,
+        })
+    # Frecuencia/repeticiones en el detalle como DATOS por palabra
+    # (`es_marca=False`): se pueden enseñar como tabla sin que sumen al
+    # titular de marcas ni se resalten en el manuscrito.
+    for cat, tabla in (('frecuencia', frecuencias_tabla),
+                       ('repeticiones', repeticiones_datos)):
+        if not tabla:
+            continue
+        caps_vistos = []
+        for f in tabla:
+            for n in f.get('capitulos_lista', []):
+                if n not in caps_vistos:
+                    caps_vistos.append(n)
+        detalle.append({
+            'categoria': cat,
+            'clave_nombre': etiquetas[cat],
+            'clave_explicacion': explicaciones[cat],
+            'nombre': _i18n.t(etiquetas[cat]),
+            'explicacion': _i18n.t(explicaciones[cat]),
+            'apariciones': sum(f['veces'] for f in tabla),
+            'distintas': len(tabla),
+            'capitulos': caps_vistos,
+            'elementos': [
+                {'texto': f['palabra'], 'veces': f['veces'],
+                 'densidad': f['densidad'],
+                 'capitulo': (f['capitulos_lista'][0]
+                              if f.get('capitulos_lista') else None),
+                 'capitulos': f['capitulos'],
+                 'capitulos_lista': f.get('capitulos_lista', []),
+                 'contexto': (f['contextos'][0] if f.get('contextos')
+                              else ''),
+                 'tipo': f['tipo']}
+                for f in tabla[:12]],
+            'es_marca': False,
         })
 
     # ── indicadores con su significado (evita dobles recuentos) ──
@@ -971,7 +1259,11 @@ def analizar(texto):
     total_marcas = sum(len(v) for v in categorias.values())
     indicadores = [
         {'clave': 'lit_legibilidad', 'valor': leg['indice'],
-         'mostrar': f"{leg['indice']}/100", 'detalle_clave': 'ind_legibilidad',
+         'mostrar': (f"{leg['indice']}/100" if leg['indice'] is not None
+                     else '—'),
+         'formula': leg.get('formula'),
+         'formula_etiqueta': leg.get('formula_etiqueta'),
+         'detalle_clave': 'ind_legibilidad',
          'nivel': leg['nivel'],
          'nivel_texto': _i18n.t('niv_' + leg['nivel'])},
         {'clave': 'lit_riqueza', 'valor': ttr, 'mostrar': str(ttr),
@@ -996,10 +1288,31 @@ def analizar(texto):
 
     # ── idioma (heurística real) ──
     low = texto.lower()
-    p_es = sum(low.count(m) for m in (' de ', ' que ', ' la ', ' el ', ' en '))
+    p_es = sum(low.count(m) for m in (' de ', ' que ', ' la ', ' el ', ' en ',
+                                      ' los ', ' las ', ' una ', ' con '))
+    p_ca = sum(low.count(m) for m in (' de ', ' que ', ' la ', ' el ', ' en ',
+                                      ' els ', ' les ', ' una ', ' amb ',
+                                      ' per ', ' però ', ' també ', ' molt '))
     p_en = sum(low.count(m) for m in (' the ', ' and ', ' of ', ' to ', ' in '))
-    idioma = 'espanol' if p_es >= p_en else ('ingles' if p_en > 0
-                                             else 'no_determinado')
+    # «de/que/la/el/en» pesan en es y ca: deciden los marcadores propios.
+    p_es_propio = sum(low.count(m) for m in (' los ', ' las ', ' con ',
+                                             ' había ', ' también '))
+    # «va/van» (pasado perifrástico) y «molt/demà/és» son marcas
+    # catalanas frecuentísimas en narrativa; sin ellas una novela corta
+    # en catalán salía «espanol» en este motor aunque corrección la
+    # detectara bien (medido 22/12/2026).
+    p_ca_propio = sum(low.count(m) for m in (' els ', ' les ', ' amb ',
+                                             ' però ', ' també ', ' havia ',
+                                             ' va ', ' van ', ' molt ',
+                                             ' demà ', ' és ', ' per '))
+    if p_en > p_es and p_en > p_ca:
+        idioma = 'ingles'
+    elif p_ca_propio > p_es_propio and p_ca > 0:
+        idioma = 'catalan'
+    elif p_es > 0:
+        idioma = 'espanol'
+    else:
+        idioma = 'no_determinado'
 
     return {
         'texto': texto[:200],
@@ -1014,8 +1327,15 @@ def analizar(texto):
         'duplicados': dups,
         'frases_repetidas': reps,
         'frecuentes': freq,
+        'frecuencias_tabla': frecuencias_tabla,
+        'repeticiones_datos': repeticiones_datos,
+        # `capitulos` = numerados (prólogo/índice no cuentan, mismo
+        # criterio que las estadísticas); secciones aparte.
         'estadisticas': {'palabras': n_pal,
-                         'capitulos': caps.total,
+                         'capitulos': caps.numerados,
+                         'capitulos_numerados': caps.numerados,
+                         'secciones': caps.secciones,
+                         'total_secciones': caps.total_secciones,
                          'oraciones': len([1 for _ in re.finditer(r'[.!?…]',
                                                                   texto)])},
         'nombres_detectados': [f['palabra'] for f in
@@ -1078,6 +1398,14 @@ def _html_resumen(texto, categorias, dups, reps, freq, n_pal):
                                                       caps_vistos[:6]))
         filas.append(f'<li><b>{_i18n.t(_CLAVE_CAT.get(cat, cat))}</b>: '
                      f'{detalle}</li>')
+    # Frecuencias como TABLA de datos (palabra × veces), no como marcas:
+    # «ojos ×276, cuerpo ×216…» informa del estilo sin resaltar el libro.
+    candidatas = (freq or {}).get('candidatas') or []
+    if candidatas:
+        piezas = ', '.join('%s ×%d' % (f['palabra'], f['veces'])
+                           for f in candidatas[:12])
+        filas.append(
+            f'<li><b>{_i18n.t("cat_frecuencia")}</b>: {piezas}</li>')
     # Matización: una repetición no es un error automático (ED-17/ED-27)
     if dups:
         filas.append(
@@ -1152,8 +1480,12 @@ def _html_final(categorias, leg, ttr, reps, dups, n_pal):
           bloques.append(f"<p><b>{_i18n.t('cat_duplicados')}: "
                          f"{len(dups)}</b> "
                          + _i18n.t('lit_dup_final', n=len(dups)) + '</p>')
+    _etiqueta = (leg.get('formula_etiqueta') or {}).get(
+        _i18n.actual()) or leg.get('formula') or ''
     bloques.append(f"<p><b>{_i18n.t('lit_legibilidad_lbl')}</b>: "
-                   f"{leg['indice']}/100 ({_i18n.t('niv_' + leg['nivel'])}). "
+                   f"{leg['indice'] if leg['indice'] is not None else '—'}"
+                   f"/100 ({_i18n.t('niv_' + leg['nivel'])})"
+                   + (f" — {_etiqueta}" if _etiqueta else '') + '. '
                    + _i18n.t('lit_legibilidad_txt') + '</p>')
     bloques.append(f"<p><b>{_i18n.t('lit_mattr_lbl')}</b>: {ttr}. "
                    + _i18n.t('lit_mattr_txt') + '</p>')
@@ -1166,8 +1498,12 @@ def _html_final(categorias, leg, ttr, reps, dups, n_pal):
 
 def _clave():
     """Clave vigente (fuente única: clave_nvidia)."""
-    import clave_nvidia
-    return clave_nvidia.clave_nvidia()
+    try:
+        import clave_nvidia
+
+        return clave_nvidia.clave_nvidia()
+    except Exception:
+        return None  # sin módulo de clave: IA no disponible, no un 500
 
 
 def ia_literaria_disponible():
@@ -1176,8 +1512,12 @@ def ia_literaria_disponible():
     Fuente única de verdad: `clave_nvidia`. Mismo mecanismo que el motor
     Editorial, para que un solo sitio decida cómo se guarda el secreto.
     """
-    import clave_nvidia
-    return clave_nvidia.disponible()
+    try:
+        import clave_nvidia
+
+        return clave_nvidia.disponible()
+    except Exception:
+        return False
 
 
 def _extraer_json(t):
