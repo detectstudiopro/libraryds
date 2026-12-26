@@ -18,15 +18,18 @@ aquí): desplegar Stirling PDF (p. ej. add-on/contenedor en la Pi), decidir su
 URL interna y si lleva clave de seguridad. Este módulo está preparado para
 cualquiera de esos escenarios sin tocar su código.
 
-Contrato de API usado (compatible con versiones recientes y antiguas):
-- Salud:      GET  {base}/health  (si 404, GET {base}/api/v1/info)
-- Fusionar:   POST {base}/api/v1/merge   campo «fileInput» (fallback /api/merge)
-- OCR:        POST {base}/api/v1/ocr     campo «fileInput» (fallback /api/ocr)
+Contrato de API usado (verificado contra Stirling-PDF actual 2026-12-23;
+los endpoints /api/v1/merge, /api/v1/ocr y /health NO existen allí):
+- Salud:      GET  {base}/api/v1/info/status (fallback /health, /api/v1/info)
+- Fusionar:   POST {base}/api/v1/general/merge-pdfs  campo «fileInput»
+- OCR:        POST {base}/api/v1/misc/ocr-pdf  campos fileInput, languages,
+              ocrType=force-ocr
               → devuelve un PDF con capa de texto; aquí se extrae el texto
               con pypdf (local) para no depender de más parseos.
 """
 
 import os
+import re
 import shutil
 import tempfile
 import urllib.error
@@ -53,8 +56,13 @@ def _config():
 
 
 def fijar_config(url, activo):
-    """Guarda URL y interruptor (solo el admin, vía endpoint /api/admin/*)."""
+    """Guarda URL y interruptor (solo el admin, vía endpoint /api/admin/*).
+
+    Devuelve (ok, motivo): una URL que no sea http/https con host se
+    rechaza al guardar, no se descubre al usarla (auditoria 2026-12-23)."""
     url = str(url or "").strip().rstrip("/")
+    if url and not _url_base_valida(url):
+        return False, "URL no válida (solo http:// o https:// con host)"
     cfg = lds_auth._leer_json("config_ia.json", {})
     if url:
         cfg[_CONFIG_URL] = url
@@ -63,6 +71,7 @@ def fijar_config(url, activo):
         activo = False
     cfg[_CONFIG_ACTIVO] = bool(activo)
     lds_auth._guardar_json("config_ia.json", cfg, modo=0o600)
+    return True, None
 
 
 def estado():
@@ -72,9 +81,31 @@ def estado():
 
 
 def _url_base_valida(url):
-    """Solo http/https: una URL maliciosa (file://, etc.) se rechaza."""
-    return url.startswith("http://") or url.startswith("https://")
+    """Solo http/https con host y sin credenciales en la URL."""
+    import urllib.parse
+    try:
+        u = urllib.parse.urlparse(str(url or ""))
+    except Exception:
+        return False
+    return (u.scheme in ("http", "https") and bool(u.hostname)
+            and not u.username and not u.password)
 
+
+def _nombre_seguro(ruta):
+    nombre=os.path.basename(str(ruta or 'documento.pdf'))
+    nombre=re.sub(r'[^A-Za-z0-9._-]+','_',nombre).strip('._') or 'documento.pdf'
+    if not nombre.lower().endswith('.pdf'):
+        nombre += '.pdf'
+    return nombre[:120]
+
+def _leer_respuesta_pdf(resp):
+    limite=(LIMITE_MB+16)*1024*1024
+    datos=resp.read(limite+1)
+    if len(datos)>limite:
+        raise RuntimeError('Respuesta de Stirling demasiado grande')
+    if not datos.startswith(b'%PDF'):
+        raise RuntimeError('Stirling no devolvió un PDF válido')
+    return datos
 
 def disponible(timeout=_TIMEOUT_CONEXION):
     """Sonda de disponibilidad. Devuelve (bool, detalle).
@@ -89,7 +120,7 @@ def disponible(timeout=_TIMEOUT_CONEXION):
         return False, "configurado pero desactivado en Admin"
     if not _url_base_valida(url):
         return False, "URL inválida (solo http:// o https://)"
-    for ruta in ("/health", "/api/v1/info"):
+    for ruta in ("/api/v1/info/status", "/health", "/api/v1/info"):
         try:
             req = urllib.request.Request(url + ruta, method="GET",
                                          headers={"User-Agent": "LibraryDS"})
@@ -104,9 +135,8 @@ def disponible(timeout=_TIMEOUT_CONEXION):
 def _enviar_archivo(operacion, ruta, timeout=_TIMEOUT_OPERACION):
     """POST multipart de UN archivo a Stirling. Devuelve los bytes o lanza.
 
-    `operacion` es «merge» u «ocr». Prueba la ruta versionada
-    (/api/v1/…) y, si responde 404, la antigua (/…): compatible con
-    versiones antiguas de Stirling. Solo se envía el archivo indicado.
+    `operacion` es «merge» u «ocr». Endpoint actual primero; fallback
+    antiguo solo ante 404. Solo se envía el archivo indicado.
     """
     url, activo = _config()
     if not activo or not _url_base_valida(url):
@@ -114,11 +144,9 @@ def _enviar_archivo(operacion, ruta, timeout=_TIMEOUT_OPERACION):
     tamano = os.path.getsize(ruta)
     if tamano > LIMITE_MB * 1024 * 1024:
         raise RuntimeError(f"Archivo mayor de {LIMITE_MB} MB: no se envía")
-    nombre = os.path.basename(ruta)
+    nombre = _nombre_seguro(ruta)
     with open(ruta, "rb") as f:
         datos = f.read()
-    # Cuerpo multipart a mano (stdlib): campo «fileInput» es el que usa
-    # Stirling para todos los endpoints de archivo.
     limite = "----LibraryDS" + os.urandom(8).hex()
     cuerpo = bytearray()
     cuerpo += f"--{limite}\r\n".encode()
@@ -126,9 +154,18 @@ def _enviar_archivo(operacion, ruta, timeout=_TIMEOUT_OPERACION):
                f'filename="{nombre}"\r\n').encode()
     cuerpo += b"Content-Type: application/pdf\r\n\r\n"
     cuerpo += datos + b"\r\n"
+    if operacion == "ocr":
+        for campo, valor in (("languages", "cat+spa+eng"), ("ocrType", "force-ocr")):
+            cuerpo += f"--{limite}\r\n".encode()
+            cuerpo += f'Content-Disposition: form-data; name="{campo}"\r\n\r\n{valor}\r\n'.encode()
     cuerpo += f"--{limite}--\r\n".encode()
+    rutas = {
+        "merge": ("/api/v1/general/merge-pdfs", "/api/v1/merge", "/merge"),
+        "ocr": ("/api/v1/misc/ocr-pdf", "/api/v1/ocr", "/ocr"),
+    }.get(operacion, ("/api/v1/" + operacion,))
     ultimo_error = None
-    for base in (url + "/api/v1/" + operacion, url + "/" + operacion):
+    for ruta_api in rutas:
+        base = url + ruta_api
         req = urllib.request.Request(
             base, data=bytes(cuerpo), method="POST",
             headers={"Content-Type": f"multipart/form-data; boundary={limite}",
@@ -136,7 +173,7 @@ def _enviar_archivo(operacion, ruta, timeout=_TIMEOUT_OPERACION):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if 200 <= resp.status < 300:
-                    return resp.read()
+                    return _leer_respuesta_pdf(resp)
                 ultimo_error = f"HTTP {resp.status} en {base}"
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -175,7 +212,7 @@ def fusionar_pdfs(rutas, salida):
             raise RuntimeError(f"Los PDF superan {LIMITE_MB} MB en total")
         with open(ruta, "rb") as f:
             datos = f.read()
-        nombre = os.path.basename(ruta)
+        nombre = _nombre_seguro(ruta)
         cuerpo += f"--{limite}\r\n".encode()
         cuerpo += (f'Content-Disposition: form-data; name="fileInput"; '
                    f'filename="{nombre}"\r\n').encode()
@@ -183,7 +220,7 @@ def fusionar_pdfs(rutas, salida):
         cuerpo += datos + b"\r\n"
     cuerpo += f"--{limite}--\r\n".encode()
     ultimo_error = None
-    for base in (url + "/api/v1/merge", url + "/merge"):
+    for base in (url + "/api/v1/general/merge-pdfs", url + "/api/v1/merge", url + "/merge"):
         req = urllib.request.Request(
             base, data=bytes(cuerpo), method="POST",
             headers={"Content-Type": f"multipart/form-data; boundary={limite}",
@@ -191,8 +228,9 @@ def fusionar_pdfs(rutas, salida):
         try:
             with urllib.request.urlopen(req, timeout=_TIMEOUT_OPERACION) as resp:
                 if 200 <= resp.status < 300:
+                    datos = _leer_respuesta_pdf(resp)
                     with open(salida, "wb") as f:
-                        f.write(resp.read())
+                        f.write(datos)
                     return salida
                 ultimo_error = f"HTTP {resp.status}"
         except urllib.error.HTTPError as e:

@@ -109,7 +109,7 @@ EXPRESIONES_SIMULADAS = {
 
 
 def simular_llm(texto, origen, destino, instrucciones="", glosario="",
-                 timeout=300):
+                 timeout=300, progreso=None):
     with BLOQUEO:
         LLAMADAS.append(texto[:16])
     if CONTROL["retardo"]:
@@ -258,7 +258,7 @@ ok("la instrucción llega al motor (marca en el texto)",
 # ═══ 6 · INSTRUCCIONES Y GLOSARIO ════════════════════════════════════════
 seccion("6. Instrucciones adicionales y glosario")
 visto = []
-T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
     visto.append({'instrucciones': instrucciones, 'glosario': glosario}) or
     ({'traduccion': '[t]', 'expresiones': [], 'notas': [], 'trozos': 1}, None))
 T.traducir('Texto con glosario', 'es', 'en', instrucciones='Mantén el tono literario',
@@ -600,7 +600,7 @@ _gratuito_original = T.traducir_gratuito
 _argos_original = T.motor_argos
 try:
     T.llm_disponible = lambda: True
-    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
         {'traduccion': '[llm] ' + t[:30], 'expresiones': [], 'notas': [],
          'trozos': 1}, None)
     T.traducir_gratuito = lambda t, o, d, limite=4000: (
@@ -617,7 +617,7 @@ try:
        str(r.get('avisos'))[:60])
 
     # 2) el principal falla → alternativa local (Argos), con el motivo declarado
-    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
         None, 'HTTP 429 del proveedor')
     r = T.traducir('Cadena de motores dos', 'es', 'en')
     ok("2 · si el principal falla, se usa la alternativa local",
@@ -657,7 +657,7 @@ try:
        and 'no está operativo' in (r.get('motivo') or ''),
        (r.get('motivo') or '')[:70])
     T.llm_disponible = lambda: True
-    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
         None, 'proveedor sin respuesta')
     r = T.traducir('Cadena forzada llm', 'es', 'en', motor_forzado='llm')
     ok("6 · LLM forzado caído: fallo honesto (sin degradar en silencio)",
@@ -665,7 +665,7 @@ try:
        (r.get('motivo') or '')[:60])
 
     # 7) texto largo: la reserva avisa del truncamiento, no corta en silencio
-    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
         None, 'proveedor caído')
     T.traducir_gratuito = lambda t, o, d, limite=4000: (
         '[mymemory] ' + t[:limite],
@@ -891,7 +891,7 @@ except Exception as e:                                          # noqa: BLE001
     ok("modulo de Argos disponible", False, repr(e)[:80])
 
 T.llm_disponible = lambda: True
-T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
     {'traduccion': '[%s→%s] %s' % (o, d, t[:30]), 'expresiones': [],
      'notas': [], 'trozos': 1}, None)
 r_llm = T.traducir('Hola mundo', 'es', 'en', motor_forzado='llm')
@@ -970,7 +970,7 @@ _r_esp = dict(T.traducir(_TEXTO_ESPECIAL, 'es', 'en',
     if False else None
 # (el motor real del proveedor no se llama aquí: se comprueba la CONSERVACIÓN
 #  con un motor de eco, que es lo que permite detectar pérdidas de formato)
-_eco = lambda t, o, d, instrucciones='', glosario='', timeout=300: (
+_eco = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
     {'traduccion': t, 'expresiones': [], 'notas': [], 'trozos': 1}, None)
 _T_saved = T.traducir_llm
 T.traducir_llm = _eco

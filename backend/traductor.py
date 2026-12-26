@@ -17,6 +17,7 @@ Arquitectura de capas (cada una es independiente y comprobable):
 Nada de este módulo depende de macOS: solo HTTP + la clave NVIDIA que ya usa
 el resto de LibraryDS (`clave_nvidia`), o MyMemory sin clave.
 """
+import hashlib
 import io
 import json
 import os
@@ -131,9 +132,10 @@ _RE_LATIN_LEX = re.compile(r'\b(deus|caelum|caeli|terra|terram|dominus|verbum|'
 # Morfología latina que no aparece en las lenguas modernas de la lista:
 # enclíticos (-que, -ve, -ne), declinaciones (-orum, -arum, -ibus) y pasivas
 # (-tur, -ntur, -mini, -mus).
-_RE_LATIN_MORF = re.compile(r'[a-záéíóúàèìòùäëïöü](que|ve|ne)\b'
-                            r'|\b\w+(orum|arum|ibus|tur|ntur|mini|mus)\b',
-                            re.I)
+# v4.0.4: fuera los enclíticos -que/-ve/-ne y -mus: el castellano los tiene
+# a montones (porque, aunque, tiene, viene, mueve) y una novela en castellano
+# salía «latín». Quedan declinaciones y pasivas que ninguna lengua moderna usa.
+_RE_LATIN_MORF = re.compile(r'\b\w+(orum|arum|ibus|ntur|mini)\b', re.I)
 
 
 def _contar(texto, patron):
@@ -166,7 +168,14 @@ def detectar_idioma(texto):
     # textos cortos, donde la capa del proyecto no llega a MIN_PALABRAS). Si
     # la señal directa es débil, se consulta la capa del proyecto, más fiable
     # en documentos largos.
-    if _senal_latina(muestra) or len(_RE_LATIN_LEX.findall(muestra)) >= 2:
+    # v4.0.4: un perfil moderno FUERTE manda sobre el latín. Antes, dos
+    # palabras del léxico latino (amor, noche…) o la morfología compartida
+    # convertían una novela en castellano en «la», y la traducción moría
+    # minutos después porque el motor gratuito no cubre la→ca.
+    mejor_previo, puntos_previos = _puntuar_perfiles(muestra)
+    if mejor_previo and puntos_previos >= 8:
+        return mejor_previo
+    if _senal_latina(muestra) and not _marcadores_romances(muestra):
         return 'la'
     # Recurso recuperado de DetectStudio: modelo fastText de 176 idiomas
     # (CC BY-SA 3.0). Si la biblioteca no está instalada (no hay rueda para
@@ -281,7 +290,20 @@ def _puntuar_perfiles(texto):
         perfiles = dict(_id.PERFILES)
     except Exception:
         perfiles = {}
-    perfiles.update(_PERFILES)
+    # FUSIONAR, no sustituir: _PERFILES['ca'] es un perfil mínimo propio
+    # y update() borraba el perfil completo de idiomas (la/el/en/va…),
+    # así que el catalán puntuaba 0 y cualquier texto catalán salía
+    # «español» en traducción automática (medido 22/12/2026).
+    for cod, perfil in _PERFILES.items():
+        if cod in perfiles:
+            fusion = {}
+            for nivel in ('comunes', 'senales', 'marcas'):
+                fusion[nivel] = tuple(dict.fromkeys(
+                    list(perfiles[cod].get(nivel, ()))
+                    + list(perfil.get(nivel, ()))))
+            perfiles[cod] = fusion
+        else:
+            perfiles[cod] = perfil
     bajas = ' ' + texto.lower() + ' '
     for cod, perfil in perfiles.items():
         if cod not in IDIOMAS:
@@ -438,8 +460,12 @@ _GLOSARIO = (
 
 
 def _clave_nvidia():
-    import clave_nvidia
-    return clave_nvidia.clave_nvidia()
+    try:
+        import clave_nvidia
+
+        return clave_nvidia.clave_nvidia()
+    except Exception:
+        return None
 
 
 def llm_disponible():
@@ -534,8 +560,15 @@ def _trozos_con_contexto(texto):
     return trozos or [('', texto)]
 
 
+# Caché de trozos traducidos (v4.0.4): si un trozo falla o el trabajo se
+# reintenta, los trozos ya hechos no se vuelven a pagar ni a esperar.
+_CACHE_TROZOS = {}
+_CACHE_TROZOS_MAX = 600
+_TIMEOUT_TROZO = 55  # s por trozo: ninguna llamada larga que tumbe el worker
+
+
 def traducir_llm(texto, origen, destino, instrucciones='', glosario='',
-                 timeout=300):
+                 timeout=300, progreso=None):
     """Traduce con el LLM. Devuelve (resultado, motivo_fallo).
 
     resultado: {'traduccion', 'expresiones', 'notas', 'registro_origen'}
@@ -544,7 +577,9 @@ def traducir_llm(texto, origen, destino, instrucciones='', glosario='',
         return None, 'sin clave de proveedor configurada'
     trozos = _trozos_con_contexto(texto)
     traduccion, expresiones, notas = [], [], []
-    for previo, trozo in trozos:
+    if progreso:
+        progreso(0, len(trozos), '')
+    for _n, (previo, trozo) in enumerate(trozos):
         mensajes = [{'role': 'system',
                      'content': _prompt_para(origen, destino, instrucciones,
                                              glosario)}]
@@ -554,9 +589,26 @@ def traducir_llm(texto, origen, destino, instrucciones='', glosario='',
                                         '(no lo traduzcas):\n' + previo})
             mensajes.append({'role': 'assistant', 'content': 'Entendido.'})
         mensajes.append({'role': 'user', 'content': trozo})
-        r, motivo = _llamar_llm(mensajes, timeout=timeout)
+        clave = hashlib.sha256(json.dumps(
+            [trozo, origen, destino, instrucciones, glosario],
+            ensure_ascii=False).encode('utf-8')).hexdigest()
+        r = _CACHE_TROZOS.get(clave)
+        motivo = None
         if r is None:
-            return None, motivo
+            # Reintento del trozo (represa): un fallo transitorio no tira
+            # todo el libro; el timeout es POR TROZO (<=55 s).
+            for _intento in range(2):
+                r, motivo = _llamar_llm(
+                    mensajes, timeout=min(timeout, _TIMEOUT_TROZO))
+                if r is not None:
+                    break
+            if r is None:
+                parcial = '\n'.join(traduccion).strip()
+                return None, (motivo or 'fallo') + (
+                    ' [parcial:%d/%d]' % (_n, len(trozos)) if parcial else '')
+            if len(_CACHE_TROZOS) >= _CACHE_TROZOS_MAX:
+                _CACHE_TROZOS.pop(next(iter(_CACHE_TROZOS)), None)
+            _CACHE_TROZOS[clave] = r
         trad = (r.get('traduccion') or '').strip()
         if not trad:
             return None, lds_i18n.t('trad_err_llm_vacio')
@@ -571,6 +623,8 @@ def traducir_llm(texto, origen, destino, instrucciones='', glosario='',
         for n in (r.get('notas') or []):
             if n not in notas:
                 notas.append(n)
+        if progreso:
+            progreso(_n + 1, len(trozos), '\n'.join(traduccion))
     return {'traduccion': '\n'.join(traduccion).strip(),
             'expresiones': expresiones,
             'notas': notas,
@@ -732,7 +786,7 @@ def comprobar_integridad(texto_original, texto_traducido, destino,
 
 # ── 7. ORQUESTADOR ────────────────────────────────────────────────────────
 def traducir(texto, origen, destino, instrucciones='', glosario='',
-             motor_forzado=None, timeout=300):
+             motor_forzado=None, timeout=300, progreso=None):
     """Traduce con el motor adecuado y devuelve SIEMPRE un dict honesto.
 
     `motor_forzado`: None|'auto' (selección), 'argos' (propio, local),
@@ -798,7 +852,7 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
     # ── 1) motor contextual (NVIDIA Step 5) ────────────────────────────────
     if motor_pedido in ('auto', 'llm'):
         r, motivo = traducir_llm(texto, origen, destino, instrucciones,
-                                 glosario, timeout=timeout)
+                                 glosario, timeout=timeout, progreso=progreso)
         if r is not None:
             avisos = comprobar_integridad(texto, r['traduccion'], destino,
                                           r['expresiones'])
@@ -904,6 +958,33 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
     base['expresiones'] = []
     base['avisos'] = []
     return base
+
+
+def validar_par(origen, destino, motor_pedido='auto'):
+    """Validación PREVIA (v4.0.4): ¿hay motor para este par? Devuelve
+    (ok, motivo). Se llama antes de lanzar el trabajo: si el par no está
+    cubierto se avisa AL INSTANTE, no tras minutos de espera."""
+    clasico = origen in CLASICAS or destino in CLASICAS
+    if motor_pedido == 'llm':
+        return (True, '') if llm_disponible() else (
+            False, 'sin clave de proveedor configurada')
+    if motor_pedido == 'argos':
+        if clasico or motor_argos is None or not motor_argos.operativo() \
+                or motor_argos.plan_para(origen, destino) not in ('directo', 'pivote'):
+            return False, lds_i18n.t('trad_err_argos_no_cubre',
+                                     origen=origen, destino=destino)
+        return True, ''
+    if motor_pedido == 'gratuito':
+        _t, _n, motivo, soportado = traducir_gratuito('', origen, destino)
+        return (True, '') if soportado else (False, motivo)
+    # auto: LLM, o Argos, o MyMemory; si ninguno cubre, aviso inmediato
+    if llm_disponible():
+        return True, ''
+    if not clasico and motor_argos is not None and motor_argos.operativo() \
+            and motor_argos.plan_para(origen, destino) in ('directo', 'pivote'):
+        return True, ''
+    _t, _n, motivo, soportado = traducir_gratuito('', origen, destino)
+    return (True, '') if soportado else (False, motivo)
 
 
 def resumen_motor(origen='auto', destino='en', instrucciones=''):
