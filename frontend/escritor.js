@@ -33,6 +33,11 @@
   /* Las cinco categorías del manuscrito y las seis del universo del libro son
      fijas: no se añaden más (requisito del producto). */
   var CATS_LIBRO = [
+    /* Vista visual de l'univers (2026-12-23): icona pròpia de traç fi
+       de mapa-universo.js; sense el mòdul, queda el text de la pestanya. */
+    { id: 'mapa',
+      icono: (window.LDMapaUniverso && window.LDMapaUniverso.iconos.mapa) || '',
+      clave: 'esc_cat_mapa' },
     { id: 'personaje', icono: '👤', clave: 'esc_cat_personajes' },
     { id: 'lugar', icono: '📍', clave: 'esc_cat_lugares' },
     { id: 'objeto', icono: '🔹', clave: 'esc_cat_objetos' },
@@ -65,11 +70,27 @@
     evento: 'esc_cat_eventos'
   };
 
-  /* ── indicador de estado (color rojo acordado, siempre con texto) ──── */
+  /* ── Semàfor visual (2026-12-23): badge verd/taronja/vermell amb
+     icona pròpia + etiqueta (frontend/semafor.js). Sense el mòdul,
+     queda l'etiqueta de text: mai un color sol. ─────────────────── */
+  function sem(nivel, extra) {
+    if (window.LDSemafor) return window.LDSemafor.badge(nivel, extra);
+    return esc(T('sem_' + nivel) + (extra ? ' · ' + extra : ''));
+  }
+  function semNivel(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return window.LDSemafor ? window.LDSemafor[fn].apply(null, args) : 'alerta';
+  }
+
+  /* ── indicador de estado: semàfor + texto, nunca solo color ─────── */
   function estado(texto, tipo) {
     var p = $('esc-estado');
     if (!p) return;
-    p.textContent = texto || '';
+    var nivel = (tipo === 'guardado' || tipo === 'ok') ? 'ok'
+      : (tipo === 'error' ? 'error'
+      : ((tipo === 'cargando' || tipo === 'guardando') ? 'alerta' : null));
+    if (texto && nivel) p.innerHTML = sem(nivel, texto);
+    else p.textContent = texto || '';
     p.className = 'esc-estado' + (tipo ? ' esc-estado--' + tipo : '');
   }
   function cargando(texto) { estado(texto || T('esc_estado_cargando'), 'cargando'); }
@@ -191,7 +212,12 @@
               body: JSON.stringify({ titulo: t }) })
             .then(function (r) {
               if (!r.datos.ok) { error(r.datos.error); return; }
+              /* Auditoría UI 2026-12-23: abrir el universo sin repintar
+                 la cabecera dejaba «aún no tienes ningún libro» sobre el
+                 libro recién creado. La lista era vacía: [libro] es la
+                 lista completa. */
               abrirLibro(r.datos.libro);
+              pintarLibros([r.datos.libro]);
             });
         });
       });
@@ -451,8 +477,122 @@
     estado('');
   }
 
+  /* ── Vista visual de l'univers (2026-12-23) ──────────────────────
+     El mapa el construeix el backend des de les dades reals
+     (mapa_universo.py) i el pinta frontend/mapa-universo.js.
+     L'autor corregeix etiqueta, nota, semàfor i llavors; les seves
+     edicions viuen a part i cap reanàlisi les toca. */
+  function _mapaBuscar(clave) {
+    var m = E.datos.mapa || {};
+    var cols = [].concat(m.nodos || [], m.aristas || [], m.temas || [],
+                         m.semillas || [], m.cronologia || []);
+    return cols.filter(function (x) { return x.clave === clave; })[0] || {};
+  }
+  function _mapaGuardar(cambios, caja) {
+    cargando(T('esc_estado_guardando'));
+    api('/api/escritor/libros/' + E.libro + '/mapa-universo/ediciones', {
+      method: 'POST', body: JSON.stringify(cambios)
+    }).then(function (r) {
+      if (r.status !== 200 || !r.datos.ok) {
+        error(T('mapa_ed_error')); return;
+      }
+      E.datos.mapa = r.datos.mapa;
+      _pintarMapa(caja);
+      estado(T('mapa_ed_guardado'), 'guardado');
+    }).catch(function () { error(T('mapa_ed_error')); });
+  }
+  function _mapaEditor(caja, clave, titulo) {
+    var actual = _mapaBuscar(clave);
+    var previo = $('esc-mapa-editor');
+    if (previo) previo.remove();
+    var sem = (actual.semafor && actual.semafor.manual)
+      ? actual.semafor.nivel : '';
+    var div = document.createElement('div');
+    div.id = 'esc-mapa-editor';
+    div.className = 'mapa-editor';
+    div.innerHTML =
+      '<h4>' + esc(T('mapa_editar_titulo', { titulo: titulo || '' })) + '</h4>' +
+      '<label>' + esc(T('mapa_ed_etiqueta')) +
+      '<input id="esc-mapa-etiqueta" maxlength="120" value="' +
+      esc(actual.etiqueta && actual.etiqueta !== actual.nombre &&
+          actual.etiqueta !== actual.tema && actual.etiqueta !== actual.titulo
+        ? actual.etiqueta : '') + '"></label>' +
+      '<label>' + esc(T('mapa_ed_nota')) +
+      '<textarea id="esc-mapa-nota" rows="3" maxlength="1000">' +
+      esc(actual.nota_autor || '') + '</textarea></label>' +
+      '<label>' + esc(T('mapa_ed_semafor')) +
+      '<select id="esc-mapa-semafor">' +
+      '<option value="">' + esc(T('mapa_ed_semafor_auto')) + '</option>' +
+      ['ok', 'alerta', 'error'].map(function (nivel) {
+        return '<option value="' + nivel + '"' +
+          (sem === nivel ? ' selected' : '') + '>' +
+          esc(T('mapa_sem_' + nivel)) + '</option>';
+      }).join('') + '</select></label>' +
+      '<div class="mapa-editor-fila">' +
+      '<label class="mapa-ed-ocultar"><input type="checkbox" ' +
+      'id="esc-mapa-oculto"' + (actual.oculto ? ' checked' : '') + '> ' +
+      esc(T('mapa_ed_ocultar')) + '</label>' +
+      '<button type="button" id="esc-mapa-guardar" class="esc-btn">' +
+      esc(T('btn_guardar')) + '</button>' +
+      '<button type="button" id="esc-mapa-cancelar" class="esc-btn2">' +
+      esc(T('btn_cancelar')) + '</button></div>';
+    caja.insertBefore(div, caja.firstChild);
+    div.scrollIntoView({ block: 'nearest' });
+    $('esc-mapa-cancelar').addEventListener('click', function () {
+      div.remove();
+    });
+    $('esc-mapa-guardar').addEventListener('click', function () {
+      _mapaGuardar({
+        clave: clave,
+        etiqueta: $('esc-mapa-etiqueta').value.trim() || null,
+        nota: $('esc-mapa-nota').value.trim() || null,
+        semafor: $('esc-mapa-semafor').value || null,
+        oculto: $('esc-mapa-oculto').checked
+      }, caja);
+    });
+  }
+  function _pintarMapa(caja) {
+    if (!window.LDMapaUniverso) { error(T('esc_error_cargar')); return; }
+    caja.innerHTML = window.LDMapaUniverso.render(E.datos.mapa, { t: T });
+    caja.querySelectorAll('[data-mapa-editar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        _mapaEditor(caja, b.getAttribute('data-mapa-editar'),
+                    b.getAttribute('data-mapa-titulo'));
+      });
+    });
+    caja.querySelectorAll('[data-mapa-semilla]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        _mapaGuardar({ clave: b.getAttribute('data-clave'),
+          semilla: b.getAttribute('data-mapa-semilla') || null }, caja);
+      });
+    });
+    caja.querySelectorAll('[data-mapa-restaurar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        _mapaGuardar({ clave: b.getAttribute('data-mapa-restaurar'),
+          oculto: false }, caja);
+      });
+    });
+  }
+  function vistaMapa(caja) {
+    cargando(T('esc_estado_cargando'));
+    api('/api/escritor/libros/' + E.libro + '/mapa-universo')
+      .then(function (r) {
+        if (r.status !== 200 || !r.datos.ok) {
+          error(T('esc_error_cargar'));
+          caja.innerHTML = '<p class="esc-vacio-txt">' +
+            esc(T('esc_error_cargar')) + '</p>';
+          return;
+        }
+        E.datos.mapa = r.datos.mapa;
+        _pintarMapa(caja);
+        estado('');
+      })
+      .catch(function () { error(T('esc_error_cargar')); });
+  }
+
   function vistaLibro(cat) {
     var caja = $('esc-cat-cuerpo');
+    if (cat === 'mapa') { vistaMapa(caja); return; }
     if (cat === 'buscar') { vistaBuscar(caja); return; }
     if (cat === 'relaciones') { vistaRelaciones(caja); return; }
     if (cat === 'documentacion') { vistaDocumentacion(caja); return; }
@@ -564,7 +704,8 @@
     caja.innerHTML = h;
     $('esc-f-cancelar').addEventListener('click', alGuardar);
     $('esc-f-guardar').addEventListener('click', function () {
-      var cuerpo = { nombre: $('esc-f-nombre').value,
+      var cuerpo = { tipo: tipo,
+                     nombre: $('esc-f-nombre').value,
                      descripcion: $('esc-f-desc').value,
                      notas: $('esc-f-notas').value };
       if (tipo === 'evento') {
@@ -1455,15 +1596,15 @@
           if (!r.datos.ok) { error(T('esc_error_cargar')); return; }
           var c = r.datos.continuidad || { hallazgos: [], total: 0 };
           if (!c.total) {
-            res.innerHTML = '<p class="esc-vacio-txt">' +
-              T('esc_continuidad_ok') + '</p>';
+            res.innerHTML = '<p>' + sem('ok', T('esc_continuidad_ok')) + '</p>';
             return;
           }
-          res.innerHTML = '<p class="esc-resumen">' +
-            T('esc_continuidad_n', { n: c.total }) + '</p><ul class="esc-lista">' +
+          res.innerHTML = '<p class="lds-sem-resumen">' +
+            sem('alerta', T('esc_continuidad_n', { n: c.total })) +
+            '</p><ul class="lds-sem-lista">' +
             c.hallazgos.map(function (f) {
-              return '<li class="esc-item"><span class="esc-chip">' +
-                esc(f.donde) + '</span> ' + esc(f.mensaje) + '</li>';
+              return '<li class="lds-sem-aviso lds-sem-aviso--alerta">' +
+                sem('alerta', f.donde) + '<p>' + esc(f.mensaje) + '</p></li>';
             }).join('') + '</ul>';
         })
         .catch(function () {
@@ -1474,12 +1615,338 @@
     estado('');
   }
 
+  /* ── Importación local de un capítulo: propuestas con pruebas ───── */
+  function cargarPropuestas() {
+    var caja = $('esc-imp-propuestas');
+    if (!caja) return;
+    caja.innerHTML = '<p class="esc-ayuda">' + T('esc_estado_cargando') + '</p>';
+    api('/api/escritor/libros/' + E.libro + '/importaciones')
+      .then(function (r) {
+        if (!r.datos.ok) {
+          caja.innerHTML = '<p class="esc-aviso">' + T('esc_error_cargar') + '</p>';
+          return;
+        }
+        pintarPropuestas(r.datos.propuestas || []);
+      })
+      .catch(function () {
+        caja.innerHTML = '<p class="esc-aviso">' + T('esc_error_cargar') + '</p>';
+      });
+  }
+
+  function pintarPropuestas(propuestas) {
+    var caja = $('esc-imp-propuestas');
+    if (!caja) return;
+    var pendientes = propuestas.filter(function (p) {
+      return p.estado === 'pendiente';
+    });
+    var html = '<h4>' + T('esc_imp_propuestas') + '</h4>';
+    if (!pendientes.length) {
+      caja.innerHTML = html + '<p class="esc-vacio-txt">' +
+        T('esc_imp_sin_propuestas') + '</p>';
+      return;
+    }
+    html += '<ul class="esc-lista">' + pendientes.map(function (p) {
+      var d = p.datos || {};
+      var tipoClave = p.tipo === 'personaje' ? 'esc_imp_personaje' :
+        (p.tipo === 'lugar' ? 'esc_imp_lugar' : 'esc_imp_escena');
+      var valor = p.tipo === 'escena' ? (d.titulo || '') : (d.nombre || '');
+      var etiqueta = p.tipo === 'escena' ?
+        T('esc_imp_titulo_escena') : T('esc_imp_nombre');
+      var meta = T('esc_imp_confianza', {
+        n: Math.round((p.confianza || 0) * 100)
+      });
+      if (d.apariciones) {
+        meta += ' · ' + T('esc_imp_apariciones', { n: d.apariciones });
+      }
+      if (d.edad) meta += ' · ' + T('esc_imp_edad', { n: d.edad });
+      var pruebas = (p.pruebas || []).map(function (prueba) {
+        return '<blockquote class="esc-imp-prueba">“' +
+          esc(prueba.fragmento) + '”</blockquote>';
+      }).join('');
+      return '<li class="esc-item esc-imp-item" data-propuesta="' + esc(p.id) + '">' +
+        '<b>' + T(tipoClave) + '</b> ' +
+        sem(semNivel('nivelConfianza', p.confianza), meta) + ' ' +
+        '<label>' + etiqueta +
+        '<input class="esc-imp-valor" value="' + esc(valor) + '"></label>' +
+        (p.tipo === 'escena' ?
+          '<label>' + T('esc_imp_resumen') +
+          '<textarea class="esc-imp-resumen" rows="3">' +
+          esc(d.resumen || '') + '</textarea></label>' : '') +
+        '<p class="esc-ayuda">' + T('esc_imp_pruebas') + '</p>' + pruebas +
+        '<div class="esc-form-fila">' +
+        '<button class="esc-btn" data-imp-aceptar="' + esc(p.id) + '">' +
+        T('esc_imp_aceptar') + '</button>' +
+        '<button class="esc-btn2" data-imp-rechazar="' + esc(p.id) + '">' +
+        T('esc_imp_rechazar') + '</button></div></li>';
+    }).join('') + '</ul>';
+    caja.innerHTML = html;
+
+    caja.querySelectorAll('[data-imp-aceptar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var item = b.closest('[data-propuesta]');
+        var propuesta = pendientes.filter(function (p) {
+          return p.id === b.getAttribute('data-imp-aceptar');
+        })[0];
+        var valor = item.querySelector('.esc-imp-valor').value.trim();
+        var cuerpo = {};
+        if (propuesta.tipo === 'escena') {
+          cuerpo.titulo = valor;
+          cuerpo.resumen = item.querySelector('.esc-imp-resumen').value.trim();
+        } else {
+          cuerpo.nombre = valor;
+        }
+        b.disabled = true;
+        api('/api/escritor/libros/' + E.libro + '/propuestas/' +
+            propuesta.id + '/aceptar',
+            { method: 'POST', body: JSON.stringify(cuerpo) })
+          .then(function (r) {
+            if (r.datos.ok) {
+              estado(T('esc_imp_aceptada'), 'guardado');
+              cargarPropuestas();
+    (function () {
+      function nitRes(texto) {
+        var el = $('esc-nit-res'); if (el) el.textContent = texto;
+      }
+      function nitHtml(html) {
+        var el = $('esc-nit-res'); if (el) el.innerHTML = html;
+      }
+      /* Assessor: avisos estructurats amb semàfor per severitat
+         (crítica = vermell, moderada/menor = taronja; sense avisos =
+         verd). Abans això sortia com a JSON cru en un <pre>. */
+      function nitAsesor(a) {
+        var avisos = a.avisos || [];
+        var res = a.resumen || {};
+        if (!avisos.length) {
+          nitHtml('<p>' + sem('ok', T('sem_sin_avisos')) + '</p>');
+          return;
+        }
+        var html = '<p class="lds-sem-resumen">' +
+          sem(res.criticas ? 'error' : 'alerta',
+              T('sem_avisos_n', { n: avisos.length }));
+        ['critica', 'moderada', 'menor'].forEach(function (sev) {
+          var n = res[sev + 's'] || avisos.filter(function (x) {
+            return x.severidad === sev; }).length;
+          if (n) html += sem(semNivel('nivelSeveridad', sev),
+                             T('sem_sev_' + sev) + ': ' + n);
+        });
+        html += '</p><ul class="lds-sem-lista">' + avisos.map(function (x) {
+          var nivel = semNivel('nivelSeveridad', x.severidad);
+          var pruebas = (x.pruebas || []).map(function (pr) {
+            return '<blockquote class="esc-imp-prueba">“' +
+              esc(pr.fragmento || '') + '”</blockquote>';
+          }).join('');
+          var corr = x.correccion || {};
+          return '<li class="lds-sem-aviso lds-sem-aviso--' + nivel + '">' +
+            sem(nivel, T('sem_sev_' + (x.severidad || 'menor'))) +
+            '<p><b>' + esc(x.que_pasa || '') + '</b></p>' +
+            (x.por_que_importa ? '<p>' + esc(x.por_que_importa) + '</p>' : '') +
+            pruebas +
+            (corr.descripcion ? '<p>' + esc(corr.descripcion) + '</p>' : '') +
+            (corr.texto_propuesto
+              ? '<p><i>' + esc(corr.texto_propuesto) + '</i></p>' : '') +
+            '</li>';
+        }).join('') + '</ul>';
+        nitHtml(html);
+      }
+      /* Gènere + confiança: badge segons la confiança real del motor;
+         si el motor el marca dubtós, mai surt verd. */
+      function nitGenero(g, comentario) {
+        var pct = Math.round((g.confianza || 0) * 100);
+        var nivel = semNivel('nivelConfianza', g.confianza, g.dudoso);
+        var clave = window.LDSemafor
+          ? window.LDSemafor.claveConfianza(g.confianza, g.dudoso)
+          : 'sem_conf_media';
+        nitHtml('<p class="lds-sem-resumen">' +
+          sem(nivel, (g.etiqueta || '') + ' · ' + pct + ' % · ' + T(clave)) +
+          '</p>' + (g.nota ? '<p>' + esc(g.nota) + '</p>' : '') +
+          (comentario ? '<p>' + esc(comentario) + '</p>' : ''));
+      }
+      function nitJson(r) {
+        if (!r.datos.ok) {
+          nitHtml('<p>' + sem('error', r.datos.error || T('esc_error_cargar')) + '</p>');
+          return;
+        }
+        var d = r.datos;
+        if (d.recomendacion && d.recomendacion.estado === 'opt_out') {
+          nitRes(T('esc_reco_optout')); return;
+        }
+        if (d.recomendacion && d.recomendacion.recomendacion) {
+          var r = d.recomendacion.recomendacion, g = r.gancho || {};
+          nitRes(r.titulo + ' — ' + r.autor + ' (' + r.ano_publicacion + ')\n\n'
+            + (g.por_que_captiva || '') + '\n\n'
+            + (g.tema || '') + '\n' + (g.recurso_o_idea_clave || '') + '\n\n'
+            + (g.pregunta_para_pensar || '') + '\n\n'
+            + T('esc_reco_correo_nota'));
+          return;
+        }
+        if (d.preferencias) { nitRes(T('esc_reco_guardat')); return; }
+        if (d.gancho && d.gancho.texto_gancho) { nitRes(d.gancho.texto_gancho); return; }
+        if (d.asesor) { nitAsesor(d.asesor); return; }
+        if (d.genero && d.analisis && d.analisis.comentario_redactado) {
+          nitGenero(d.genero, d.analisis.comentario_redactado); return;
+        }
+        if (d.genero) { nitGenero(d.genero, ''); return; }
+        nitRes(JSON.stringify(d, null, 2).slice(0, 30000));
+      }
+      function nitGet(ruta) {
+        nitHtml('<p>' + sem('alerta', T('sem_en_curso')) + ' ' +
+                esc(T('esc_estado_cargando')) + '</p>');
+        api(ruta).then(nitJson).catch(function () { nitHtml('<p>' + sem('error', T('esc_error_cargar')) + '</p>'); });
+      }
+      var base = '/api/escritor/libros/' + E.libro;
+      $('esc-nit-asesor').addEventListener('click', function () { nitGet(base + '/asesor'); });
+      $('esc-nit-gancho').addEventListener('click', function () { nitGet(base + '/gancho'); });
+      $('esc-nit-salida').addEventListener('click', function () { nitGet(base + '/salida-editorial'); });
+      $('esc-nit-reco').addEventListener('click', function () { nitGet('/api/recomendacion-semanal'); });
+      function nitRecoPref(activo) {
+        nitHtml('<p>' + sem('alerta', T('sem_en_curso')) + ' ' +
+                esc(T('esc_estado_cargando')) + '</p>');
+        /* Opt-in explícit (2026-12-23): apuntar-se desa el consentiment
+           de correu setmanal i l'idioma de la interfície; donar-se de
+           baixa ho apaga tot. Sense apuntar-se, cap correu. */
+        var idioma = (window.i18n && window.i18n.idioma)
+          ? window.i18n.idioma() : 'ca';
+        api('/api/recomendacion-semanal/preferencias', {
+          method: 'POST',
+          body: JSON.stringify({ activo: activo,
+                                 correo_consentimiento: activo,
+                                 idioma: idioma })
+        }).then(function (r) {
+          if (r.datos && r.datos.ok) {
+            nitRes(T(activo ? 'esc_reco_alta_ok' : 'esc_reco_baja_ok'));
+          } else { nitJson(r); }
+        }).catch(function () { nitHtml('<p>' + sem('error', T('esc_error_cargar')) + '</p>'); });
+      }
+      $('esc-nit-reco-on').addEventListener('click', function () { nitRecoPref(true); });
+      $('esc-nit-reco-off').addEventListener('click', function () { nitRecoPref(false); });
+      $('esc-nit-analisis').addEventListener('click', function () {
+        nitHtml('<p>' + sem('alerta', T('sem_en_curso')) + ' ' +
+                esc(T('esc_estado_cargando')) + '</p>');
+        api(base + '/analisis-texto', { method: 'POST', body: JSON.stringify({}) })
+          .then(nitJson).catch(function () { nitHtml('<p>' + sem('error', T('esc_error_cargar')) + '</p>'); });
+      });
+      $('esc-nit-libro').addEventListener('click', function () {
+        var f = $('esc-nit-archivo').files[0];
+        if (!f) { nitRes(T('esc_nit_archivo')); return; }
+        nitHtml('<p>' + sem('alerta', T('sem_en_curso')) + ' ' +
+                esc(T('esc_estado_cargando')) + '</p>');
+        var fd = new FormData(); fd.append('archivo', f);
+        fetch(base + '/libro-completo', { method: 'POST', body: fd,
+          credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { nitJson({ datos: d }); })
+          .catch(function () { nitHtml('<p>' + sem('error', T('esc_error_cargar')) + '</p>'); });
+      });
+    })();
+            } else {
+              estado(r.datos.error || T('esc_error_cargar'), 'error');
+              b.disabled = false;
+            }
+          })
+          .catch(function () {
+            estado(T('esc_error_cargar'), 'error');
+            b.disabled = false;
+          });
+      });
+    });
+    caja.querySelectorAll('[data-imp-rechazar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        api('/api/escritor/libros/' + E.libro + '/propuestas/' +
+            b.getAttribute('data-imp-rechazar') + '/rechazar',
+            { method: 'POST', body: '{}' })
+          .then(function (r) {
+            if (r.datos.ok) {
+              estado(T('esc_imp_rechazada'), 'guardado');
+              cargarPropuestas();
+            } else {
+              estado(r.datos.error || T('esc_error_cargar'), 'error');
+              b.disabled = false;
+            }
+          })
+          .catch(function () {
+            estado(T('esc_error_cargar'), 'error');
+            b.disabled = false;
+          });
+      });
+    });
+  }
+
   /* ── Análisis: números reales calculados en el servidor ──────────── */
   function vistaAnalisis(caja) {
     caja.innerHTML = '<h3>' + T('esc_cat_analisis') + '</h3>' +
+      '<div class="esc-form esc-imp-form">' +
+      '<h4>' + T('esc_imp_titulo') + '</h4>' +
+      '<p class="esc-ayuda">' + T('esc_imp_ayuda') + '</p>' +
+      '<label>' + T('esc_imp_capitulo') +
+      '<input id="esc-imp-titulo" maxlength="120"></label>' +
+      '<label>' + T('esc_imp_idioma') +
+      '<select id="esc-imp-idioma">' +
+      '<option value="">' + T('esc_imp_auto') + '</option>' +
+      '<option value="ca">Català</option>' +
+      '<option value="es">Castellano</option>' +
+      '<option value="en">English</option></select></label>' +
+      '<label>' + T('esc_imp_texto') +
+      '<textarea id="esc-imp-texto" rows="10"></textarea></label>' +
+      '<div class="esc-form-fila"><button id="esc-imp-boton" class="esc-btn">' +
+      T('esc_imp_boton') + '</button></div>' +
+      '<p id="esc-imp-msg" class="esc-form-msg"></p></div>' +
+      '<div id="esc-imp-propuestas"></div>' +
+      '<div class="esc-form esc-nit-form"><h4>' + T('esc_nit_titulo') + '</h4>' +
+      '<p class="esc-ayuda">' + T('esc_nit_ayuda') + '</p>' +
+      '<label>' + T('esc_nit_archivo') +
+      '<input id="esc-nit-archivo" type="file" accept=".docx,.epub,.txt,.md"></label>' +
+      '<div class="esc-form-fila">' +
+      '<button id="esc-nit-libro" class="esc-btn">' + T('esc_nit_libro') + '</button>' +
+      '<button id="esc-nit-asesor" class="esc-btn2">' + T('esc_nit_asesor') + '</button>' +
+      '<button id="esc-nit-analisis" class="esc-btn2">' + T('esc_nit_analisis') + '</button>' +
+      '<button id="esc-nit-gancho" class="esc-btn2">' + T('esc_nit_gancho') + '</button>' +
+      '<button id="esc-nit-salida" class="esc-btn2">' + T('esc_nit_salida') + '</button>' +
+      '<button id="esc-nit-reco" class="esc-btn2">' + T('esc_nit_reco') + '</button>' +
+      '<button id="esc-nit-reco-on" class="esc-btn2">' + T('esc_reco_on') + '</button>' +
+      '<button id="esc-nit-reco-off" class="esc-btn2">' + T('esc_reco_off') + '</button></div>' +
+      '<p class="esc-ayuda">' + T('esc_reco_correo_nota') + '</p>' +
+      '<div id="esc-nit-res" class="esc-nit-res" aria-live="polite"></div></div>' +
       '<p class="esc-ayuda">' + T('esc_analisis_ayuda') + '</p>' +
       '<div id="esc-an-res" class="esc-analisis">' +
-      T('esc_estado_cargando') + '</div>';
+      T('esc_estado_cargando') + '</div>' +
+      '<div class="esc-form-fila" style="margin-top:12px">' +
+      '<button id="esc-cal-btn" class="esc-btn2">' +
+      T('esc_calman_btn') + '</button></div>' +
+      '<p class="esc-ayuda">' + T('esc_calman_nota') + '</p>' +
+      '<div id="esc-cal-res"></div>';
+    $('esc-imp-boton').addEventListener('click', function () {
+      var boton = $('esc-imp-boton');
+      var msg = $('esc-imp-msg');
+      boton.disabled = true;
+      msg.textContent = T('esc_estado_cargando');
+      api('/api/escritor/libros/' + E.libro + '/importaciones', {
+        method: 'POST',
+        body: JSON.stringify({
+          titulo: $('esc-imp-titulo').value.trim(),
+          idioma: $('esc-imp-idioma').value,
+          texto: $('esc-imp-texto').value
+        })
+      }).then(function (r) {
+        boton.disabled = false;
+        if (!r.datos.ok) {
+          msg.textContent = r.datos.error || T('esc_error_cargar');
+          msg.className = 'esc-form-msg esc-form-msg--error';
+          return;
+        }
+        msg.textContent = T('esc_imp_importado', {
+          n: (r.datos.propuestas || []).length
+        });
+        msg.className = 'esc-form-msg';
+        $('esc-imp-texto').value = '';
+        pintarPropuestas(r.datos.propuestas || []);
+      }).catch(function () {
+        boton.disabled = false;
+        msg.textContent = T('esc_error_cargar');
+        msg.className = 'esc-form-msg esc-form-msg--error';
+      });
+    });
+    cargarPropuestas();
     api('/api/escritor/libros/' + E.libro + '/analisis')
       .then(function (r) {
         var res = $('esc-an-res');
@@ -1508,8 +1975,8 @@
             T('esc_analisis_largo', { t: a.capitulo_mas_largo }) + '</p>';
         }
         if (a.capitulos_vacios && a.capitulos_vacios.length) {
-          html += '<p class="esc-aviso">' +
-            T('esc_analisis_vacios', { n: a.capitulos_vacios.length }) + '</p>';
+          html += '<p>' + sem('alerta',
+            T('esc_analisis_vacios', { n: a.capitulos_vacios.length })) + '</p>';
         }
         res.innerHTML = html;
       })
@@ -1517,14 +1984,7 @@
         var res = $('esc-an-res');
         if (res) res.innerHTML = T('esc_error_cargar');
       });
-    // ── Calidad del manuscrito (No AI Slop literario, LOCAL y sin coste) ──
-    // No modifica nada por sí sola: el usuario aplica cada cambio y se guarda
-    // una versión antes.
-    caja.innerHTML += '<div class=\"esc-form-fila\" style=\"margin-top:12px\">' +
-      '<button id=\"esc-cal-btn\" class=\"esc-btn2\">' +
-      T('esc_calman_btn') + '</button></div>' +
-      '<p class=\"esc-ayuda\">' + T('esc_calman_nota') + '</p>' +
-      '<div id=\"esc-cal-res\"></div>';
+    // Calidad del manuscrito: local, propone y no modifica por sí sola.
     $('esc-cal-btn').addEventListener('click', function () { calidadManuscrito(); });
     estado('');
   }
@@ -1544,15 +2004,16 @@
           T('esc_calman_resumen', { n: res.capitulos_analizados || 0,
                                      h: res.hallazgos || 0 }) + '</p>';
         if (!hs.length) {
-          html += '<p class=\"esc-vacio-txt\">' + T('esc_calman_vacia') + '</p>';
+          html += '<p>' + sem('ok', T('esc_calman_vacia')) + '</p>';
           caja.innerHTML = html;
           return;
         }
         html += '<ul class=\"esc-lista\">';
         hs.forEach(function (h, i) {
           html += '<li class=\"esc-item esc-cal-item\">' +
+            sem(semNivel('nivelGravedad', h.gravedad), h.gravedad) + ' ' +
             '<b>' + T('esc_calman_capitulo') + ' ' + esc(h.capitulo_titulo) +
-            '</b> · ' + esc(h.codigo) + ' · <i>' + esc(h.gravedad) + '</i>' +
+            '</b> · ' + esc(h.codigo) +
             '<p class=\"esc-cal-frag\">“' + esc(h.fragmento) + '”</p>' +
             '<p class=\"esc-ayuda\">' + esc(h.motivo) + '</p>' +
             '<div class=\"esc-form-fila\">' +
@@ -1644,6 +2105,11 @@
       '<p id="esc-d-msg" class="esc-form-msg"></p>' +
       '<div id="esc-d-lista" class="esc-ia-resp" hidden></div>' +
       '</div>';
+
+    /* ── Edició de PDF (2026-12-23): panell propi, sense estat ── */
+    if (window.LDPdfEditar) {
+      window.LDPdfEditar.pintar(caja, { T: T, esc: esc, sem: sem });
+    }
 
     function dmsg(txt, tipo) {
       var m = $('esc-d-msg');

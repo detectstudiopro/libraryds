@@ -68,7 +68,7 @@
                     <!-- Buscador de acciones (v2.7.0, Bloque D): atajo Cmd+K en
                          escritorio y este botón en iPhone. Respeta permisos. -->
                     <button class="btn-config" id="btn-paleta" data-i18n-title="tt_acciones" title="Buscar acciones (Ctrl+K)"
-                            aria-keyshortcuts="Control+K" aria-haspopup="dialog">🔍</button>
+                            aria-keyshortcuts="Control+K" aria-haspopup="dialog"><img class="ico-ui ico-header" src="img/iconos-ui/paleta-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
                 </div>
             </div>
             <div class="header-actions">
@@ -76,7 +76,7 @@
                      el servidor confirma rol «admin» (auth.js → pintarCabecera),
                      igual que el botón de administración de SkateDS. Así un
                      fallo de JS o de red nunca deja ver la rueda a un Free/Pro. -->
-                <button class="btn-config" id="btn-abrir-admin" style="display:none" data-i18n="nav_admin">⚙️</button>
+                <button class="btn-config" id="btn-abrir-admin" style="display:none" title="Administración"><img class="ico-ui ico-header" src="img/iconos-ui/admin-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
             </div>
         </header>
 
@@ -84,12 +84,12 @@
         <div class="ribbon" id="ribbon">
             <div class="ribbon-grupo" data-grupo="PORTAPAPELES">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_portapapeles">PORTAPAPELES</span>
-                <button class="ribbon-btn" id="rb-cortar" data-i18n-title="ribbon_cortar" title="Cortar">✂️<span data-i18n="ribbon_cortar">Cortar</span></button>
-                <button class="ribbon-btn" id="rb-copiar" data-i18n-title="ribbon_copiar" title="Copiar">📋<span data-i18n="ribbon_copiar">Copiar</span></button>
-                <button class="ribbon-btn" id="rb-pegar" data-i18n-title="ribbon_pegar" title="Pegar">📌<span data-i18n="ribbon_pegar">Pegar</span></button>
+                <button class="ribbon-btn" id="rb-cortar" data-i18n-title="ribbon_cortar" title="Cortar"><img class="ico-ui" src="img/iconos-ui/cortar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_cortar">Cortar</span></button>
+                <button class="ribbon-btn" id="rb-copiar" data-i18n-title="ribbon_copiar" title="Copiar"><img class="ico-ui" src="img/iconos-ui/copiar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_copiar">Copiar</span></button>
+                <button class="ribbon-btn" id="rb-pegar" data-i18n-title="ribbon_pegar" title="Pegar"><img class="ico-ui" src="img/iconos-ui/pegar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_pegar">Pegar</span></button>
                 <span class="ribbon-sep"></span>
-                <button class="ribbon-btn" id="rb-deshacer" data-i18n-title="ribbon_deshacer" title="Deshacer">↩️<span data-i18n="ribbon_deshacer">Deshacer</span></button>
-                <button class="ribbon-btn" id="rb-rehacer" data-i18n-title="ribbon_rehacer" title="Rehacer">↪️<span data-i18n="ribbon_rehacer">Rehacer</span></button>
+                <button class="ribbon-btn" id="rb-deshacer" data-i18n-title="ribbon_deshacer" title="Deshacer"><img class="ico-ui" src="img/iconos-ui/deshacer.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_deshacer">Deshacer</span></button>
+                <button class="ribbon-btn" id="rb-rehacer" data-i18n-title="ribbon_rehacer" title="Rehacer"><img class="ico-ui" src="img/iconos-ui/rehacer.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_rehacer">Rehacer</span></button>
             </div>
             <div class="ribbon-grupo" data-grupo="TEXTO">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_texto">TEXTO</span>
@@ -105,21 +105,21 @@
                 <button class="ribbon-btn ribbon-i" id="rb-cursiva" data-i18n-title="ribbon_cursiva" title="Cursiva"><i>I</i></button>
                 <button class="ribbon-btn ribbon-u" id="rb-subrayado" data-i18n-title="ribbon_subrayado" title="Subrayado"><u>U</u></button>
                 <button class="ribbon-btn ribbon-s" id="rb-tachado" data-i18n-title="ribbon_tachado" title="Tachado"><s>S</s></button>
-                <button class="ribbon-btn" id="rb-color" data-i18n-title="tt_color" title="Color del texto">🅰️<span data-i18n="ribbon_color">Color</span></button>
-                <button class="ribbon-btn" id="rb-resaltado" data-i18n-title="tt_resaltado" title="Resaltado">🖍️<span data-i18n="ribbon_resaltar">Resaltar</span></button>
+                <button class="ribbon-btn" id="rb-color" data-i18n-title="tt_color" title="Color del texto"><img class="ico-ui" src="img/iconos-ui/color.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_color">Color</span></button>
+                <button class="ribbon-btn" id="rb-resaltado" data-i18n-title="tt_resaltado" title="Resaltado"><img class="ico-ui" src="img/iconos-ui/resaltado.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_resaltar">Resaltar</span></button>
             </div>
             <div class="ribbon-grupo" data-grupo="PÁRRAFO">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_parrafo">PÁRRAFO</span>
-                <button class="ribbon-btn" id="rb-izquierda" data-i18n-title="ribbon_izquierda" title="Alinear a la izquierda">⬅️</button>
-                <button class="ribbon-btn" id="rb-centro" data-i18n-title="ribbon_centrar" title="Centrar">↔️</button>
-                <button class="ribbon-btn" id="rb-derecha" data-i18n-title="ribbon_derecha" title="Alinear a la derecha">➡️</button>
-                <button class="ribbon-btn" id="rb-justificar" data-i18n-title="ribbon_justificar" title="Justificar">▤</button>
+                <button class="ribbon-btn" id="rb-izquierda" data-i18n-title="ribbon_izquierda" title="Alinear a la izquierda"><img class="ico-ui" src="img/iconos-ui/izquierda.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
+                <button class="ribbon-btn" id="rb-centro" data-i18n-title="ribbon_centrar" title="Centrar"><img class="ico-ui" src="img/iconos-ui/centro.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
+                <button class="ribbon-btn" id="rb-derecha" data-i18n-title="ribbon_derecha" title="Alinear a la derecha"><img class="ico-ui" src="img/iconos-ui/derecha.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
+                <button class="ribbon-btn" id="rb-justificar" data-i18n-title="ribbon_justificar" title="Justificar"><img class="ico-ui" src="img/iconos-ui/justificar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
                 <span class="ribbon-sep"></span>
-                <button class="ribbon-btn" id="rb-menos-sangria" data-i18n-title="ribbon_sangria_menos" title="Reducir sangría">⇤</button>
-                <button class="ribbon-btn" id="rb-mas-sangria" data-i18n-title="ribbon_sangria_mas" title="Aumentar sangría">⇥</button>
+                <button class="ribbon-btn" id="rb-menos-sangria" data-i18n-title="ribbon_sangria_menos" title="Reducir sangría"><img class="ico-ui" src="img/iconos-ui/sangria-menos.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
+                <button class="ribbon-btn" id="rb-mas-sangria" data-i18n-title="ribbon_sangria_mas" title="Aumentar sangría"><img class="ico-ui" src="img/iconos-ui/sangria-mas.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
                 <span class="ribbon-sep"></span>
-                <button class="ribbon-btn" id="rb-vinetas" data-i18n-title="tt_vietas" title="Viñetas">•—</button>
-                <button class="ribbon-btn" id="rb-numeracion" data-i18n-title="tt_numeracion" title="Numeración">1.≡</button>
+                <button class="ribbon-btn" id="rb-vinetas" data-i18n-title="tt_vietas" title="Viñetas"><img class="ico-ui" src="img/iconos-ui/vinetas.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
+                <button class="ribbon-btn" id="rb-numeracion" data-i18n-title="tt_numeracion" title="Numeración"><img class="ico-ui" src="img/iconos-ui/numeracion.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></button>
             </div>
             <div class="ribbon-grupo" data-grupo="ESTILOS">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_estilos">ESTILOS</span>
@@ -132,16 +132,24 @@
             </div>
             <div class="ribbon-grupo" data-grupo="REVISAR">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_revisar">REVISAR</span>
-                <button class="ribbon-btn" id="rb-leer" data-i18n-title="tt_leer" title="Leer en voz alta">🔊<span data-i18n="ribbon_leer">Leer</span></button>
-                <button class="ribbon-btn" id="rb-ortografia" data-i18n-title="correccion_ortografia" title="Ortografía y gramática">Aa✓<span data-i18n="ribbon_ortografia">Ortografía</span></button>
-                <button class="ribbon-btn" id="rb-traducir" data-i18n-title="ribbon_traducir" title="Traducir">🌐<span data-i18n="ribbon_traducir">Traducir</span></button>
-                <button class="ribbon-btn" id="rb-idioma" data-i18n-title="tt_idioma_doc" title="Idioma del documento">🗣️<span data-i18n="ribbon_idioma">Idioma</span></button>
-                <button class="ribbon-btn" id="rb-comentario" data-i18n-title="ribbon_comentario" title="Comentario">💬<span data-i18n="ribbon_comentario">Comentario</span></button>
-                <button class="ribbon-btn" id="rb-contar" data-i18n-title="tt_contar" title="Contar palabras">🔢<span data-i18n="ribbon_contar">Contar</span></button>
+                <button class="ribbon-btn" id="rb-leer" data-i18n-title="tt_leer" title="Leer en voz alta"><img class="ico-ui" src="img/iconos-ui/leer.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_leer">Leer</span></button>
+                <button class="ribbon-btn" id="rb-ortografia" data-i18n-title="correccion_ortografia" title="Ortografía y gramática"><img class="ico-ui" src="img/iconos-ui/ortografia.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_ortografia">Ortografía</span></button>
+                <button class="ribbon-btn" id="rb-traducir" data-i18n-title="ribbon_traducir" title="Traducir"><img class="ico-ui" src="img/iconos-ui/traducir.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_traducir">Traducir</span></button>
+                <button class="ribbon-btn" id="rb-idioma" data-i18n-title="tt_idioma_doc" title="Idioma del documento"><img class="ico-ui" src="img/iconos-ui/idioma.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_idioma">Idioma</span></button>
+                <button class="ribbon-btn" id="rb-comentario" data-i18n-title="ribbon_comentario" title="Comentario"><img class="ico-ui" src="img/iconos-ui/comentario.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_comentario">Comentario</span></button>
+                <button class="ribbon-btn" id="rb-contar" data-i18n-title="tt_contar" title="Contar palabras"><img class="ico-ui" src="img/iconos-ui/contar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_contar">Contar</span></button>
+            </div>
+            <div class="ribbon-grupo" data-grupo="INSERTAR">
+    <span class="ribbon-grupo-tit" data-i18n="ribbon_insertar">INSERTAR</span>
+                <button class="ribbon-btn" id="btn-firma" data-i18n-title="doc_firma_title" title="Poner tu firma en el documento"><img class="ico-ui" src="img/iconos-ui/firma.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="doc_firma">Firma</span></button>
+                <button class="ribbon-btn" id="btn-dibujo" data-i18n-title="doc_dibujo_title" title="Dibujar e insertar en el documento"><img class="ico-ui" src="img/iconos-ui/dibujo.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="doc_dibujo">Dibujo</span></button>
+                <button class="ribbon-btn" id="btn-imagen" data-i18n-title="doc_imagen_title" title="Insertar una imagen o un gráfico"><img class="ico-ui" src="img/iconos-ui/imagen.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="doc_imagen">Imagen</span></button>
             </div>
             <div class="ribbon-grupo" data-grupo="VISTAS">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_vistas">VISTAS</span>
-                <select class="ribbon-combo" id="rb-vistas" data-i18n-title="tt_vista" title="Vista del documento: Libro, Páginas o Tipografía">
+                <select class="ribbon-combo" id="rb-vistas" data-i18n-title="tt_vista" title="Vista del documento: Documento, Original, Libro, Páginas o Tipografía">
+                    <option value="documento" data-i18n="ribbon_vista_documento">Documento</option>
+                    <option value="original" data-i18n="ribbon_vista_original">Original</option>
                     <option value="libro" data-i18n="ribbon_vista_libro">Libro</option>
                     <option value="paginas" data-i18n="ribbon_vista_paginas">Páginas</option>
                     <option value="tipografia" data-i18n="ribbon_vista_tipografia">Tipografía</option>
@@ -149,35 +157,39 @@
             </div>
             <div class="ribbon-grupo" data-grupo="AYUDA">
     <span class="ribbon-grupo-tit" data-i18n="ribbon_ayuda">AYUDA</span>
-                <button class="ribbon-btn" id="rb-lectura" data-i18n-title="tt_lectura" title="Modo lectura sin distracciones" aria-pressed="false">📖<span data-i18n="ribbon_lectura">Lectura</span></button>
+                <button class="ribbon-btn" id="rb-lectura" data-i18n-title="tt_lectura" title="Modo lectura sin distracciones" aria-pressed="false"><img class="ico-ui" src="img/iconos-ui/lectura.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_lectura">Lectura</span></button>
                 <!-- SEO-MANUAL-PUBLICO-001 (v3.20.22): enlace HTML real al manual.
                      Antes era un <button> con window.open(): sin atributo href no hay
                      URL que un buscador pueda descubrir ni el enlace funciona sin
                      JavaScript (teclado, ratón y móvil abren el <a> igual). -->
                 <a class="ribbon-btn" id="rb-manual" href="manual/index.html"
                    target="_blank" rel="noopener"
-                   data-i18n-title="ribbon_manual_btn" title="Manual">📖<span data-i18n="ribbon_manual_btn">Manual</span></a>
-                <button class="ribbon-btn" id="rb-ayuda" data-i18n-title="ribbon_ayuda_btn" title="Ayuda">❓<span data-i18n="ribbon_ayuda_btn">Ayuda</span></button>
+                   data-i18n-title="ribbon_manual_btn" title="Manual"><img class="ico-ui" src="img/iconos-ui/manual.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_manual_btn">Manual</span></a>
+                <button class="ribbon-btn" id="rb-ayuda" data-i18n-title="ribbon_ayuda_btn" title="Ayuda"><img class="ico-ui" src="img/iconos-ui/ayuda.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ribbon_ayuda_btn">Ayuda</span></button>
             </div>
         </div>
 
         <nav class="app-nav">
-            <button class="nav-btn active" data-panel="documento"><span class="nav-icon">📄</span><span data-i18n="nav_solo_documento"> Documento</span></button>
-            <button class="nav-btn" data-panel="editorial"><span class="nav-icon">📊</span><span data-i18n="nav_solo_editorial"> Editorial</span></button>
-            <button class="nav-btn" data-panel="literario"><span class="nav-icon">✨</span><span data-i18n="nav_solo_literario"> Literario</span></button>
-            <button class="nav-btn" data-panel="correccion"><span class="nav-icon">🔤</span><span data-i18n="correccion_titulo"> Corrección</span></button>
-            <button class="nav-btn" data-panel="traducciones"><span class="nav-icon">🌐</span><span data-i18n="nav_traduccion"> Traducciones</span></button>
-            <button class="nav-btn" data-panel="ia"><span class="nav-icon">🤖</span><span data-i18n="nav_solo_ia"> Análisis IA</span></button>
-            <button class="nav-btn" data-panel="consultas"><span class="nav-icon">💬</span><span data-i18n="nav_consultas"> Consultas IA</span></button>
-              <button class="nav-btn" data-panel="escritor"><span class="nav-icon">✍️</span><span data-i18n="nav_escritor"> Escritor</span></button>
+            <button class="nav-btn active" data-panel="documento"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/documento-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_solo_documento"> Documento</span></button>
+            <button class="nav-btn" data-panel="editorial"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/editorial-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_solo_editorial"> Editorial</span></button>
+            <button class="nav-btn" data-panel="literario"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/literario-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_solo_literario"> Literario</span></button>
+            <button class="nav-btn" data-panel="correccion"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/correccion-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="correccion_titulo"> Corrección</span></button>
+            <button class="nav-btn" data-panel="traducciones"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/traducciones-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_traduccion"> Traducciones</span></button>
+            <button class="nav-btn" data-panel="ia"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/ia-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_solo_ia"> Análisis IA</span></button>
+            <button class="nav-btn" data-panel="consultas"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/consultas-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_consultas"> Consultas IA</span></button>
+              <button class="nav-btn" data-panel="escritor"><span class="nav-icon"><img class="ico-ui ico-nav" src="img/iconos-ui/escritor-clar.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"></span><span data-i18n="nav_escritor"> Escritor</span></button>
         </nav>
+
+        <!-- Semàfor visual (2026-12-23): llegenda verd/taronja/vermell,
+             la pinta frontend/semafor.js en l'idioma actiu. -->
+        <div id="lds-semafor-leyenda" class="lds-sem-leyenda" role="note"></div>
 
         <main class="app-main">
             <div class="panels">
                 <!-- Panel Documento -->
                 <div class="panel active" id="panel-documento">
                     <div class="panel-header panel-header-documento">
-                        <h2 data-i18n="nav_documento">📄 Documento</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/documento.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="nav_documento">Documento</span></h2>
                             <p class="panel-desc" data-i18n="panel_documento_desc">Tu espacio de trabajo: carga o escribe el texto y, desde aquí, corrígelo, tradúcelo, analízalo y expórtalo.</p>
                         <div class="panel-tools">
                             <div class="doc-tools-izq">
@@ -188,7 +200,7 @@
                                     <span id="file-name" data-i18n="doc_sin_archivo">Ningún archivo cargado</span><span id="caja-original"></span>
                                 </div>
                                 <label for="file-upload" class="btn-accion" data-i18n="doc_seleccionar">📁 Seleccionar archivo</label>
-                                <input type="file" id="file-upload" class="input-file-oculto" accept=".txt,.md,.csv,.xlsx,.ods,.docx,.pdf,.rtf,.odt,.png,.jpg,.jpeg,.tif,.tiff,.jp2,.webp,.bmp,.heic,.heif">
+                                <input type="file" id="file-upload" class="input-file-oculto" accept=".txt,.md,.csv,.xlsx,.ods,.docx,.pdf,.rtf,.odt,.odp,.epub,.pptx,.png,.jpg,.jpeg,.tif,.tiff,.jp2,.webp,.bmp,.heic,.heif">
                                 <div id="lib-contador-documento" class="leyenda"></div>
                                 <!-- Capa lingüística (v2.5.15): idioma predominante y
                                      distribución detectada del documento cargado. -->
@@ -204,14 +216,55 @@
                     </div>
                     <div class="info-box" id="doc-info" style="display:none;"></div>
                     <div class="panel-content">
-                        <div id="doc-editor" class="doc-editor vista-libro" contenteditable="true" spellcheck="false" role="textbox" aria-label="Contenido del documento"></div>
+                        <div id="doc-editor" class="doc-editor vista-documento" contenteditable="true" spellcheck="false" role="textbox" aria-label="Contenido del documento"></div>
+                        <!-- v3.25.0: vista LIBRO (lector de dos páginas con paso de
+                             hoja). NO duplica el documento: pinta el texto de
+                             #doc-editor, que sigue siendo el de verdad (los
+                             análisis, la corrección y el guardado leen de ahí). -->
+                        <div class="libro-marco" id="libro-marco" hidden>
+                            <div class="libro-barra">
+                                <button type="button" class="libro-nav" id="libro-indice-btn" data-i18n-title="libro_indice_titulo" title="Índice del libro" aria-expanded="false">☰</button>
+                                <button type="button" class="libro-nav" id="libro-inicio" data-i18n-title="libro_ir_inicio" title="Ir al principio" aria-label="Ir al principio">⏮</button>
+                                <button type="button" class="libro-nav" id="libro-prev" data-i18n-title="libro_anterior" title="Página anterior" aria-label="Página anterior">‹</button>
+                                <span class="libro-estado" id="libro-estado" aria-live="polite"></span>
+                                <button type="button" class="libro-nav" id="libro-next" data-i18n-title="libro_siguiente" title="Página siguiente" aria-label="Página siguiente">›</button>
+                                <button type="button" class="libro-nav" id="libro-fin" data-i18n-title="libro_ir_final" title="Ir al final" aria-label="Ir al final">⏭</button>
+                            </div>
+                            <div class="libro-indice" id="libro-indice" hidden>
+                                <p class="libro-indice-cab" data-i18n="libro_indice_cab">Índice</p>
+                                <div class="libro-indice-lista" id="libro-indice-lista"></div>
+                            </div>
+                            <div class="libro-spread" id="libro-spread">
+                                <div class="libro-pagina libro-pagina-izq" id="libro-pagina-izq"></div>
+                                <div class="libro-hoja" id="libro-hoja" hidden>
+                                    <div class="libro-cara libro-cara-frente" id="libro-cara-frente"></div>
+                                    <div class="libro-cara libro-cara-dorso" id="libro-cara-dorso"></div>
+                                </div>
+                                <div class="libro-pagina libro-pagina-der" id="libro-pagina-der"></div>
+                            </div>
+                            <p class="libro-nota" id="libro-nota" data-i18n="libro_solo_lectura"></p>
+                        </div>
+                        <!-- v3.26.0: vista ORIGINAL — el documento tal como es
+                             (PDF con PDF.js, DOCX con docx-preview). Todo en el
+                             navegador; el servidor solo entrega el fichero. -->
+                        <div class="visor-exacto" id="visor-exacto" hidden>
+                            <div class="visor-barra">
+                                <span class="visor-titulo" id="visor-titulo"></span>
+                                <a class="visor-descargar" id="visor-descargar"
+                                   data-i18n="visor_descargar" href="#">Descargar original</a>
+                            </div>
+                            <p class="visor-aviso" id="visor-no-disponible" hidden
+                               data-i18n="visor_sin_visor"></p>
+                            <div class="visor-contenido" id="visor-contenido"></div>
+                            <p class="visor-pie" id="visor-pie"></p>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Panel Editorial (dashboard estilo DetectStudio) -->
                 <div class="panel" id="panel-editorial">
                     <div class="panel-header">
-                        <h2 data-i18n="panel_editorial">📊 Análisis Editorial</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/editorial.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="panel_editorial">Análisis Editorial</span></h2>
                         <p class="panel-desc" data-i18n="panel_editorial_desc">Es una herramienta indispensable de autocrítica profesional para saber qué funciona y qué hay que reescribir antes de enviar un texto o manuscrito a una editorial o autoeditarlo.</p>
                     </div>
                     <div class="panel-content">
@@ -231,7 +284,7 @@
                                 <p class="ed-subtitulo-2" data-i18n="doc_editorial_categorias_nota">Tipos de escena detectados en el manuscrito</p>
                                 <div id="ed-categorias" class="ed-categorias"></div>
                                 <label class="check-inline ed-distribucion">
-                                    <input type="checkbox" id="ed-distribucion-total"><span data-i18n="ed_distrib_chk"> Ver la distribución sobre el total del manuscrito. Sin marcar, se muestra el reparto entre las categorías detectadas (su suma es el 100 %).Las categorías pueden solaparse.</span>
+                                    <input type="checkbox" id="ed-distribucion-total"><span data-i18n="ed_distrib_chk"> Categoría principal de cada escena: el reparto suma el 100 %. Una escena puede tener marcas de varias categorías (solapadas); esas marcas no son un reparto y no suman 100.</span>
                                 </label>
                                 <div class="ed-caja" id="ed-coherencia">
                                     <h4 data-i18n="doc_editorial_coherencia">✓ Coherencia e incongruencias</h4>
@@ -254,7 +307,7 @@
                 <!-- Panel Literario (4 cuadros estilo DetectStudio) -->
                 <div class="panel" id="panel-literario">
                     <div class="panel-header">
-                        <h2 data-i18n="panel_literario">📚 Análisis Literario</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/literario.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="panel_literario">Análisis Literario</span></h2>
                         <p class="panel-desc" data-i18n="panel_literario_desc">Es el proceso metódico de descomposición, examen e interpretación de una obra literaria para comprender sus elementos constitutivos, su significado profundo y el mecanismo formal utilizado por el autor.</p>
                         <button class="btn-menu-datos" id="btn-exportar-literario"
                             aria-haspopup="true" aria-expanded="false" data-i18n="doc_exportar_datos">⬇️ Exportar datos</button>
@@ -323,7 +376,7 @@
                 <!-- Panel Corrección (estilo DetectStudio) -->
                 <div class="panel" id="panel-correccion">
                     <div class="panel-header">
-                        <h2 data-i18n="panel_correccion">🔧 Corrección</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/correccion.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="panel_correccion">Corrección</span></h2>
                             <p class="panel-desc" data-i18n="panel_correccion_desc">Revisa la ortografía, la puntuación y el estilo del texto, y aplica las sugerencias una a una o todas de golpe.</p>
                     </div>
                     <div class="panel-content">
@@ -345,7 +398,7 @@
                 <!-- Panel Traducciones (v3.15.0: interfaz por zonas) -->
                 <div class="panel" id="panel-traducciones">
                     <div class="panel-header">
-                        <h2 data-i18n="panel_traducciones">🌐 Traducciones</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/traducciones.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="panel_traducciones">Traducciones</span></h2>
                             <p class="panel-desc" data-i18n="panel_traducciones_desc">Traduce documentos completos entre 11 idiomas modernos, latín y griego (clásico y homérico), con expresiones idiomáticas explicadas y exportación profesional.</p>
                     </div>
                     <div class="panel-content trad-app">
@@ -467,7 +520,7 @@
                 <!-- Panel Análisis IA -->
                 <div class="panel" id="panel-ia">
                     <div class="panel-header">
-                        <h2 data-i18n="ia_titulo">🤖 Análisis de Autoría IA</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/ia.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="ia_titulo">Análisis de Autoría IA</span></h2>
                         <p class="panel-desc" data-i18n="panel_ia_desc">Es el proceso de investigar y verificar el origen, la trazabilidad digital, las huellas de estilo y las evidencias técnicas (como metadatos o patrones lingüísticos) para determinar en qué medida un texto, imagen u obra ha sido creado por un humano o generado por un sistema de inteligencia artificial</p>
                         <!-- Exportar: esquina superior derecha, visible SOLO con resultados -->
                         <button class="btn-menu-datos" id="btn-exportar-ia" style="display:none"
@@ -504,7 +557,7 @@
                 <!-- Panel Consultas IA (bloque FUENTE estilo DetectStudio) -->
                 <div class="panel" id="panel-consultas">
                     <div class="panel-header">
-                        <h2 data-i18n="panel_consultas">💬 Consultas IA</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/consultas.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="panel_consultas">Consultas IA</span></h2>
                             <p class="panel-desc" data-i18n="panel_consultas_desc">Conversa con el asistente local de LibraryDS sobre tu documento: preguntas y consultas sin enviar el texto a ningún servicio.</p>
                     </div>
                     <div class="panel-content consultas-layout">
@@ -542,44 +595,69 @@
                             </div>
 
                             <div id="zona_mejorar_imagen" style="display:none;">
-                                <div class="parametro-mejora">
-                                    <label for="mejora_resultado" data-i18n="consultas_resultado">RESULTADO</label>
-                                    <select id="mejora_resultado">
-                                        <option value="ruido_nitidez" selected data-i18n="consultas_mejora_nitidez">Eliminar ruido y mejorar nitidez</option>
-                                        <option value="restaurar" data-i18n="consultas_mejora_restaurar">Restaurar foto</option>
-                                        <option value="restaurar_color" data-i18n="consultas_mejora_color">Restaurar + color</option>
-                                        <option value="resolucion" data-i18n="consultas_mejora_resolucion">Aumentar resolución</option>
-                                    </select>
-                                </div>
-                                <div class="parametro-mejora">
-                                    <label for="mejora_restauracion" data-i18n="consultas_restauracion">RESTAURACIÓN</label>
-                                    <select id="mejora_restauracion">
-                                        <option value="suave" data-i18n="consultas_restauracion_suave">Suave</option>
-                                        <option value="normal" selected data-i18n="ribbon_normal">Normal</option>
-                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
-                                    </select>
-                                </div>
-                                <div class="parametro-mejora">
-                                    <label for="mejora_personas" data-i18n="consultas_personas">PROTECCIÓN DE PERSONAS</label>
-                                    <select id="mejora_personas">
-                                        <option value="maxima" selected data-i18n="consultas_personas_max">Máxima — no modificar caras ni personas</option>
-                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
-                                        <option value="normal" data-i18n="ribbon_normal">Normal</option>
-                                    </select>
+                                <div class="pasos-mejora">
+                                    <div class="paso-mejora">
+                                        <div class="paso-num" aria-hidden="true" data-i18n="consultas_mejora_paso_1">1</div>
+                                        <div class="paso-cuerpo">
+                                            <label class="paso-titulo" data-i18n="consultas_mejora_paso1">¿Qué quieres hacer?</label>
+                                            <select id="mejora_resultado">
+                                                <option value="ruido_nitidez" selected data-i18n="consultas_mejora_nitidez">Eliminar ruido y mejorar nitidez</option>
+                                                <option value="restaurar" data-i18n="consultas_mejora_restaurar">Restaurar foto</option>
+                                                <option value="restaurar_color" data-i18n="consultas_mejora_color">Restaurar + color</option>
+                                                <option value="resolucion" data-i18n="consultas_mejora_resolucion">Aumentar resolución</option>
+                                            </select>
+                                            <div class="paso-ayuda" data-i18n="consultas_mejora_paso1_ayuda">«Restaurar» y «Restaurar + color» usan IA de restauración fotográfica (gratuita).</div>
+                                        </div>
+                                    </div>
+                                    <div class="paso-mejora">
+                                        <div class="paso-num" aria-hidden="true" data-i18n="consultas_mejora_paso_2">2</div>
+                                        <div class="paso-cuerpo">
+                                            <div class="ajustes-fila">
+                                                <div class="ajuste">
+                                                    <label for="mejora_restauracion" data-i18n="consultas_intensidad">Intensidad</label>
+                                                    <select id="mejora_restauracion">
+                                                        <option value="suave" data-i18n="consultas_restauracion_suave">Suave</option>
+                                                        <option value="normal" selected data-i18n="ribbon_normal">Normal</option>
+                                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
+                                                    </select>
+                                                </div>
+                                                <div class="ajuste">
+                                                    <label for="mejora_personas" data-i18n="consultas_personas_ajustes">Proteger personas</label>
+                                                    <select id="mejora_personas">
+                                                        <option value="maxima" selected data-i18n="consultas_personas_max_corto">Máxima</option>
+                                                        <option value="alta" data-i18n="consultas_restauracion_alta">Alta</option>
+                                                        <option value="normal" data-i18n="ribbon_normal">Normal</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="paso-ayuda" data-i18n="consultas_mejora_paso2_ayuda">Las caras se protegen siempre; «Máxima» minimiza cualquier retoque.</div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- Orden intuitivo (v3.20.4): 1.º cargar la imagen,
                                  2.º la instrucción (opcional), 3.º el botón.
+                                 v3.26.4: en el modo «Mejorar imagen» el cargador
+                                 vive en el paso 3 de sus propios pasos, así que
+                                 esta zona genérica se oculta para no duplicar IDs.
                                  Antes la zona IMAGEN estaba al final de la
                                  columna derecha, DEBAJO del resultado: el
                                  usuario tenía que buscar el cargador después
                                  de haber leído la respuesta. -->
                             <div id="zona_imagen" style="display:none;">
-                                <label for="selector_imagen" data-i18n="consultas_imagen_lbl">IMAGEN</label>
-                                <input id="selector_imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" onchange="cargarImagen(event)">
-                                <div id="nombre_imagen"></div>
-                                <img id="previsualizacion_imagen" alt="Previsualización de la imagen seleccionada" style="display:none;max-width:100%;border-radius:8px;margin-top:8px;">
+                                <div class="pasos-mejora">
+                                    <div class="paso-mejora" id="paso_imagen_3">
+                                        <div class="paso-num" aria-hidden="true" data-i18n="consultas_mejora_paso_3">3</div>
+                                        <div class="paso-cuerpo">
+                                            <label class="paso-titulo" for="selector_imagen" data-i18n="consultas_mejora_paso3">Elige la foto</label>
+                                            <input id="selector_imagen" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" onchange="cargarImagen(event)">
+                                            <div id="nombre_imagen"></div>
+                                            <div id="ayuda_paso_3" class="paso-ayuda" data-i18n="consultas_mejora_paso3_ayuda" style="margin-top:6px;">JPG, PNG o WebP. Puedes arrastrarla aquí o pulsar para buscarla.</div>
+                                            <img id="previsualizacion_imagen" alt="Previsualización de la imagen seleccionada" style="display:none;max-width:100%;border-radius:8px;margin-top:8px;">
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <div id="zona_instruccion" style="display:none;">
@@ -624,7 +702,7 @@
                 <!-- Panel Escritor: universo del libro, manuscrito y asistente -->
                 <div class="panel" id="panel-escritor">
                     <div class="panel-header">
-                        <h2 data-i18n="esc_titulo">✍️ Escritor</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/escritor.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="esc_titulo">Escritor</span></h2>
                         <p class="panel-desc" data-i18n="esc_desc">Organiza tu libro, escribe el manuscrito y consúltalo con el asistente, sin salir de LibraryDS.</p>
                     </div>
                     <div class="panel-content">
@@ -660,7 +738,7 @@
                 <!-- Panel Admin -->
                 <div class="panel" id="panel-admin" style="display: none;">
                     <div class="panel-header">
-                        <h2 data-i18n="admin_titulo">⚙️ Configuración LibraryDS</h2>
+                        <h2><img class="ico-ui ico-nav" src="img/iconos-ui/admin.svg?v={{LDS_VERSION}}" alt="" aria-hidden="true"><span data-i18n="admin_titulo">Configuración LibraryDS</span></h2>
                         <!-- v3.20.8: el panel mide 3714 px de contenido en
                              636 px de ventana y la sección de novedades
                              empieza a 2643 px. Sin este acceso había que
@@ -683,23 +761,23 @@
                         <div class="pestanas-grid">
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-0" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="nav_documento">📄 Documento</span>
+                                <span class="label-pestana" data-i18n="nav_documento">Documento</span>
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-1" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="panel_editorial">📊 Análisis Editorial</span>
+                                <span class="label-pestana" data-i18n="panel_editorial">Análisis Editorial</span>
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-2" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="panel_literario">📚 Análisis Literario</span>
+                                <span class="label-pestana" data-i18n="panel_literario">Análisis Literario</span>
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-3" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="panel_correccion">🔧 Corrección</span>
+                                <span class="label-pestana" data-i18n="panel_correccion">Corrección</span>
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-4" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="panel_traducciones">🌐 Traducciones</span>
+                                <span class="label-pestana" data-i18n="panel_traducciones">Traducciones</span>
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-5" class="pestana-checkbox">
@@ -707,7 +785,7 @@
                             </label>
                             <label class="pestana-opcion">
                                 <input type="checkbox" id="pestaña-6" class="pestana-checkbox">
-                                <span class="label-pestana" data-i18n="panel_consultas">💬 Consultas IA</span>
+                                <span class="label-pestana" data-i18n="panel_consultas">Consultas IA</span>
                             </label>
                         </div>
                     </div>
@@ -853,7 +931,7 @@
                             envía nada a ningún servicio. Al activarlo, el archivo de la operación que
                             se pida viajará a la URL indicada.
                         </p>
-                        <label for="config-stirling-url" style="display:block;margin:8px 0 4px;" data-i18n="admin_stirling_url">URL del servicio (p. ej. http://IP-DEL-SERVICIO:PUERTO):</label>
+                        <label for="config-stirling-url" style="display:block;margin:8px 0 4px;" data-i18n="admin_stirling_url">URL del servicio (p. ej. http://192.168.1.10:8080):</label>
                         <input type="text" id="config-stirling-url" data-i18n-placeholder="admin_stirling_vacio"
                                       placeholder="vacío = sin Stirling"
                                style="width:100%;padding:8px 12px;border:1px solid var(--borde-campo);border-radius:6px;">
@@ -1006,6 +1084,11 @@
     <!-- Internacionalización (Bloque D): cargador y diccionarios. Debe ir
          ANTES de script.js y auth.js porque ellos usan _t() al renderizar. -->
     <script src="i18n.js?v={{LDS_VERSION}}"></script>
+    <script src="semafor.js?v={{LDS_VERSION}}"></script>
+    <script src="mapa-universo.js?v={{LDS_VERSION}}"></script>
+    <script src="pdf-editar.js?v={{LDS_VERSION}}"></script>
+    <script src="firma-dibujo.js?v={{LDS_VERSION}}"></script>
+    <script src="visor-exacto.js?v={{LDS_VERSION}}"></script>
     <script src="script.js?v={{LDS_VERSION}}"></script>
     <script src="ocr.js?v={{LDS_VERSION}}"></script>
     <script src="ocr-ui.js?v={{LDS_VERSION}}"></script>
@@ -1089,7 +1172,7 @@
                     <h4 id="correo-previa-titulo" data-i18n="cor_previa_titulo">Vista previa del correo</h4>
                     <p class="correo-previa-nota" id="correo-previa-nota"></p>
                     <iframe class="correo-previa-marco" id="correo-previa-marco"
-                            title="Vista previa del correo"></iframe>
+                            sandbox="" title="Vista previa del correo"></iframe>
                     <div class="correo-previa-pie">
                         <button class="accion-secundaria" id="correo-previa-cerrar-btn"
                                 type="button" data-i18n="cor_previa_cerrar">Cerrar</button>
@@ -1137,7 +1220,7 @@
      de acceso tapa el ribbon). Un visitante anónimo y los rastreadores tienen así
      una ruta pública y visible hacia el manual. -->
 <div class="app-pie">
-    <small>created by <a href="https://github.com/detectstudiopro">DetectStudio</a>
+    <small>created by <a href="mailto:detect.studio.pro@gmail.com">DetectStudio</a>
         · <a class="pie-enlace" id="pie-manual" href="manual/index.html" data-i18n="ribbon_manual_btn">Manual</a></small>
 </div>
 

@@ -368,7 +368,7 @@
         /* Pie de página: atribución a DetectStudio con enlace de correo. */
         '<div class="lds-login-pie">' +
         '<small>' +
-        _t('created_by').replace('DetectStudio', '<a href="https://github.com/detectstudiopro">DetectStudio</a>') +
+        _t('created_by').replace('DetectStudio', '<a href="mailto:detect.studio.pro@gmail.com">DetectStudio</a>') +
         '</small>' +
         '</div>' +
         '</div></div>';
@@ -1071,8 +1071,14 @@
      Se muestran UNA vez por sesión (no durante la navegación) y con el mismo
      estilo discreto del resto de avisos de LibraryDS. */
   var avisoSesionVisto = 0;
+  var avisoSesionPintar = null;
 
-  function avisoSesion(titulo, texto, boton, alPulsar) {
+  function avisoSesion(claves, alPulsar) {
+    /* v3.25.1 · los textos llegan como CLAVES y se traducen al PINTAR, no al
+       llamar. Antes se traducían al llamar y, si el diccionario todavía venía
+       de camino (la sesión se aplica antes de que i18n acabe de cargar), el
+       aviso se quedaba con las claves en crudo: «free_aviso_titulo», medido
+       en producción el 08/12/2026. */
     var ahora = Date.now();
     if (ahora - avisoSesionVisto < 4000) return;
     avisoSesionVisto = ahora;
@@ -1084,35 +1090,59 @@
       "display:flex;align-items:center;justify-content:center;z-index:10000;padding:20px";
     caja.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:460px;' +
       'padding:22px 24px;box-shadow:0 24px 70px rgba(62,39,35,.35)">' +
-      '<h2 style="margin:0 0 10px;color:' + MARRON + ';font-size:18px">' + titulo + '</h2>' +
-      '<p style="font-size:14px;color:#3e2723;line-height:1.5;margin:0 0 16px">' +
-      texto + '</p>' +
+      '<h2 id="lds-aviso-titulo" style="margin:0 0 10px;color:' + MARRON + ';font-size:18px"></h2>' +
+      '<p id="lds-aviso-texto" style="font-size:14px;color:#3e2723;line-height:1.5;margin:0 0 16px"></p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
       '<button id="lds-aviso-sesion-accion" style="border:0;border-radius:8px;' +
       'padding:9px 16px;background:' + MARRON + ';color:' + CREMA + ';' +
-      'font-weight:600;cursor:pointer">' + boton + '</button>' +
+      'font-weight:600;cursor:pointer"></button>' +
       '<button id="lds-aviso-sesion-cerrar" style="border:1px solid ' + ORO + ';' +
       'border-radius:8px;padding:9px 16px;background:#fff;color:' + MARRON + ';' +
-      'font-weight:600;cursor:pointer">' + T('free_aviso_cerrar') + '</button>' +
+      'font-weight:600;cursor:pointer"></button>' +
       '</div></div>';
     document.body.appendChild(caja);
+    var nodos = {
+      titulo: $("lds-aviso-titulo"),
+      texto: $("lds-aviso-texto"),
+      boton: $("lds-aviso-sesion-accion"),
+      cerrar: $("lds-aviso-sesion-cerrar")
+    };
+    function pintar() {
+      if (!nodos.titulo) return;
+      nodos.titulo.textContent = T(claves.titulo);
+      nodos.texto.textContent = T(claves.texto);
+      nodos.boton.textContent = T(claves.boton);
+      nodos.cerrar.textContent = T(claves.cerrar);
+    }
+    pintar();
+    avisoSesionPintar = pintar;            // el observador lo repinta si hace falta
     $("lds-aviso-sesion-cerrar").addEventListener("click", function () {
       caja.remove();
+      avisoSesionPintar = null;
     });
     $("lds-aviso-sesion-accion").addEventListener("click", function () {
       caja.remove();
+      avisoSesionPintar = null;
       if (alPulsar) alPulsar();
     });
   }
 
+  /* Un único observador (no uno por aviso): si hay un aviso abierto, se
+     repinta cuando el diccionario esté listo o el usuario cambie de idioma. */
+  function repintarAvisoSesionSiAbierto() {
+    if (avisoSesionPintar) avisoSesionPintar();
+  }
+
   function avisarVersionFree() {
-    avisoSesion(T('free_aviso_titulo'), T('free_aviso_texto'),
-                T('free_aviso_boton'), function () { abrirSolicitudPro(); });
+    avisoSesion({ titulo: 'free_aviso_titulo', texto: 'free_aviso_texto',
+                  boton: 'free_aviso_boton', cerrar: 'free_aviso_cerrar' },
+                function () { abrirSolicitudPro(); });
   }
 
   function avisarProCaduca(pro) {
-    avisoSesion(T('pro_aviso_titulo'), T('pro_aviso_texto'),
-                T('pro_aviso_boton'), function () { abrirSolicitudPro(true); });
+    avisoSesion({ titulo: 'pro_aviso_titulo', texto: 'pro_aviso_texto',
+                  boton: 'pro_aviso_boton', cerrar: 'pro_aviso_cerrar' },
+                function () { abrirSolicitudPro(true); });
   }
 
   /* ═══ Solicitud de cuenta Pro (petición y aprobación administrativa) ═══ */
@@ -1324,6 +1354,11 @@
       window.i18n.registrar(function (codigo) {
         if (estado.rol === "admin" && estado.autenticado) montarPanelAdmin();
       });
+      /* v3.25.1: el aviso de sesión (Free / Pro a punto de caducar) se repinta
+         cuando el diccionario esté listo o cambie el idioma. Sin esto, si la
+         sesión se aplicaba antes de que i18n acabara de cargar, el aviso se
+         quedaba con las claves en crudo («free_aviso_titulo»). */
+      window.i18n.registrar(repintarAvisoSesionSiAbierto);
     }
   }
 
@@ -1430,6 +1465,8 @@
       + 'placeholder="' + T('srv_ph_usuario') + '">' +
       '<input id="lds-nu-contrasena" type="password" autocomplete="new-password" '
       + 'placeholder="' + T('srv_ph_contrasena') + '">' +
+      '<input id="lds-nu-email" type="email" autocomplete="off" '
+      + 'placeholder="' + T('srv_ph_correo_nuevo') + '">' +
       '<select id="lds-nu-rol" aria-label="' + T('srv_rol_nuevo') + '">' +
       '<option value="free">free</option>' +
       '<option value="pro">pro</option><option value="admin">admin</option></select>' +
@@ -1447,8 +1484,8 @@
       '<p id="lds-srv-ia" style="font-size:13px;color:#475569;margin:4px 0 6px"></p>' +
       '<div class="lds-fila">' +
       '<form onsubmit="return false" style="display:flex;gap:8px;flex-wrap:wrap;flex:1">' +   /* v2.7.0 Bloque C */
-      '<input id="lds-groq-clave" type="password" '
-      + 'placeholder="' + T('srv_ph_groq') + '" style= autocomplete="off""flex:1;min-width:200px">' +
+      '<input id="lds-groq-clave" type="password" autocomplete="off" '
+      + 'placeholder="' + T('srv_ph_groq') + '" style="flex:1;min-width:200px">' +
       '<button id="lds-groq-guardar" class="lds-btn">' + T('btn_guardar') + '</button>' +
       '<button id="lds-groq-borrar" class="lds-btn2">' + T('btn_quitar') + '</button></form></div>' +
       '<p style="font-size:12px;color:#6d4c41;margin:6px 0 0">'
@@ -1518,8 +1555,8 @@
       '<input id="lds-cor-puerto" placeholder="587" style="width:90px">' +
       '<input id="lds-cor-usuario" placeholder="' + T('srv_ph_usuario') + '" '
       + 'style="flex:1;min-width:160px">' +
-      '<input id="lds-cor-contrasena" type="password" '
-      + 'placeholder=' + ' autocomplete="off" "' + T('srv_ph_contrasena2') + '" style="flex:1;min-width:160px">' +
+      '<input id="lds-cor-contrasena" type="password" autocomplete="off" '
+      + 'placeholder="' + T('srv_ph_contrasena2') + '" style="flex:1;min-width:160px">' +
       '<input id="lds-cor-desde" placeholder="' + T('srv_ph_remitente') + '" '
       + 'style="flex:1;min-width:180px"></form></div>' +
       '<div class="lds-fila"><label style="font-size:13px"><input type="checkbox" id="lds-cor-tls" checked> '
@@ -1968,7 +2005,13 @@
           $("lds-srv-estado").textContent = T('srv_estado', {
               usuarios: r.datos.usuarios,
               sesiones: r.datos.sesiones_activas
-            });
+            }) + (r.datos.por_rol
+              ? " · admin " + (r.datos.por_rol.admin || 0)
+                + " · pro " + (r.datos.pro_vigentes || 0)
+                + " · free " + (r.datos.por_rol.free || 0)
+                + " · ⛔ " + (r.datos.bloqueados || 0)
+                + " · Pro pend. " + (r.datos.solicitudes_pro_pendientes || 0)
+              : "");
         }
       });
       api("/api/admin/usuarios").then(function (r) {
@@ -2012,6 +2055,8 @@
               "' class='lds-bloq lds-btn2'>" +
               (u.estado === "activo" ? T('srv_bloquear') : T('srv_activar'))
                 + "</button> " +
+              "<button data-reset='" + esc(u.usuario) + "' class='lds-reset lds-btn2'>"
+              + T('srv_reset_clave') + "</button> " +
               "<button data-del='" + esc(u.usuario) + "' class='lds-del lds-btn2'>\uD83D\uDDD1</button>" +
               "</td></tr>";
           }).join("") + "</tbody></table></div>" +
@@ -2021,7 +2066,7 @@
           s.addEventListener("change", function () {
             api("/api/admin/usuarios/" + encodeURIComponent(s.getAttribute("data-u")) + "/rol",
               { method: "POST", body: JSON.stringify({ rol: s.value }) })
-              .then(function () { refrescar(); });
+              .then(function (r) { if (!r.datos.ok) alert(r.datos.error); refrescar(); });
           });
         });
         caja.querySelectorAll(".lds-mail").forEach(function (m) {
@@ -2035,11 +2080,14 @@
               });
           });
         });
-        caja.querySelectorAll(".lds-rol").forEach(function (s) {
-          s.addEventListener("change", function () {
-            api("/api/admin/usuarios/" + encodeURIComponent(s.getAttribute("data-u")) + "/rol",
-              { method: "POST", body: JSON.stringify({ rol: s.value }) })
-              .then(function () { refrescar(); });
+        caja.querySelectorAll(".lds-reset").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var usuario = b.getAttribute("data-reset");
+            var nueva = prompt(T('srv_reset_prompt', { usuario: usuario }));
+            if (!nueva) return;
+            api("/api/admin/usuarios/" + encodeURIComponent(usuario) + "/contrasena",
+              { method: "POST", body: JSON.stringify({ contrasena: nueva }) })
+              .then(function (r) { if (!r.datos.ok) alert(r.datos.error); refrescar(); });
           });
         });
         caja.querySelectorAll(".lds-bloq").forEach(function (b) {
@@ -2094,10 +2142,12 @@
       api("/api/admin/usuarios", { method: "POST", body: JSON.stringify({
         usuario: $("lds-nu-usuario").value.trim(),
         contrasena: $("lds-nu-contrasena").value,
+        email: $("lds-nu-email").value.trim(),
         rol: $("lds-nu-rol").value }) })
         .then(function (r) {
           if (!r.datos.ok) { alert(r.datos.error); return; }
           $("lds-nu-usuario").value = ""; $("lds-nu-contrasena").value = "";
+          $("lds-nu-email").value = "";
           refrescar();
         });
     });
@@ -2148,19 +2198,39 @@
   }
 
   /* ---------------- arranque ---------------- */
+  /* v3.25.1 · el diccionario de i18n puede venir de camino cuando la sesión
+     ya ha respondido: pintar antes dejaba las CLAVES en crudo en la pantalla
+     («free_aviso_titulo», medido el 08/12/2026). Se espera a i18n una sola
+     vez; si i18n no existe (sin fichero), se sigue sin esperar. */
+  function conDiccionario(fn) {
+    /* Se espera al diccionario SOLO si se puede saber que todavía no está
+       (`i18n.lista()`) y pedirle que lo cargue (`i18n.cambiar`). Así no se
+       depende de que un observador avise: si i18n no está, es una versión
+       antigua o el diccionario no se puede cargar, se pinta IGUAL —una
+       pantalla en blanco es siempre peor que una pantalla por traducir—. */
+    if (window.i18n && typeof window.i18n.lista === "function"
+        && !window.i18n.lista() && typeof window.i18n.cambiar === "function") {
+      Promise.resolve(window.i18n.cambiar(window.i18n.idioma())).then(fn, fn);
+    } else {
+      fn();
+    }
+  }
+
   function arrancar() {
     try { asegurarDetalles(); } catch (e) { /* sin UI posible */ }
     if (tratarRetornoOAuth()) return;   // venía de Google/Apple: hash manejado
     try {
-      api("/api/auth/session").then(function (r) {
-        if (r.datos && r.datos.autenticado) {
-          aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                           r.datos.prueba, r.datos.pro);
-        } else {
-          mostrarLogin(); // oculta la app y muestra la pantalla propia
-        }
-      }).catch(function () {
-        mostrarLogin("Sin conexi\u00f3n con el servidor");
+      conDiccionario(function () {
+        api("/api/auth/session").then(function (r) {
+          if (r.datos && r.datos.autenticado) {
+            aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
+                          r.datos.prueba, r.datos.pro);
+          } else {
+            mostrarLogin(); // oculta la app y muestra la pantalla propia
+          }
+        }).catch(function () {
+          mostrarLogin("Sin conexi\u00f3n con el servidor");
+        });
       });
     } catch (e) {
       try { mostrarLogin(); } catch (e2) { /* sin UI posible */ }

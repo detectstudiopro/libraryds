@@ -26,8 +26,21 @@
   var RUTA = "/idiomas/";
   var cache = {};
   var observadores = [];
-  var actual = RESPALDO;
+  /* Auditoría UI 2026-12-23: `actual` arranca con la preferencia guardada,
+     no con el respaldo. Antes valía 'es' hasta que arrancar() resolvía, y
+     auth.js (conDiccionario) pedía cambiar(idioma()) = cambiar('es') en
+     paralelo: ganaba la promesa que resolviera última y la interfaz caía
+     a castellano (medido: ca 6/10 y en 8/10 arranques en 'es', con la
+     preferencia guardada reescrita a 'es'). */
+  var actual = (function () {
+    try {
+      var g = localStorage.getItem(CLAVE_STORAGE);
+      if (g && IDIOMAS[g]) return g;
+    } catch (e) { /* sin storage: respaldo */ }
+    return RESPALDO;
+  })();
   var listo = false;
+  var _secuenciaCambio = 0;
 
   /* SEO-PRESENCIA-001. No hay rutas por idioma: la interfaz conserva una sola
      URL y su preferencia vive en localStorage. Los metadatos acompañan al
@@ -78,7 +91,7 @@
     if (cache[codigo]) return Promise.resolve(cache[codigo]);
     /* v2.8.2: sin anticaché el navegador se quedaba con diccionarios viejos
        y las claves nuevas salían sin traducir hasta vaciar la caché a mano. */
-    return fetch(RUTA + codigo + ".json",
+    return fetch(RUTA + codigo + ".json" + _anti_cache(),
                  { credentials: "same-origin", cache: "no-cache" })
       .then(function (r) {
         if (!r.ok) throw new Error("idioma " + codigo + " no disponible");
@@ -88,6 +101,19 @@
         cache[codigo] = d;
         return d;
       });
+  }
+
+  /* v3.26.0 · caché: si el JSON de idiomas se sirve desde la copia vieja del
+     navegador, las cadenas nuevas salen como claves («libro_vacio»), medido en
+     el móvil del propietario el 09/12/2026. Se pide con la misma versión que
+     lleva index.html en sus <script src=?v=…>, así que al desplegar cambia. */
+  function _anti_cache() {
+    try {
+      var src = (document.currentScript && document.currentScript.src) || "";
+      var m = src.match(/[?&]v=([^&]+)/);
+      if (m) return "?v=" + m[1];
+    } catch (e) { /* sin currentScript: se pide sin versión, como antes */ }
+    return "";
   }
 
   /* ── gestor observador ────────────────────────────────────── */
@@ -125,6 +151,10 @@
   function idioma() { return actual; }
   function nombreIdioma(cod) { return IDIOMAS[cod || actual] || cod; }
   function disponibles() { return Object.keys(IDIOMAS); }
+  /* v3.25.1 · ¿está el diccionario cargado? `t()` tolera que no lo esté
+     (devuelve la clave), pero hay pantallas —el acceso y los avisos de sesión—
+     que prefieren ESPERAR a que llegue antes de pintar. */
+  function lista() { return listo; }
 
   /* ── cambio de idioma ─────────────────────────────────────────
      Aplica SIN recargar: traduce el DOM estático (data-i18n) y avisa
@@ -136,8 +166,12 @@
       if (!opciones.silencioso) notificar();
       return Promise.resolve(codigo);
     }
+    /* Último cambio pedido gana: si el usuario cambia ca→en y el JSON de
+       ca llega después, no debe pisar el en ya aplicado. */
+    var miSecuencia = ++_secuenciaCambio;
     return cargar(codigo)
       .then(function () {
+        if (miSecuencia !== _secuenciaCambio) return actual;
         actual = codigo;
         listo = true;
         try { localStorage.setItem(CLAVE_STORAGE, codigo); } catch (e) { }
@@ -148,6 +182,7 @@
         return codigo;
       })
       .catch(function () {
+        if (miSecuencia !== _secuenciaCambio) return actual;
         // Diccionario ausente o ilegible: se vuelve al de respaldo, nunca
         // se deja la interfaz a medias.
         if (codigo !== RESPALDO) return cambiar(RESPALDO, opciones);
@@ -165,24 +200,47 @@
      <button data-i18n-title="ribbon_leer">                            */
   function aplicarDOM(raiz) {
     raiz = raiz || document;
-    raiz.querySelectorAll("[data-i18n]").forEach(function (el) {
+    /* Auditoría UI 2026-12-23: la raíz también cuenta. El observador de
+       nodos nuevos llama aplicarDOM(nodo) y querySelectorAll no incluye
+       el propio nodo: una <option data-i18n> recién creada quedaba en
+       castellano («Detección automática» en ca/en). */
+    function todos(selector) {
+      var lista = Array.prototype.slice.call(raiz.querySelectorAll(selector));
+      if (raiz.nodeType === 1 && raiz.matches && raiz.matches(selector)) {
+        lista.unshift(raiz);
+      }
+      return lista;
+    }
+    todos("[data-i18n]").forEach(function (el) {
       var clave = el.getAttribute("data-i18n");
       var texto = t(clave);
       if (texto !== clave) el.textContent = texto;
     });
-    raiz.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+    todos("[data-i18n-placeholder]").forEach(function (el) {
       var clave = el.getAttribute("data-i18n-placeholder");
       var texto = t(clave);
       if (texto !== clave) el.setAttribute("placeholder", texto);
     });
-    raiz.querySelectorAll("[data-i18n-title]").forEach(function (el) {
+    todos("[data-i18n-aria]").forEach(function (el) {
+      var clave = el.getAttribute("data-i18n-aria");
+      var texto = t(clave);
+      if (texto !== clave) el.setAttribute("aria-label", texto);
+    });
+    todos("[data-i18n-title]").forEach(function (el) {
       var clave = el.getAttribute("data-i18n-title");
       var texto = t(clave);
       if (texto !== clave) {
         el.setAttribute("title", texto);
-        var span = el.querySelector("span");
-        if (span && span.hasAttribute("data-i18n")) span.textContent = texto;
+        /* NO se toca el <span data-i18n> interior: tiene su propia clave
+           (etiqueta corta). Antes se le copiaba el texto del tooltip y
+           el ribbon mostraba «Poner tu firma en el documento» en vez de
+           «Firma», desalineando y ensanchando toda la barra. */
       }
+    });
+    /* v4.0.4: el enlace al manual lleva el idioma de la app (?idioma=ca),
+       para que abra en ese idioma y no en castellano por defecto. */
+    document.querySelectorAll('a[href^="manual/"]').forEach(function (a) {
+      a.href = "manual/index.html?idioma=" + actual;
     });
     /* El título de la pestaña se gestiona con aplicarSEO(), porque los títulos
        para buscadores describen la portada y no el nombre breve de la app. */
@@ -265,7 +323,7 @@
         var imgVieja = trig.querySelector("img");
         if (imgVieja) imgVieja.remove();
         trig.insertBefore(banderaImg(cod), trig.firstChild);
-        trig.setAttribute("aria-label", "Idioma de la interfaz: " + nombreIdioma(cod));
+        trig.setAttribute("aria-label", t("admin_idioma") + ": " + nombreIdioma(cod));
       }
       caja.querySelectorAll("[role=option]").forEach(function (li) {
         li.setAttribute("aria-selected", li.getAttribute("data-cod") === cod ? "true" : "false");
@@ -316,8 +374,8 @@
     trig.className = "lds-idioma-disparador selector-idioma-ui";
     trig.setAttribute("aria-haspopup", "listbox");
     trig.setAttribute("aria-expanded", "false");
-    trig.setAttribute("aria-label", "Idioma de la interfaz: " + nombreIdioma(actual));
-    trig.title = "Idioma de la interfaz";
+    trig.setAttribute("aria-label", t("admin_idioma") + ": " + nombreIdioma(actual));
+    trig.title = t("admin_idioma");
     trig.appendChild(banderaImg(actual));
     var etiqueta = document.createElement("span");
     etiqueta.textContent = nombreIdioma(actual);
@@ -427,6 +485,7 @@
     idioma: idioma,
     nombreIdioma: nombreIdioma,
     disponibles: disponibles,
+    lista: lista,
     aplicarDOM: aplicarDOM,
     pintarSelectorIdiomaUI: pintarSelectorIdiomaUI,
     pintarSelectoresIdioma: pintarSelectoresIdioma,

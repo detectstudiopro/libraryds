@@ -1271,7 +1271,9 @@ textarea:focus {
 }
 
 /* Vistas del documento (combo VISTAS del Ribbon) */
-.doc-editor.vista-libro {
+/* v3.25.0: la antigua «vista-libro» (texto de corrido, tipo Word) pasa a
+   llamarse DOCUMENTO. «Libro» es ahora el lector de dos páginas de abajo. */
+.doc-editor.vista-documento {
     background: var(--blanco-crema);
     padding: 32px 40px;
     font-size: 17px;
@@ -1668,6 +1670,82 @@ textarea:focus {
     border: 1px solid var(--border-suave);
     padding: 7px 12px; font-size: 12.5px;
 }
+/* v3.26.4 · Mejora de imagen rediseñada: pasos numerados, tarjetas y ajustes
+   en fila. Sustituye al listado plano de selects (quedaba desordenado). */
+.pasos-mejora { display: flex; flex-direction: column; gap: 10px; }
+.paso-mejora {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--blanco-crema);
+    border: 1px solid var(--border-suave);
+    border-radius: 12px;
+    padding: 12px;
+}
+.paso-num {
+    flex: 0 0 auto;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--verde-savia);
+    color: #fff;
+    font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+}
+.paso-cuerpo { flex: 1; min-width: 0; }
+.paso-titulo {
+    display: block;
+    font-size: 13px; font-weight: 600;
+    color: var(--texto-principal, inherit);
+    margin-bottom: 6px;
+}
+.paso-cuerpo select { width: 100%; }
+.paso-cuerpo input[type="file"] { width: 100%; font-size: 12.5px; }
+.paso-ayuda {
+    margin-top: 6px;
+    font-size: 11.5px; line-height: 1.45;
+    color: var(--texto-secundario);
+}
+.ajustes-fila { display: flex; gap: 10px; }
+.ajustes-fila .ajuste { flex: 1; min-width: 0; }
+.ajustes-fila label {
+    display: block; font-size: 11.5px;
+    color: var(--texto-secundario); margin-bottom: 4px;
+}
+.ajustes-fila select { width: 100%; }
+/* En pantallas estrechas (móvil) los ajustes van en columna */
+@media (max-width: 480px) {
+    .ajustes-fila { flex-direction: column; gap: 8px; }
+    .paso-mejora { padding: 10px; }
+}
+/* v3.26.4 · lightbox de imagen del resultado: clic para verla entera */
+.img-ampliable { cursor: zoom-in; }
+#lightbox-imagen {
+    display: none;
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(20, 17, 12, 0.88);
+    padding: 24px;
+    cursor: zoom-out;
+    /* v3.26.4 · tamaño real: la imagen NO se reescala; si excede la pantalla,
+       el propio panel se desplaza (scroll) para verla entera. */
+    overflow: auto;
+}
+#lightbox-imagen.abierto { display: flex; align-items: center; justify-content: center; }
+#lightbox-imagen .lb-img {
+    max-width: none; max-height: none;
+    object-fit: initial;
+    border-radius: 10px;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5);
+    cursor: default;
+}
+#lightbox-imagen .lb-cerrar {
+    position: absolute; top: 14px; right: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff; border: none;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    font-size: 26px; line-height: 1;
+    cursor: pointer;
+}
+#lightbox-imagen .lb-cerrar:hover { background: rgba(255, 255, 255, 0.25); }
 .parametro-mejora { margin-bottom: 10px; }
 .parametro-mejora label { display: block; font-size: 12px; color: var(--texto-secundario); margin-bottom: 4px; }
 .parametro-mejora select { width: 100%; }
@@ -2611,8 +2689,10 @@ body.modo-lectura .doc-contenido {
 /* ── 2. Zona de dirección: 4 columnas alineadas ────────────────────────── */
 .trad-direccion {
     display: grid;
-    grid-template-columns: 1.3fr 1fr auto 1fr;
-    align-items: end;
+    /* v4.0.4: 5 elementos (origen, De, flecha, A, motor) en 5 columnas;
+       antes eran 4 y el motor caía a otra fila desalineando todo. */
+    grid-template-columns: 1.4fr 1fr auto 1fr 1.2fr;
+    align-items: start;
     gap: var(--esp-3);
 }
 
@@ -2632,9 +2712,17 @@ body.modo-lectura .doc-contenido {
 .trad-campo-fila {
     display: flex;
     gap: var(--esp-2);
-    align-items: center;
-    flex-wrap: wrap;
+    align-items: stretch;
+    flex-wrap: nowrap;
 }
+.trad-campo-fila select { flex: 1 1 auto; width: auto; min-width: 0; }
+.trad-campo-fila .btn-accion { flex: 0 0 auto; white-space: nowrap; }
+.trad-campo > label { min-height: 16px; line-height: 16px; }
+.trad-direccion select { height: 38px; }
+.trad-flecha { align-self: center; margin-top: 20px; }
+.trad-barra { height: 8px; border-radius: 4px; background: var(--borde, #d7ccc8); overflow: hidden; margin: 8px 0; }
+.trad-barra > span { display: block; height: 100%; background: var(--terracota); transition: width .4s ease; }
+.trad-parcial { opacity: .75; }
 
 .trad-campo select,
 .trad-campo textarea,
@@ -3149,6 +3237,21 @@ body.modo-lectura .doc-contenido {
 .esc-cal-frag { margin: 6px 0; padding: 6px 10px; background: var(--blanco-crema, #fdfbf7);
     border-left: 3px solid var(--borde-campo, #d7ccc8); font-style: italic; }
 .esc-cal-item textarea { width: 100%; margin-top: 6px; }
+/* Importación local de capítulo: propuestas editables con pruebas. */
+.esc-imp-form { max-width: 760px; margin-bottom: 18px; }
+.esc-imp-form h4, #esc-imp-propuestas h4 { margin: 0 0 8px;
+    color: var(--texto-principal); }
+.esc-imp-item { display: block; }
+.esc-imp-item label { display: block; margin-top: 10px; font-size: 13px;
+    font-weight: 600; color: var(--texto-secundario); }
+.esc-imp-item input, .esc-imp-item textarea { display: block; width: 100%;
+    box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-imp-prueba { margin: 6px 0; padding: 6px 10px;
+    background: var(--blanco-crema, #fdfbf7);
+    border-left: 3px solid var(--borde-campo, #d7ccc8);
+    font-size: 13px; font-style: italic; overflow-wrap: anywhere; }
 /* Comparación de versiones (v3.19.0): diff legible, sin tocar el contenido. */
 .esc-diff { margin: 8px 0 0; border-left: 3px solid var(--borde-campo, #d7ccc8);
     padding-left: 8px; }
@@ -3166,8 +3269,13 @@ body.modo-lectura .doc-contenido {
     padding-top: 10px; }
 .esc-escena { border: 1px solid var(--borde-campo, #d7ccc8); border-radius: 8px;
     padding: 8px 10px; margin: 8px 0; }
-.esc-escena label { display: block; font-size: 12.5px; margin-bottom: 4px; }
-.esc-escena select { width: 100%; min-height: 54px; margin-bottom: 6px; }
+.esc-escena label { display: block; margin-bottom: 10px; font-size: 13px;
+    font-weight: 600; color: var(--texto-secundario); }
+.esc-escena input, .esc-escena select { display: block; width: 100%;
+    box-sizing: border-box; margin-top: 4px; padding: 8px 10px;
+    border: 1px solid var(--borde-campo); border-radius: 8px;
+    background: #fff; color: var(--texto-principal); font: inherit; }
+.esc-escena select { min-height: 54px; }
 
 /* Novedades de la versión (v3.20.0).
    El botón sigue el SISTEMA UNIFICADO de botones (v2.5.10): radio 8 px,
@@ -3396,3 +3504,587 @@ body.modo-lectura .doc-contenido {
 }
 .panel-content code { word-break: break-all; }
 
+
+/* ══════════════════════════════════════════════════════════════
+   VISTA LIBRO (v3.25.0) · lector de dos páginas con paso de hoja
+   El documento de verdad sigue siendo #doc-editor: aquí solo se
+   PINTA. La vista es de lectura (no se edita); para escribir o ver
+   los comentarios se vuelve a la vista Documento.
+   ══════════════════════════════════════════════════════════════ */
+.libro-marco { margin-top: 6px; }
+.libro-marco[hidden] { display: none; }
+body.modo-libro #doc-editor { display: none; }
+body:not(.modo-libro) .libro-marco { display: none; }
+
+.libro-barra {
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px; margin-bottom: 12px;
+}
+.libro-nav {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--border-suave); background: #fff;
+    color: var(--terracota); font-size: 22px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.libro-nav:hover:not(:disabled) { background: var(--blanco-crema); border-color: var(--terracota); }
+.libro-nav:disabled { opacity: .35; cursor: default; }
+.libro-nav:focus-visible { outline: 2px solid var(--terracota); outline-offset: 2px; }
+.libro-estado { font-size: 13px; color: var(--texto-secundario); min-width: 130px; text-align: center; }
+
+/* El libro abierto: dos páginas y el lomo en medio */
+.libro-spread {
+    position: relative; display: flex; justify-content: center;
+    perspective: 2400px; perspective-origin: 50% 50%;
+    min-height: 60vh;
+}
+.libro-pagina {
+    width: min(46%, 460px); height: 62vh; min-height: 420px;
+    background: var(--blanco-crema);
+    box-shadow: 0 2px 14px rgba(44, 24, 16, .18);
+    padding: 40px 44px 46px;
+    overflow: hidden;
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 16px; line-height: 1.85; color: #2c1810;
+    white-space: pre-wrap; overflow-wrap: break-word;
+    text-align: justify;
+}
+.libro-pagina-izq {
+    border-radius: 4px 0 0 4px;
+    border-right: 1px solid #e6dcc8;      /* el lomo */
+    box-shadow: inset 6px 0 12px -8px rgba(44, 24, 16, .35), 0 2px 14px rgba(44, 24, 16, .18);
+}
+.libro-pagina-der {
+    border-radius: 0 4px 4px 0;
+    box-shadow: inset -6px 0 12px -8px rgba(44, 24, 16, .35), 0 2px 14px rgba(44, 24, 16, .18);
+}
+.libro-pagina-vacia { color: var(--texto-secundario); font-style: italic; text-align: center; }
+
+/* Número de página, como en un libro de papel */
+.libro-pagina::after {
+    content: attr(data-folio); position: absolute; bottom: 18px;
+    left: 0; right: 0; text-align: center;
+    font-size: 12px; color: var(--texto-secundario); font-family: Georgia, serif;
+}
+.libro-pagina { position: relative; }
+
+/* La hoja que gira: anclada al lomo (el centro del libro abierto) */
+.libro-hoja {
+    position: absolute; top: 0; left: 50%; width: min(46%, 460px); height: 62vh;
+    transform-style: preserve-3d; transform-origin: left center;
+    transition: transform .62s cubic-bezier(.32, .72, .28, 1);
+    pointer-events: none; z-index: 5;
+}
+.libro-hoja[hidden] { display: none; }
+.libro-hoja.girando { transform: rotateY(-180deg); }
+.libro-cara {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: var(--blanco-crema);
+    padding: 40px 44px 46px; overflow: hidden;
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 16px; line-height: 1.85; color: #2c1810;
+    white-space: pre-wrap; overflow-wrap: break-word; text-align: justify;
+}
+.libro-cara-frente { border-radius: 0 4px 4px 0; box-shadow: 4px 0 16px -6px rgba(44, 24, 16, .45); }
+.libro-cara-dorso {
+    transform: rotateY(180deg); border-radius: 4px 0 0 4px;
+    box-shadow: -4px 0 16px -6px rgba(44, 24, 16, .45);
+}
+
+/* Medidor: mismas métricas que una página, para saber cuánto texto cabe SIN
+   que el usuario vea el cálculo. Vive DENTRO del libro abierto y en absoluto:
+   así los porcentajes (46 %) resuelven contra el mismo contenedor que las
+   páginas. Si viviera en el body mediría otro ancho y el texto se saldría de
+   la página (medido el 08/12/2026: página 416 px, medidor 460 px). */
+.libro-medidor {
+    position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none;
+    width: min(46%, 460px); height: 62vh; min-height: 420px;
+    background: none; box-shadow: none; border: 0;
+    padding: 40px 44px 46px; overflow: hidden;
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: 16px; line-height: 1.85; color: #2c1810;
+    white-space: pre-wrap; overflow-wrap: break-word; text-align: justify;
+}
+/* En móvil el medidor sigue a la página (una sola columna). */
+@media (max-width: 760px) {
+    .libro-medidor { width: 100%; height: 66vh; }
+}
+
+.libro-nota {
+    margin: 12px auto 0; max-width: 900px; text-align: center;
+    font-size: 12px; color: var(--texto-secundario);
+}
+
+/* Móvil: el libro abierto no cabe en dos columnas -> UNA página, con forma de
+   página de verdad (centrada, con sombra y su número), no una caja suelta.
+   Medido en el móvil del propietario el 09/12/2026: se veía un rectángulo
+   vacío a todo el ancho. */
+@media (max-width: 760px) {
+    .libro-pagina, .libro-hoja {
+        width: min(100%, 420px);
+        height: 70vh;
+        min-height: 60vh;
+        margin: 0 auto;
+    }
+    .libro-spread { perspective: none; padding: 0 8px; }
+    .libro-pagina-izq { display: none; }        /* se lee una página a la vez */
+    .libro-pagina-der { border-radius: 6px; box-shadow: 0 3px 18px rgba(0,0,0,.25); }
+    .libro-hoja { left: auto; right: 8px; transform-origin: right center; }
+    .libro-cara { border-radius: 6px; }
+    .libro-barra { flex-wrap: wrap; gap: 8px; }
+    .libro-estado { min-width: 90px; font-size: 12px; }
+    .libro-nota { font-size: 11px; }
+}
+
+/* Sin animaciones: el paso de página es instantáneo, no un salto vacío */
+@media (prefers-reduced-motion: reduce) {
+    .libro-hoja { transition: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   VISTA ORIGINAL (v3.26.0) · el documento tal como es
+   ══════════════════════════════════════════════════════════════ */
+.visor-exacto { margin-top: 6px; }
+.visor-exacto[hidden] { display: none; }
+body.modo-original #doc-editor,
+body.modo-original .libro-marco { display: none; }
+body:not(.modo-original) .visor-exacto { display: none; }
+
+.visor-barra {
+    display: flex; align-items: center; gap: 14px; justify-content: space-between;
+    padding: 8px 12px; border: 1px solid var(--border-suave);
+    border-radius: 10px; background: #fff; margin-bottom: 12px;
+}
+.visor-titulo { font-size: 13px; color: var(--texto-secundario); }
+.visor-descargar { font-size: 13px; color: var(--terracota); font-weight: 600; }
+.visor-aviso, .visor-error {
+    padding: 12px 14px; border-radius: 10px; font-size: 13.5px; margin-bottom: 12px;
+}
+.visor-aviso { background: #fff3c4; color: #6b4b00; }
+.visor-error { background: #fdecea; color: #8a1c1c; }
+.visor-aviso[hidden] { display: none; }
+.visor-contenido { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.visor-nota { font-size: 13px; color: var(--texto-secundario); }
+.visor-pie { text-align: center; font-size: 12px; color: var(--texto-secundario); margin-top: 10px; }
+.visor-hoja { position: relative; max-width: 100%; box-shadow: 0 2px 16px rgba(0,0,0,.22); }
+.visor-hoja + .visor-hoja { margin-top: 4px; }
+.visor-lienzo { display: block; width: 100%; height: auto; background: #fff; }
+.visor-folio {
+    position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+    font-size: 11px; color: #777; font-family: Georgia, serif;
+}
+/* DOCX (docx-preview) y el HTML maquetado del servidor (ODT/ODP) */
+.visor-docx, .visor-maqueta {
+    width: 100%; max-width: 900px; background: transparent;
+}
+.visor-maqueta .doc-papel { max-width: 900px; margin: 0 auto; }
+.visor-docx .docx-wrapper { background: #fff !important; padding: 0 !important; }
+.visor-docx .docx { box-shadow: 0 2px 16px rgba(0,0,0,.18); }
+
+/* Vista de CUADRÍCULA de hojas de cálculo (v3.27.0): .xlsx/.ods/.csv
+   se pintan como tabla. Se apartan del centrado de documentos. */
+.visor-contenido:has(.visor-tabla-wrapper) { align-items: stretch; }
+.visor-tabla-hoja {
+    margin: 18px 0 8px; font-size: 13px; font-weight: 700;
+    letter-spacing: .04em; color: var(--texto-principal);
+    text-transform: uppercase;
+}
+.visor-tabla {
+    width: max-content; border-collapse: collapse;
+    background: #fff; box-shadow: 0 2px 16px rgba(0,0,0,.18);
+    font-size: 13px; line-height: 1.35; margin: 0 auto;
+}
+.visor-tabla-wrapper { overflow: auto; max-width: 100%; width: 100%; }
+.visor-tabla td {
+    border: 1px solid var(--border-suave); padding: 6px 10px;
+    white-space: pre-wrap; word-break: break-word; vertical-align: top;
+}
+.visor-tabla td.visor-tabla-primera {
+    font-weight: 600; color: var(--texto-principal);
+    background: var(--blanco-crema);
+}
+.visor-tabla tr:nth-child(even) td { background: #fdfbf3; }
+
+/* ══════════════════════════════════════════════════════════════
+   FIRMA, DIBUJO E IMÁGENES (v3.26.0)
+   ══════════════════════════════════════════════════════════════ */
+.herr-fondo {
+    position: fixed; inset: 0; background: rgba(44, 24, 16, .55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10000; padding: 18px;
+}
+.herr-caja {
+    background: #fff; border-radius: 14px; padding: 18px 20px 14px;
+    max-width: 940px; width: 100%; box-shadow: 0 24px 70px rgba(62, 39, 35, .35);
+}
+.herr-titulo { margin: 0 0 12px; font-size: 16px; color: var(--terracota); }
+.herr-lienzo {
+    width: 100%; height: 300px; background: #fff;
+    border: 1px dashed var(--border-suave); border-radius: 8px;
+    touch-action: none; cursor: crosshair;
+}
+.herr-pista { font-size: 12.5px; color: var(--texto-secundario); margin: 8px 0 0; }
+.herr-colores { display: flex; gap: 8px; margin-top: 10px; }
+.herr-color {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px var(--border-suave); cursor: pointer; padding: 0;
+}
+.herr-color.activo { box-shadow: 0 0 0 2px var(--terracota); }
+.herr-botones { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.herr-boton {
+    border: 1px solid var(--border-suave); background: #fff; color: var(--texto-secundario);
+    border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+}
+.herr-boton-principal {
+    border-color: var(--primario, #2c1810); background: var(--primario, #2c1810);
+    color: #fff; font-weight: 600;
+}
+.herr-error { font-size: 13.5px; color: #8a1c1c; }
+.doc-img-insertada { max-width: 100%; height: auto; display: block; margin: 10px 0; }
+
+/* Tipografía de libro de verdad (v3.26.0): párrafos con sangría, sin líneas
+   en blanco entre ellos, como en un libro impreso. */
+.libro-p { margin: 0; text-indent: 1.5em; text-align: justify; }
+.libro-p-inicial { text-indent: 0; }
+.libro-p-inicial::first-letter {
+    float: left; font-size: 3.1em; line-height: 0.86;
+    padding: 0.06em 0.09em 0 0; font-weight: 600;
+}
+.libro-cap {
+    text-align: center; margin: 0.2em 0 1.4em; font-size: 1.06em;
+    letter-spacing: 0.03em; font-weight: 600;
+}
+.libro-ind-tit {
+    text-align: center; margin: 0 0 1.2em; font-size: 1.02em;
+    letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+}
+.libro-toc { display: flex; align-items: baseline; gap: 0.5em; margin: 0 0 0.35em; text-indent: 0; }
+/* Línea del índice del documento (no es un capítulo: no abre página) */
+.libro-ind-linea { margin: 0 0 0.2em; text-indent: 0; font-size: 0.94em; color: #3c2f24; }
+/* Separador de escena: centrado, como en los manuscritos */
+.libro-separador { text-align: center; text-indent: 0; margin: 1.1em 0; letter-spacing: 0.35em; }
+.libro-toc .t { flex: 0 1 auto; }
+.libro-toc .d { flex: 1 1 auto; border-bottom: 1px dotted #8a7a63; min-width: 2em; }
+.libro-toc .f { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+
+/* Índice navegable del libro (v3.26.3): se ve como un índice, no como una
+   fila de botones del navegador (medido el 09/12/2026). */
+.libro-indice {
+    border: 1px solid var(--border-suave); border-radius: 10px;
+    background: #fff; padding: 12px 16px; margin-bottom: 12px;
+    max-height: 40vh; overflow: auto;
+}
+.libro-indice[hidden] { display: none; }
+.libro-indice-cab {
+    margin: 0 0 8px; font-size: 12px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--texto-secundario); text-align: center;
+}
+.libro-indice-lista { display: flex; flex-direction: column; gap: 2px; }
+.libro-indice-item {
+    display: flex; align-items: baseline; gap: .5em; width: 100%;
+    border: 0; background: none; padding: 4px 2px; cursor: pointer;
+    font: inherit; color: inherit; text-align: left;
+}
+.libro-indice-item:hover { background: var(--blanco-crema); }
+.libro-indice-item:focus-visible { outline: 2px solid var(--terracota); outline-offset: 1px; }
+.libro-indice-item .t { flex: 0 1 auto; }
+.libro-indice-item .d { flex: 1 1 auto; border-bottom: 1px dotted #8a7a63; min-width: 2em; }
+.libro-indice-item .f { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.libro-indice-vacio { font-size: 12.5px; color: var(--texto-secundario); text-align: center; }
+
+/* Nit 22-23/12/2026: panell fases 2-6 */
+.esc-nit-res{white-space:pre-wrap;word-break:break-word;max-height:480px;overflow:auto;font-size:.85em;line-height:1.45}
+.esc-nit-form .esc-form-fila{flex-wrap:wrap;gap:8px}
+
+/* ══════════════════════════════════════════════════════════════
+   SEMÀFOR VISUAL (2026-12-23) — verd correcte, taronja alerta,
+   vermell malament. Mai només color: icona pròpia (fulla /
+   fanalet / segell de cera, frontend/semafor.js) + etiqueta.
+   Contrast text/fons mesurat a backend/pruebas_semafor.py (≥4,5:1).
+   ══════════════════════════════════════════════════════════════ */
+:root {
+    --sem-ok-fondo: #e6f2d9;     --sem-ok-texto: #2f5d0a;     --sem-ok-borde: #4a7c1e;
+    --sem-alerta-fondo: #fdeeda; --sem-alerta-texto: #7a3e00; --sem-alerta-borde: #b45f06;
+    --sem-error-fondo: #fbe7e3;  --sem-error-texto: #8a1c12;  --sem-error-borde: #b3261e;
+}
+.lds-sem {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 2px 11px 2px 8px; border: 1px solid; border-radius: 999px;
+    font-size: 12.5px; font-weight: 650; letter-spacing: .01em; line-height: 1.4;
+    vertical-align: middle; white-space: normal;
+}
+.lds-sem--ok     { background: var(--sem-ok-fondo);     color: var(--sem-ok-texto);     border-color: var(--sem-ok-borde); }
+.lds-sem--alerta { background: var(--sem-alerta-fondo); color: var(--sem-alerta-texto); border-color: var(--sem-alerta-borde); border-style: dashed; }
+.lds-sem--error  { background: var(--sem-error-fondo);  color: var(--sem-error-texto);  border-color: var(--sem-error-borde); border-width: 1.5px; }
+.lds-sem-icono { display: inline-flex; flex: 0 0 auto; }
+.lds-sem-icono svg { width: 18px; height: 18px; display: block; }
+.lds-sem-texto { min-width: 0; }
+
+/* Llegenda sota la navegació: sempre visible, en l'idioma actiu. */
+.lds-sem-leyenda {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    padding: 7px 16px; font-size: 12.5px; color: var(--texto-secundario);
+    background: var(--blanco-crema); border-bottom: 1px solid var(--border-suave);
+}
+.lds-sem-leyenda:empty { display: none; }
+.lds-sem-leyenda-titulo { font-weight: 700; color: var(--texto-principal); }
+.lds-sem-leyenda-item { display: inline-flex; align-items: center; gap: 6px; }
+.lds-sem-leyenda-desc { white-space: nowrap; }
+@media (max-width: 720px) { .lds-sem-leyenda-desc { display: none; } }
+
+/* Llistes d'avisos amb semàfor (assessor, continuïtat, qualitat):
+   vora esquerra del nivell + badge; el text sempre acompanya. */
+.lds-sem-lista { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.lds-sem-aviso {
+    border: 1px solid var(--border-suave); border-left: 5px solid var(--border-suave);
+    border-radius: 10px; padding: 10px 12px; background: #fff;
+}
+.lds-sem-aviso--ok     { border-left-color: var(--sem-ok-borde); }
+.lds-sem-aviso--alerta { border-left-color: var(--sem-alerta-borde); }
+.lds-sem-aviso--error  { border-left-color: var(--sem-error-borde); }
+.lds-sem-aviso p { margin: 6px 0 0; }
+.lds-sem-resumen { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+
+/* El resultat de l'assessor/gènere ja no és un <pre> de JSON cru
+   quan hi ha avisos estructurats: mateixa caixa, lectura humana. */
+.esc-nit-res .lds-sem-lista { white-space: normal; }
+
+/* Daltonisme / alt contrast del sistema i impressió: la forma i
+   l'etiqueta ja distingeixen; aquí el badge no perd la vora. */
+@media (forced-colors: active) {
+    .lds-sem { forced-color-adjust: none; }
+}
+@media print {
+    .lds-sem { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   VISTA VISUAL DE L'UNIVERS (2026-12-23)
+   Acabat editorial professional: paper marfil, tinta, filet fi,
+   versaletes i color amb intenció (terracota / sàlvia / or).
+   Res de clipart: icona de traç fi o tipografia neta.
+   ══════════════════════════════════════════════════════════════════ */
+.mapa-universo { display: grid; gap: 22px; }
+.mapa-cab { display: flex; gap: 14px; align-items: flex-start;
+    border-bottom: 1px solid var(--border-suave); padding-bottom: 14px; }
+.mapa-cab h3 { font-size: 1.45rem; letter-spacing: .01em; }
+.mapa-cab-ico { color: var(--terracota); flex: 0 0 auto; margin-top: 4px; }
+.mapa-cab-ico svg { width: 34px; height: 34px; display: block; }
+.mapa-ayuda { color: var(--texto-secundario); max-width: 72ch; }
+.mapa-resumen { display: flex; flex-wrap: wrap; gap: 10px 26px;
+    padding: 4px 2px; }
+.mapa-cifra { display: grid; justify-items: center; min-width: 64px; }
+.mapa-cifra strong { font-size: 1.5rem; line-height: 1.1;
+    color: var(--marrón-tinta); font-variant-numeric: tabular-nums; }
+.mapa-cifra span { font-size: .72rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--acerca-de); }
+.mapa-leyenda-sem { display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 18px; border: 1px solid var(--border-suave);
+    border-radius: 12px; padding: 12px 16px;
+    background: linear-gradient(180deg, #fffdf7, var(--blanco-crema)); }
+.mapa-leyenda-titulo { font-size: .78rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; }
+.mapa-leyenda-item { display: inline-flex; align-items: center; gap: 7px; }
+.mapa-leyenda-desc { color: var(--texto-secundario); font-size: .92rem; }
+.mapa-leyenda-sem .mapa-nota { flex-basis: 100%; }
+.mapa-nota { color: var(--texto-secundario); font-size: .92rem; }
+.mapa-nota--fuentes { border-top: 1px solid var(--border-suave);
+    padding-top: 12px; }
+.mapa-seccion { display: grid; gap: 12px; }
+.mapa-seccion-cab { display: flex; gap: 12px; align-items: flex-start;
+    border-bottom: 1px solid var(--border-suave); padding-bottom: 8px; }
+.mapa-seccion-cab h4 { font-size: 1.18rem; }
+.mapa-seccion-ico { color: var(--terracota); flex: 0 0 auto; margin-top: 2px; }
+.mapa-seccion-ico svg { width: 26px; height: 26px; display: block; }
+.mapa-figura { margin: 0; }
+.mapa-svg { width: 100%; height: auto; display: block;
+    filter: drop-shadow(0 10px 22px rgba(62, 39, 35, .10)); }
+.mapa-svg-etiqueta { font-family: 'Libre Baskerville', serif;
+    font-size: 13.5px; font-style: italic; fill: #5d4037;
+    paint-order: stroke; stroke: #faf4e8; stroke-width: 4px;
+    stroke-linejoin: round; }
+.mapa-svg-nombre { font-family: 'Libre Baskerville', serif;
+    font-size: 15px; font-weight: 700; fill: #2c1810;
+    paint-order: stroke; stroke: #faf4e8; stroke-width: 4px;
+    stroke-linejoin: round; }
+.mapa-svg-dato { font-family: 'Libre Baskerville', serif;
+    font-size: 11px; letter-spacing: .08em; fill: #795548;
+    paint-order: stroke; stroke: #faf4e8; stroke-width: 3.5px; }
+.mapa-svg-iniciales { font-family: 'Libre Baskerville', serif;
+    font-size: 19px; font-weight: 700; letter-spacing: .04em; }
+.mapa-svg-sem { font-size: 12px; font-weight: 700; }
+.mapa-leyenda-lineas { display: flex; flex-wrap: wrap; gap: 6px 20px;
+    color: var(--texto-secundario); font-size: .92rem; }
+.mapa-leyenda-lineas span { display: inline-flex; align-items: center; gap: 7px; }
+.mapa-muestra { display: inline-block; width: 34px; height: 0;
+    border-top: 2px solid #8a5a33; }
+.mapa-muestra--discontinua { border-top-style: dashed; border-color: #b09a7d; }
+.mapa-muestra--puntejada { border-top-style: dotted; border-color: #b09a7d; }
+.mapa-muestra-punto { display: inline-block; width: 13px; height: 13px;
+    border-radius: 50%; border: 1.4px solid; }
+.mapa-lista { list-style: none; display: grid; gap: 10px; }
+.mapa-rejilla { display: grid; gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.mapa-tarjeta { border: 1px solid var(--border-suave); border-radius: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(180deg, #fffefb, #fdfaf3);
+    box-shadow: 0 2px 8px rgba(62, 39, 35, .05); display: grid; gap: 7px;
+    align-content: start; }
+.mapa-tarjeta-cab { display: flex; align-items: center; gap: 9px;
+    flex-wrap: wrap; }
+.mapa-tarjeta-cab strong { font-size: 1.05rem; }
+.mapa-ico-tipo { display: inline-flex; color: var(--acerca-de); flex: 0 0 auto; }
+.mapa-ico-tipo svg { width: 23px; height: 23px; display: block; }
+.mapa-ico-tipo--error { color: #b3261e; }
+.mapa-ico-tipo--alerta { color: #b45f06; }
+.mapa-flecha { color: var(--terracota); }
+.mapa-etiqueta-rel { font-style: italic; }
+.mapa-datos { color: var(--texto-secundario); font-size: .93rem; }
+.mapa-desc { color: var(--texto-principal); }
+.mapa-certeza { font-size: .74rem; letter-spacing: .1em;
+    text-transform: uppercase; font-style: normal;
+    border: 1px solid var(--border-suave); border-radius: 999px;
+    padding: 1px 8px; white-space: nowrap; color: var(--texto-secundario);
+    background: #fff; }
+.mapa-certeza--explicita { border-color: #8fae6b; color: #2f5d0a; }
+.mapa-certeza--dudosa { border-style: dotted; color: #8a1c12; }
+.mapa-certeza--manual { border-color: var(--terracota); color: var(--terracota); }
+.mapa-motivos { color: var(--texto-secundario); font-size: .9rem;
+    font-style: italic; }
+.mapa-prueba { border-left: 2px solid #d8c3a5; margin: 2px 0 2px 4px;
+    padding: 2px 0 2px 12px; color: var(--texto-secundario);
+    font-style: italic; }
+.mapa-nota-autor { border-left: 2px solid var(--terracota);
+    padding-left: 12px; }
+.mapa-correccion span { font-size: .78rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--terracota); }
+.mapa-editar, .mapa-accion { margin-left: auto; border: 1px solid
+    var(--borde-campo); background: transparent; color: var(--texto-principal);
+    border-radius: 999px; padding: 3px 13px; font: inherit;
+    font-size: .88rem; cursor: pointer; }
+.mapa-editar:hover, .mapa-accion:hover { background: var(--hover-fondo); }
+.mapa-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.mapa-acciones .mapa-accion, .mapa-acciones .mapa-editar { margin-left: 0; }
+.mapa-vacio { color: var(--texto-secundario); font-style: italic;
+    border: 1px dashed var(--border-suave); border-radius: 12px;
+    padding: 14px 16px; background: rgba(255, 253, 247, .6); }
+.mapa-vacio--ok { border-style: solid; border-color: #b9d19a;
+    background: #f4f9ec; font-style: normal; }
+.mapa-vacio-grande { border: 1px dashed var(--borde-campo);
+    border-radius: 14px; padding: 30px 26px; text-align: center;
+    display: grid; gap: 8px; justify-items: center;
+    background: linear-gradient(180deg, #fffdf7, var(--blanco-crema)); }
+.mapa-pasos { list-style: none; display: grid; gap: 0;
+    border-top: 1px solid var(--border-suave); margin-top: 4px; }
+.mapa-pasos li { display: flex; gap: 12px; flex-wrap: wrap;
+    align-items: baseline; padding: 7px 2px;
+    border-bottom: 1px solid #efe6d8; }
+.mapa-paso-cap { font-size: .78rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    color: var(--terracota); min-width: 92px; }
+.mapa-paso-desc { font-style: italic; color: var(--texto-secundario); }
+.mapa-ficha span { display: block; font-size: .74rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--acerca-de); }
+.mapa-linea-tiempo { list-style: none; position: relative;
+    display: grid; gap: 14px; padding-left: 26px; }
+.mapa-linea-tiempo::before { content: ""; position: absolute;
+    left: 8px; top: 8px; bottom: 8px; width: 1px;
+    background: linear-gradient(180deg, #d8c3a5, #b09a7d); }
+.mapa-hito { position: relative; display: grid; gap: 3px; }
+.mapa-hito-punto { position: absolute; left: -24px; top: 7px;
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #fffdf7; border: 2px solid #8a5a33; }
+.mapa-hito--inferida .mapa-hito-punto { border-style: dashed; }
+.mapa-hito--dudosa .mapa-hito-punto { border-color: #b3261e; }
+.mapa-hito--manual .mapa-hito-punto { background: var(--terracota); }
+.mapa-estructura { list-style: none; display: grid; gap: 10px; }
+.mapa-capitulo { display: flex; gap: 13px; border: 1px solid
+    var(--border-suave); border-radius: 12px; padding: 13px 16px;
+    background: linear-gradient(180deg, #fffefb, #fdfaf3); }
+.mapa-capitulo-cuerpo { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.mapa-capitulo-cab { display: flex; gap: 12px; flex-wrap: wrap;
+    align-items: baseline; justify-content: space-between; }
+.mapa-barra { height: 5px; border-radius: 999px; background: #efe6d8;
+    overflow: hidden; }
+.mapa-barra span { display: block; height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #c98a4b, var(--terracota)); }
+.mapa-subtitulo { font-size: .82rem; letter-spacing: .13em;
+    text-transform: uppercase; color: var(--texto-secundario); }
+.mapa-estado-semilla { font-size: .76rem; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--texto-secundario); }
+.mapa-tarjeta--semilla-marcada { border-color: #8fae6b;
+    background: linear-gradient(180deg, #fcfff7, #f4f9ec); }
+.mapa-tarjeta--semilla-descartada { opacity: .62; }
+.mapa-ocultos { display: flex; flex-wrap: wrap; gap: 8px;
+    align-items: center; color: var(--texto-secundario); }
+.mapa-ocultos .mapa-accion { margin-left: 0; }
+.mapa-editor { border: 1px solid var(--borde-campo); border-radius: 12px;
+    padding: 16px; display: grid; gap: 10px;
+    background: linear-gradient(180deg, #fffefb, var(--blanco-crema));
+    box-shadow: 0 8px 24px rgba(62, 39, 35, .12); }
+.mapa-editor h4 { font-size: 1.05rem; }
+.mapa-editor label { display: grid; gap: 4px; font-size: .92rem; }
+.mapa-editor input, .mapa-editor textarea, .mapa-editor select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--borde-campo);
+    border-radius: 8px; background: #fff; color: var(--texto-principal); }
+.mapa-editor-fila { display: flex; gap: 10px; flex-wrap: wrap;
+    align-items: center; }
+.mapa-editor .mapa-ed-ocultar { display: inline-flex; gap: 7px;
+    align-items: center; }
+@media (max-width: 720px) {
+    .mapa-cifra { min-width: 52px; }
+    .mapa-leyenda-desc { display: none; }
+    .mapa-paso-cap { min-width: 0; }
+}
+@media (forced-colors: active) {
+    .mapa-svg, .mapa-tarjeta, .mapa-capitulo { forced-color-adjust: none; }
+}
+@media print {
+    .mapa-editar, .mapa-accion, .mapa-editor { display: none; }
+    .mapa-svg { filter: none; }
+}
+.esc-cat-ico svg { width: 17px; height: 17px; display: block; }
+/* Llegenda del semàfor d'escriptura: tres columnes netes. */
+.mapa-leyenda-sem { display: grid; grid-template-columns: repeat(3, 1fr);
+    align-items: start; }
+.mapa-leyenda-titulo, .mapa-leyenda-sem .mapa-nota { grid-column: 1 / -1; }
+.mapa-leyenda-item { flex-wrap: wrap; }
+@media (max-width: 720px) {
+    .mapa-leyenda-sem { grid-template-columns: 1fr; }
+}
+.mapa-leyenda-item { display: grid; justify-items: start; gap: 4px; }
+
+/* ══ Auditoría UI 2026-12-23 · iconografía propia y alineación del ribbon ══
+   Iconos SVG de línea fina en la paleta de la casa (tinta, terracota,
+   oro) en img/iconos-ui/: sustituyen los emoji de estoc del ribbon, la
+   navegación y la cabecera. B/I/U/S se quedan tipográficos. */
+.ico-ui { width: 19px; height: 19px; display: block; margin: 0 auto 1px; }
+.ico-nav { width: 17px; height: 17px; display: inline-block; vertical-align: -3px; margin: 0 5px 0 0; }
+.ico-header { width: 19px; height: 19px; display: block; margin: 0 auto; }
+.nav-icon { display: inline-flex; align-items: center; }
+/* Alineación: todos los controles del ribbon miden lo mismo y comparten
+   línea base. Antes: botones con etiqueta 36px, B/I/U/S y alineaciones
+   24px, selectores 30px y el enlace Manual 46px, cada grupo a su altura
+   (51–72px medidos) y los controles desalineados dentro del grupo. */
+.ribbon .ribbon-btn {
+    display: inline-flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 44px; min-height: 44px; box-sizing: border-box;
+    vertical-align: top; gap: 1px;
+}
+.ribbon .ribbon-combo, .ribbon .ribbon-spin {
+    height: 44px; min-height: 44px; max-height: 44px;
+    box-sizing: border-box; vertical-align: top;
+}
+.ribbon .ribbon-sep { height: 44px; vertical-align: top; }
+.ribbon .ribbon-grupo { vertical-align: top; }
+.ribbon .ribbon-grupo-tit { min-height: 17px; box-sizing: border-box; }
+/* Nav y cabecera van sobre marrón oscuro: usan la variante clara
+   (*-clar.svg, trazo crema y acento terracota claro), sin filtros. */
+
+/* Edició de PDF (2026-12-23): icona pròpia de traç fi, panell amigable. */
+.esc-pdf h4 { display:flex; align-items:center; gap:8px; }
+.lds-pdf-icono { color:#b3543f; flex:0 0 auto; }
+.esc-pdf label { display:block; margin:8px 0; }
+.esc-pdf input[type="text"], .esc-pdf input[type="password"],
+.esc-pdf select { width:100%; box-sizing:border-box; }

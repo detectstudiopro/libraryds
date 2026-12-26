@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="326" viewBox="0 0 920 326" role="img">
+<rect x="40" y="50" width="840" height="56" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="40" y="50" width="180" height="56" rx="8" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="130" y="84" font-family="Georgia,serif" font-size="13" fill="#faf6e9" font-weight="bold" text-anchor="middle">Administrador</text>
+<text x="240" y="74" font-family="Georgia,serif" font-size="11" fill="#4e342e" font-weight="normal" text-anchor="start">Tot l'anterior + gestió d'usuaris, rols, claus Pro i clau d'IA des de ⚙️ → Servidor.</text>
+<rect x="40" y="114" width="840" height="56" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="40" y="114" width="180" height="56" rx="8" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="130" y="148" font-family="Georgia,serif" font-size="13" fill="#faf6e9" font-weight="bold" text-anchor="middle">Pro</text>
+<text x="240" y="138" font-family="Georgia,serif" font-size="11" fill="#4e342e" font-weight="normal" text-anchor="start">Totes les funcions d'anàlisi, correcció, traducció, IA i exportació. S'activa amb una</text>
+<text x="240" y="155" font-family="Georgia,serif" font-size="11" fill="#4e342e" font-weight="normal" text-anchor="start">clau Pro.</text>
+<rect x="40" y="178" width="840" height="56" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="40" y="178" width="180" height="56" rx="8" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="130" y="212" font-family="Georgia,serif" font-size="13" fill="#faf6e9" font-weight="bold" text-anchor="middle">Free</text>
+<text x="240" y="202" font-family="Georgia,serif" font-size="11" fill="#4e342e" font-weight="normal" text-anchor="start">Les mateixes funcions d'anàlisi i documents. És el perfil habitual de lectura i treball.</text>
+<rect x="40" y="242" width="840" height="56" rx="8" fill="#f5f0ea" stroke="#d7ccc8" stroke-width="1.5" />
+<rect x="40" y="242" width="180" height="56" rx="8" fill="#3e2723" stroke="#3e2723" stroke-width="1.5" />
+<text x="130" y="276" font-family="Georgia,serif" font-size="13" fill="#faf6e9" font-weight="bold" text-anchor="middle">Convidat</text>
+<text x="240" y="266" font-family="Georgia,serif" font-size="11" fill="#4e342e" font-weight="normal" text-anchor="start">Entrada de prova sense compte: pot veure i provar l'aplicació amb les funcions bàsiques.</text>
+</svg>

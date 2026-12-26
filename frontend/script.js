@@ -36,6 +36,14 @@ const API_BASE = window.location.origin;
    Si i18n.js no ha cargado, devuelve la clave: nunca rompe la interfaz. */
 const _t = (clave, campos) => (window.i18n ? window.i18n.t(clave, campos) : clave);
 
+/* Semàfor visual (2026-12-23): badge verd/taronja/vermell amb icona
+   pròpia + etiqueta (frontend/semafor.js). Si el mòdul no ha carregat,
+   queda l'etiqueta de text: mai un color sol sense paraula. */
+const semBadge = (nivel, extra) => (window.LDSemafor
+    ? window.LDSemafor.badge(nivel, extra)
+    : escapeHtml(_t('sem_' + nivel) + (extra ? ' · ' + extra : '')));
+const semNivel = (fn, ...args) => (window.LDSemafor ? window.LDSemafor[fn](...args) : 'alerta');
+
 const escapeHtml = (s) => String(s ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -111,7 +119,7 @@ let estadoApp = {
         idioma: 'es',
         idiomaDocumento: 'auto',
         tema: 'claro',
-        vista: 'libro',
+        vista: 'documento',
         pestañas: [
             { nombre: '📄 Documento', activo: true },
             { nombre: '📊 Editorial', activo: true },
@@ -234,7 +242,20 @@ function restaurarDocumentoIdentidad() {
         const nd = document.getElementById('file-name');
         if (nd) nd.textContent = _t('doc_restaurado',
             { nombre: estadoApp.documentoActual });
+        return;
     }
+    /* v4.0.1: sin borrador en localStorage (limpiado, quota…) → IndexedDB.
+       Solo si el usuario NO acaba de borrar el documento a propósito. */
+    if (window.__borradorBorradoAProposito) return;
+    _borradorIdbRestaurar().then(respaldo => {
+        if (!respaldo || !respaldo.texto || !respaldo.texto.trim()) return;
+        if (!docIsEmpty()) return;   // entre medias llegó otro documento
+        docSetText(respaldo.texto);
+        estadoApp.documentoActual = respaldo.nombre || 'documento guardado';
+        const nd = document.getElementById('file-name');
+        if (nd) nd.textContent = _t('doc_restaurado',
+            { nombre: estadoApp.documentoActual }) + ' ·';
+    });
 }
 
 /* Invitada por auth.js tras validar la sesión. esInvitado = sesión anónima
@@ -379,14 +400,116 @@ function docSetText(texto) {
     ed.innerText = texto;
     guardarDocumento();
     pintarMarcasComentario();
+    // v3.25.0: en vista Libro el texto se re-pagina: si no, las páginas
+    // seguirían mostrando el documento anterior (pasa al aplicar una
+    // corrección, al traducir o al cargar otro archivo).
+    if (document.body.classList.contains('modo-libro')) libroAbrir();
 }
 function docIsEmpty() {
     return !docGetText().trim();
 }
 function guardarDocumento() {
     if (docIsEmpty()) return;
-    localStorage.setItem(LS_CLAVES.doc, docGetText());
-    if (estadoApp.documentoActual) localStorage.setItem(LS_CLAVES.nombre, estadoApp.documentoActual);
+    try {
+        localStorage.setItem(LS_CLAVES.doc, docGetText());
+        if (estadoApp.documentoActual) localStorage.setItem(LS_CLAVES.nombre, estadoApp.documentoActual);
+        _borradorIdbGuardar();
+    } catch (e) {
+        // v4.0.1: localStorage lleno (quota). El borrador sobrevive en
+        // IndexedDB, que aguanta cientos de MB. Restauración: _borradorIdbRestaurar().
+        console.warn('LibraryDS · localStorage lleno, borrador solo en IndexedDB', e);
+        _borradorIdbGuardar();
+    }
+}
+
+/* ── v4.0.1 · Borrador local robusto ───────────────────────────────
+   Dos mejoras sobre el guardado automático:
+   1. DEBOUNCE: mientras se escribe, el guardado real ocurre 1,5 s después
+      de la última tecla (con marcado inmediato de "guardando"). Antes,
+      cada tecla serializaba el documento entero: en novelas grandes se
+      notaba como lag de escritura.
+   2. RESPALDO IndexedDB: el mismo borrador se copia en IndexedDB, que
+      aguanta cientos de MB (localStorage: ~5 MB). Si localStorage se
+      llena o se limpia, el borrador se recupera de IndexedDB al volver.
+   El servidor NO recibe nada nuevo: sigue siendo el dispositivo del
+   usuario quien guarda el borrador (decisión de producto v4.0.0). */
+var _guardadoTimer = null;
+
+function guardarDocumentoDiferido() {
+    // el texto ya es legible al instante; la serialización va diferida
+    clearTimeout(_guardadoTimer);
+    _guardadoTimer = setTimeout(guardarDocumento, 1500);
+}
+
+var _idbPromesa = null;
+
+function _idbAbrir() {
+    if (_idbPromesa) return _idbPromesa;
+    _idbPromesa = new Promise((resolver, rechazar) => {
+        try {
+            function abrir(version) {
+                const peticion = indexedDB.open('libraryds_borrador', version);
+                peticion.onupgradeneeded = () => {
+                    const db = peticion.result;
+                    if (!db.objectStoreNames.contains('docs')) {
+                        db.createObjectStore('docs', { keyPath: 'clave' });
+                    }
+                };
+                peticion.onsuccess = () => {
+                    const db = peticion.result;
+                    /* v4.0.1: BD pre-existente SIN el store (creada por un
+                       script ajeno o una versión antigua). Reabrir con
+                       versión+1 para que onupgradeneeded cree el store. */
+                    if (!db.objectStoreNames.contains('docs')) {
+                        const v = db.version;
+                        db.close();
+                        resolver(abrir(v + 1));
+                        return;
+                    }
+                    resolver(db);
+                };
+                peticion.onerror = () => rechazar(peticion.error);
+                peticion.onblocked = () => rechazar(new Error('bloqueada'));
+            }
+            abrir(1);
+        } catch (e) { rechazar(e); }
+    });
+    return _idbPromesa;
+}
+
+function _borradorIdbGuardar() {
+    if (!window.indexedDB) return;   // navegador sin IndexedDB: solo localStorage
+    const texto = docGetText();
+    const clave = (typeof ldsPrefijo === 'function' ? ldsPrefijo() : '') + 'doc';
+    _idbAbrir().then(db => {
+        const tx = db.transaction('docs', 'readwrite');
+        tx.objectStore('docs').put({
+            clave,
+            texto,
+            nombre: estadoApp.documentoActual || '',
+            cuando: Date.now()
+        });
+    }).catch(() => { /* sin IndexedDB: queda el localStorage */ });
+}
+
+function _borradorIdbGuardarVacio() {
+    if (!window.indexedDB) return;
+    const clave = (typeof ldsPrefijo === 'function' ? ldsPrefijo() : '') + 'doc';
+    _idbAbrir().then(db => {
+        const tx = db.transaction('docs', 'readwrite');
+        tx.objectStore('docs').put({ clave, texto: '', nombre: '', cuando: Date.now() });
+    }).catch(() => {});
+}
+
+function _borradorIdbRestaurar() {
+    if (!window.indexedDB) return Promise.resolve(null);
+    const clave = (typeof ldsPrefijo === 'function' ? ldsPrefijo() : '') + 'doc';
+    return _idbAbrir().then(db => new Promise(resolver => {
+        const tx = db.transaction('docs', 'readonly');
+        const peticion = tx.objectStore('docs').get(clave);
+        peticion.onsuccess = () => resolver(peticion.result || null);
+        peticion.onerror = () => resolver(null);
+    })).catch(() => null);
 }
 
 /* --- Comentarios sobre el documento (Ribbon) --- */
@@ -714,9 +837,10 @@ async function ribbonOrtografia() {
         if (otros.length) {
             avisoIdiomas = `<p style="background:#fdf3e3;border:1px solid #e8d9c0;border-radius:8px;
                 padding:8px 12px;font-size:12.5px;color:#7a5a12;margin:0 0 12px">
-                Idiomas detectados: ${otros.map(x => escapeHtml(x.nombre) + ' ' + x.porcentaje + ' %').join(', ')}.
-                El corrector revisa sobre <b>${escapeHtml((dd.nombre) || 'el idioma principal')}</b>:
-                las palabras de los demás idiomas pueden marcarse como erróneas sin serlo.</p>`;
+                ${_t('cor_aviso_idiomas', {
+                    lista: otros.map(x => escapeHtml(x.nombre) + ' ' + x.porcentaje + ' %').join(', '),
+                    principal: escapeHtml((dd.nombre) || _t('cor_idioma_principal'))
+                })}</p>`;
         }
     } catch (e) { /* sin aviso: no es un fallo que deba parar la corrección */ }
     const filas = d.errores.slice(0, 40).map(e => `
@@ -726,9 +850,10 @@ async function ribbonOrtografia() {
             ${e.contexto ? `<br><em style="color:#5d4037;">…${escapeHtml(e.contexto)}…</em>` : ''}
         </div>`).join('');
     fondo.querySelector('.lib-modal-contenido').innerHTML = `
-        <p><strong>${d.conteo.errores}</strong> ${_t('correccion_problemas', {errores: d.conteo.errores, sugerencias: d.conteo.sugerencias})}</p>
+        <p>${semBadge(semNivel('nivelConteo', d.conteo.errores, d.conteo.sugerencias))}
+        <strong>${d.conteo.errores}</strong> ${_t('correccion_problemas', {errores: d.conteo.errores, sugerencias: d.conteo.sugerencias})}</p>
         ${avisoIdiomas}
-        ${filas || '<p>' + _t('cor_sin_problemas') + '</p>'}
+        ${filas || '<p>' + semBadge('ok', _t('cor_sin_problemas')) + '</p>'}
         <p><button class="btn-accion" id="lib-ortografia-aplicar">${_t('cor_aplicar')}</button></p>`;
     fondo.querySelector('#lib-ortografia-aplicar')?.addEventListener('click', () => {
         docSetText(d.texto_corregido);
@@ -787,7 +912,7 @@ function ribbonIdioma() {
                 `<li>${escapeHtml(x.nombre)}: <b>${x.porcentaje} %</b></li>`).join('');
             caja.innerHTML = `
                 <p style="font-size:14px;margin:0 0 6px">${_t('lang_predominante')} <b>${escapeHtml(d.nombre)}</b>
-                <span style="color:#6d4c41">${_t('lang_confianza', { n: Math.round((d.confianza || 0) * 100) })}</span></p>
+                ${semBadge(semNivel('nivelConfianza', d.confianza), _t('lang_confianza', { n: Math.round((d.confianza || 0) * 100) }))}</p>
                 ${lista.length ? `<ul style="margin:0 0 8px;font-size:13px">${lista}</ul>` : ''}
                 ${d.muestreo ? '<p style="font-size:12px;color:#6d4c41">' + _t('lang_muestreo') + '</p>' : ''}`;
         })
@@ -830,6 +955,14 @@ function inicializarRibbon() {
                 span.style.fontSize = px + 'px';
                 span.innerHTML = f.innerHTML;
                 f.replaceWith(span);
+            });
+            /* Auditoría UI 2026-12-23: Chrome no crea <font size="4">,
+               crea <span style="font-size: large"> y el tamaño pedido
+               (22px) nunca se aplicaba. Se normalizan también esos. */
+            ed.querySelectorAll('span[style*="font-size"]').forEach(sp => {
+                if (/font-size:\s*(large|x-large|medium)/.test(sp.getAttribute('style') || '')) {
+                    sp.style.fontSize = px + 'px';
+                }
             });
         } catch (err) { console.warn('tamaño:', err); }
         guardarDocumento();
@@ -890,18 +1023,521 @@ function inicializarRibbon() {
 
     /* Vistas */
     on('rb-vistas', 'change', (e) => aplicarVista(e.target.value));
+    libroEventos();
 
     /* Ayuda */
     on('rb-ayuda', 'click', ribbonAyuda);
 }
 
+/* v3.25.0: la antigua vista «Libro» (texto de corrido, tipo Word) es ahora
+   DOCUMENTO, y «Libro» es el lector de dos páginas. Vistas sobre el editor:
+   documento / paginas / tipografia. «libro» pinta aparte (libro-marco). */
 function aplicarVista(vista) {
     const ed = editor();
     if (!ed) return;
-    ed.classList.remove('vista-libro', 'vista-paginas', 'vista-tipografia');
-    ed.classList.add(`vista-${['libro', 'paginas', 'tipografia'].includes(vista) ? vista : 'libro'}`);
-    estadoApp.config.vista = vista;
-    guardarConfig();
+    const sel = document.getElementById('rb-vistas');
+    if (sel && sel.value !== vista) sel.value = vista;
+    if (vista === 'libro') {
+        ed.classList.remove('vista-documento', 'vista-paginas', 'vista-tipografia');
+        document.body.classList.add('modo-libro');
+        /* No se puede leer un libro en un panel oculto: si el usuario cambia
+           la vista desde otro panel, se viene al de Documento (y así las
+           páginas se miden con el panel ya visible). */
+        const btnDoc = document.querySelector('.nav-btn[data-panel="documento"]');
+        if (btnDoc && !btnDoc.classList.contains('active')) btnDoc.click();
+        libroAbrir();
+    } else if (vista === 'original') {
+        /* v3.26.0: el documento TAL COMO ES. No se edita ni se analiza aquí:
+           se ve (PDF página a página, DOCX maquetado) y se puede descargar. */
+        document.body.classList.remove('modo-libro');
+        document.body.classList.add('modo-original');
+        const marcoB = libroMarco();
+        if (marcoB) marcoB.hidden = true;
+        ed.classList.remove('vista-documento', 'vista-paginas', 'vista-tipografia');
+        const btnDoc2 = document.querySelector('.nav-btn[data-panel="documento"]');
+        if (btnDoc2 && !btnDoc2.classList.contains('active')) btnDoc2.click();
+        visorExactoAbrir();
+    } else {
+        document.body.classList.remove('modo-libro', 'modo-original');
+        const marco = libroMarco();
+        if (marco) marco.hidden = true;
+        const visor = document.getElementById('visor-exacto');
+        if (visor) visor.hidden = true;
+        if (window.visorExacto && window.visorExacto.cerrar) window.visorExacto.cerrar();
+        ed.classList.remove('vista-documento', 'vista-paginas', 'vista-tipografia');
+        ed.classList.add(`vista-${['documento', 'paginas', 'tipografia'].includes(vista)
+            ? vista : 'documento'}`);
+    }
+    /* La vista NO se guarda entre sesiones (v3.26.1): el propietario pidió
+       «por defecto, vista Documento, no Libro». Antes quedaba en la
+       configuración y le abría siempre en Libro. Dentro de la sesión se
+       cambia las veces que hagan falta. */
+    delete estadoApp.config.vista;
+}
+
+/* ── Vista ORIGINAL (v3.26.0) ───────────────────────────────────────────
+   Le pasa al visor el fichero de disco que se guardó al subir el documento.
+   Si no hay fichero guardado (documento pegado o restaurado), se dice: la
+   vista exacta necesita el archivo, no el texto. */
+function visorExactoAbrir() {
+    const visor = document.getElementById('visor-exacto');
+    if (!visor || !window.visorExacto) return;
+    visor.hidden = false;
+    const disco = estadoApp.nombreDisco;
+    const nombre = estadoApp.documentoActual || disco || '';
+    if (!disco) {
+        const zona = document.getElementById('visor-contenido');
+        if (zona) {
+            zona.innerHTML = '';
+            const p = document.createElement('p');
+            p.className = 'visor-error';
+            p.textContent = _t('visor_sin_archivo');
+            zona.appendChild(p);
+        }
+        const sin = document.getElementById('visor-no-disponible');
+        if (sin) sin.hidden = true;
+        const tit = document.getElementById('visor-titulo');
+        if (tit) tit.textContent = nombre;
+        return;
+    }
+    const ext = (nombre.toLowerCase().match(/\.[a-z0-9]+$/) || [''])[0];
+    window.__visorT = _t;
+    /* El HTML maquetado se pide por doc_id: el servidor comprueba la
+       propiedad igual que en /text (nadie lee el documento de otro). */
+    const idDoc = estadoApp.docIdActual || null;
+    window.visorExacto.abrir({
+        url: `${API_BASE}/archivos/${encodeURIComponent(disco)}`,
+        nombre: nombre,
+        extension: ext,
+        id: idDoc,
+        maqueta: idDoc ? `${API_BASE}/api/documents/${idDoc}/maqueta` : null
+    });
+}
+
+/* ──────────────────────────────────────────────────────────────
+   4.bis · VISTA LIBRO (v3.25.0): lector de dos páginas con paso de hoja
+
+   NO se duplica el documento: #doc-editor sigue siendo el texto de verdad
+   (los análisis, la corrección, el guardado y la exportación leen de ahí).
+   Aquí se MIDE ese texto y se pinta en páginas. Es una vista de LECTURA:
+   los comentarios y el formato en línea se ven en la vista Documento.
+
+   Paginación: se parte el texto en «tokens» (palabras y saltos de línea,
+   con el mismo criterio de <br>/bloques que docGetText) y se rellena una
+   página oculta con las métricas exactas de una página real. Para no medir
+   palabra por palabra en un libro entero, se rellena a trozos crecientes y
+   se afina con bisección: un libro de 100.000 palabras se pagina en unas
+   decenas de mediciones, no en cien mil.
+   ────────────────────────────────────────────────────────────── */
+const LIBRO = { paginas: [], actual: -1, girando: false, medidor: null,
+                capitulos: [] };
+
+function libroMarco() { return document.getElementById('libro-marco'); }
+
+/* ── detección de capítulos e índice (v3.26.0) ─────────────────────────────
+   Un manuscrito trae sus capítulos como líneas propias («Capítulo 3», «Capítol
+   III») y muchas veces un índice («Índice» + «1. Títol · pàg. 7»). Se reconocen
+   para que el libro se comporte como uno de papel: capítulo en página nueva y a
+   la derecha, índice con puntos de línea y navegable. Las reglas son
+   deliberadamente conservadoras: si no se reconoce nada, todo va como cuerpo. */
+const RE_CAPITULO = /^(cap.t[ou]lo?s?\.?|chapter)\s+([0-9]+|[ivxlcdm]+)\b[:.\-–—]?\s*(.*)$/i;
+const RE_INDICE = /^(.?ndex|.?ndice|index|sumari|taula de continguts|contents|table of contents)\b/i;
+const RE_ENTRADA = /(\d{1,3})[.)]\s*([^·•\n]{2,90}?)\s*[·•]\s*(?:p[aáà]g(?:ina|ines)?\.?s?|pàg(?:ines)?\.?|pg\.?|p\.)\s*(\d{1,4})/gi;
+
+/* Un bloque por línea del documento. Los espacios en blanco NO se conservan:
+   en un libro los párrafos van con sangría, no separados por línea vacía. */
+/* ¿Esta línea es una ENTRADA DEL ÍNDICE del documento y no un capítulo?
+   Medido en un manuscrito real de 1023 páginas el 09/12/2026: su índice trae
+   «Capítulo 110 · Capítulo 238 · Capítulo 364…» (título y número de página
+   seguidos, sin separador) y el libro se inventaba 27 capítulos. La regla:
+   una línea con forma de capítulo que va en una RACHA de tres o más iguales
+   es el índice del documento, no un capítulo de verdad. */
+function libroRachasIndice(lineas) {
+    /* v3.26.3 · ¿esta línea con forma de capítulo es del ÍNDICE del documento?
+       Regla: una línea de capítulo cuya SIGUIENTE línea con texto (como mucho a
+       dos de distancia, saltando los blancos) también tiene forma de capítulo
+       es una entrada de índice. Un capítulo de verdad no va seguido de otro
+       capítulo: va seguido de su título o del texto.
+       Medido el 09/12/2026 con un manuscrito de 1062 páginas que trae un
+       índice de capítulos («Capítulo 110 · 238 · 364…»): el libro se inventaba
+       27 capítulos y abría página nueva con cada uno. */
+    const rachas = new Array(lineas.length).fill(false);
+    const esCapitulo = (k) => {
+        if (k < 0 || k >= lineas.length) return false;
+        const t = (lineas[k] || '').trim();
+        return !!t && RE_CAPITULO.test(t);
+    };
+    for (let i = 0; i < lineas.length; i++) {
+        if (!esCapitulo(i)) continue;
+        for (let k = i + 1; k <= Math.min(lineas.length - 1, i + 2); k++) {
+            if (!(lineas[k] || '').trim()) continue;       // blanco: se sigue mirando
+            if (esCapitulo(k)) rachas[i] = true;
+            break;                                          // otra cosa: no es índice
+        }
+    }
+    return rachas;
+}
+
+function libroBloques() {
+    const lineas = docGetText().split('\n');
+    const rachas = libroRachasIndice(lineas);
+    const bloques = [];
+    let trasCapitulo = false;
+    const parrafo = (texto) => {
+        bloques.push({ tipo: trasCapitulo ? 'inicial' : 'parrafo', texto: texto });
+        trasCapitulo = false;
+    };
+    for (let n = 0; n < lineas.length; n++) {
+        const linea = lineas[n].trim();
+        if (!linea) continue;                       // el aire lo pone el CSS
+        if (RE_INDICE.test(linea)) {
+            bloques.push({ tipo: 'indice-titulo', texto: linea });
+            trasCapitulo = false;
+            continue;
+        }
+        if (rachas[n]) {
+            /* Índice del documento: se pinta como línea de índice (con su
+               número), NUNCA como capítulo: no abre página ni aparece en el
+               índice navegable. */
+            bloques.push({ tipo: 'indice-linea', texto: linea });
+            trasCapitulo = false;
+            continue;
+        }
+        if (RE_CAPITULO.test(linea)) {
+            bloques.push({ tipo: 'capitulo', texto: linea });
+            trasCapitulo = true;
+            continue;
+        }
+        /* El índice puede venir TODO EN UNA LÍNEA (medido en un manuscrito real
+           el 08/12/2026: «Índex 1. La calor… · pàg. 7 2. Cicatrius… · pàg. 17»):
+           se trocea en entradas y lo que quede delante se lee como párrafo. */
+        RE_ENTRADA.lastIndex = 0;
+        let m = RE_ENTRADA.exec(linea);
+        if (m) {
+            let previo = 0;
+            while (m) {
+                if (m.index > previo) parrafo(linea.slice(previo, m.index).trim());
+                bloques.push({ tipo: 'entrada', titulo: m[2].trim(), pagina: m[3] });
+                trasCapitulo = false;
+                previo = m.index + m[0].length;
+                m = RE_ENTRADA.exec(linea);
+            }
+            if (previo < linea.length) parrafo(linea.slice(previo).trim());
+            continue;
+        }
+        if (/^[*\-–—_•·\s]{3,}$/.test(linea)) {
+            /* Separador de escena: en los manuscritos va CENTRADO (medido el
+               09/12/2026: salía pegado a la izquierda como un párrafo más). */
+            bloques.push({ tipo: 'separador', texto: linea.trim() });
+            trasCapitulo = false;
+            continue;
+        }
+        parrafo(linea);
+    }
+    return bloques;
+}
+
+function libroHtmlBloque(b) {
+    if (b.tipo === 'capitulo')
+        return '<h3 class="libro-cap">' + escapeHtml(b.texto) + '</h3>';
+    if (b.tipo === 'indice-titulo')
+        return '<h4 class="libro-ind-tit">' + escapeHtml(b.texto) + '</h4>';
+    if (b.tipo === 'indice-linea')
+        return '<p class="libro-ind-linea">' + escapeHtml(b.texto) + '</p>';
+    if (b.tipo === 'separador')
+        return '<p class="libro-separador">' + escapeHtml(b.texto) + '</p>';
+    if (b.tipo === 'entrada') {
+        return '<p class="libro-toc"><span class="t">' + escapeHtml(b.titulo)
+            + '</span><span class="d"></span><span class="f">'
+            + escapeHtml(b.pagina) + '</span></p>';
+    }
+    return '<p class="libro-p' + (b.tipo === 'inicial' ? ' libro-p-inicial' : '')
+        + '">' + escapeHtml(b.texto) + '</p>';
+}
+
+function libroMedidor() {
+    if (LIBRO.medidor) return LIBRO.medidor;
+    const m = document.createElement('div');
+    m.className = 'libro-medidor';
+    m.setAttribute('aria-hidden', 'true');
+    /* Dentro del libro abierto: los porcentajes deben resolver contra el mismo
+       contenedor que las páginas o se mide otro ancho (fallo medido en el
+       navegador: 460 px de medidor frente a 416 px de página → texto fuera). */
+    const spread = document.getElementById('libro-spread');
+    (spread || document.body).appendChild(m);
+    LIBRO.medidor = m;
+    return m;
+}
+
+/* ¿Cuántas palabras de este bloque caben tras el HTML que ya hay en la página?
+   Relleno a trozos crecientes y bisección: un libro entero se pagina en
+   decenas de mediciones, no en una por palabra. */
+/* La única pregunta al navegador: «¿cabe este HTML en la página?». Vive en un
+   sitio único para que las pruebas puedan sustituirla (jsdom no maqueta). */
+function libroCabeHtml(m, html) {
+    m.innerHTML = html;
+    return m.scrollHeight <= m.clientHeight + 1;
+}
+
+function libroCabenPalabras(m, htmlBase, palabras, tipo) {
+    const prueba = (k) => libroCabeHtml(
+        m, htmlBase + libroHtmlBloque({ tipo: tipo, texto: palabras.slice(0, k).join(' ') }));
+    if (!prueba(1)) return 0;                       // ni una palabra cabe
+    let ok = 1, fin = Math.min(palabras.length, 40);
+    while (fin < palabras.length && prueba(fin)) {
+        ok = fin;
+        fin = Math.min(fin * 2, palabras.length);
+    }
+    if (prueba(fin)) return fin;
+    let lo = ok, hi = fin;
+    while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (prueba(mid)) lo = mid; else hi = mid;
+    }
+    return lo;
+}
+
+function libroPaginar() {
+    const bloques = libroBloques();
+    if (!bloques.length) return [];           // sin texto no hay páginas
+    const m = libroMedidor();
+    const paginas = [];                 // cada página: {bloques: [], cap: ''}
+    LIBRO.capitulos = [];
+    let actual = [];
+    let capActual = '';
+    const htmlDe = (lista) => lista.map(libroHtmlBloque).join('');
+    const cierra = (recto) => {
+        paginas.push({ bloques: actual, cap: capActual });
+        actual = [];
+        /* Capítulo en página nueva y A LA DERECHA, como en los libros de papel:
+           si la próxima página caería a la izquierda, se deja una en blanco. */
+        if (recto && paginas.length % 2 === 0) paginas.push({ bloques: [], cap: capActual });
+    };
+    for (const b of bloques) {
+        if (b.tipo === 'capitulo') {
+            cierra(true);
+            capActual = b.texto;
+        } else if (b.tipo === 'indice-titulo' && actual.length) {
+            cierra(false);
+        }
+        let bloque = b;
+        while (bloque) {
+            if (libroCabeHtml(m, htmlDe(actual) + libroHtmlBloque(bloque))) {
+                if (bloque.tipo === 'capitulo')
+                    LIBRO.capitulos.push({ texto: bloque.texto, pagina: paginas.length });
+                actual.push(bloque);
+                bloque = null;
+                break;
+            }
+            /* No cabe. Los capítulos, los títulos y las entradas de índice no se
+               parten por palabras: se pasa el bloque a la página siguiente. */
+            if (bloque.tipo !== 'parrafo' && bloque.tipo !== 'inicial') {
+                cierra(false);
+                continue;
+            }
+            const palabras = (bloque.texto || '').split(/\s+/).filter(Boolean);
+            const tipo = bloque.tipo === 'inicial' ? 'parrafo' : bloque.tipo;
+            const k = libroCabenPalabras(m, htmlDe(actual), palabras, tipo);
+            if (k <= 0 || k >= palabras.length) { cierra(false); continue; }
+            actual.push({ tipo: tipo, texto: palabras.slice(0, k).join(' ') });
+            cierra(false);
+            bloque = { tipo: tipo, texto: palabras.slice(k).join(' ') };
+        }
+    }
+    if (actual.length || paginas.length === 0) paginas.push({ bloques: actual, cap: capActual });
+    else if (actual.length) paginas.push({ bloques: actual, cap: capActual });
+    return paginas;
+}
+
+/* El texto del documento se escapa SIEMPRE: esta vista pinta HTML (hace falta
+   para los capítulos y los puntos del índice) y un manuscrito que contenga
+   etiquetas no debe poder inyectar nada. */
+function libroPoner(el, indice) {
+    if (!el) return;
+    const p = LIBRO.paginas[indice];
+    if (!p || !p.bloques.length) {
+        el.innerHTML = '';
+        el.classList.add('libro-pagina-vacia');
+        el.dataset.folio = '';
+        el.dataset.cap = p ? p.cap : '';
+        return;
+    }
+    el.classList.remove('libro-pagina-vacia');
+    el.innerHTML = p.bloques.map(libroHtmlBloque).join('');
+    el.dataset.folio = String(indice + 1);
+    el.dataset.cap = p.cap || '';
+}
+
+/* Índice navegable (v3.26.0): los capítulos que se han reconocido, con la
+   página REAL del libro. Si el documento trae su propio índice con números
+   impresos, esos se ven en el texto; este manda a la página de verdad. */
+function libroPintarIndice() {
+    const lista = document.getElementById('libro-indice-lista');
+    if (!lista) return;
+    const caps = LIBRO.capitulos;
+    if (!caps.length) {
+        lista.innerHTML = '<p class="libro-indice-vacio">'
+            + escapeHtml(_t('libro_indice_vacio')) + '</p>';
+        return;
+    }
+    lista.innerHTML = caps.map((c) =>
+        '<button type="button" class="libro-indice-item" data-pag="' + c.pagina + '">'
+        + '<span class="t">' + escapeHtml(c.texto) + '</span>'
+        + '<span class="d"></span><span class="f">' + (c.pagina + 1) + '</span>'
+        + '</button>').join('');
+}
+
+function libroIrA(pagina) {
+    LIBRO.actual = Math.max(0, Math.min(pagina, LIBRO.paginas.length - 1));
+    libroPintar();
+}
+
+function libroPintar() {
+    const izq = document.getElementById('libro-pagina-izq');
+    const der = document.getElementById('libro-pagina-der');
+    const estado = document.getElementById('libro-estado');
+    const prev = document.getElementById('libro-prev');
+    const next = document.getElementById('libro-next');
+    if (!izq || !der) return;
+    const n = LIBRO.paginas.length;
+    if (!n) {
+        libroPoner(izq, -1);
+        libroPoner(der, -1);
+        LIBRO.actual = -1;
+        if (estado) estado.textContent = _t('libro_vacio');
+        if (prev) prev.disabled = true;
+        if (next) next.disabled = true;
+        return;
+    }
+    LIBRO.actual = Math.max(0, Math.min(LIBRO.actual, n - 1));
+    const L = (LIBRO.actual % 2 === 0) ? LIBRO.actual : LIBRO.actual - 1;
+    libroPoner(izq, L);
+    libroPoner(der, L + 1);
+    if (estado) estado.textContent = _t('libro_estado', { n: L + 1, total: n });
+    if (prev) prev.disabled = LIBRO.girando || L === 0;
+    if (next) next.disabled = LIBRO.girando || L + 2 >= n;
+}
+
+
+function libroAbrir() {
+    /* El marco se muestra ANTES de medir: con el libro oculto el medidor da
+       0 px de ancho y TODO el documento cabría en una página (medido en el
+       navegador el 08/12/2026: entraba en Libro y salía «Página 1 de 1»). */
+    const marco = libroMarco();
+    if (marco) marco.hidden = false;
+    LIBRO.paginas = libroPaginar();
+    LIBRO.actual = 0;
+    libroPintar();
+    const nota = document.getElementById('libro-nota');
+    if (nota && _t('libro_solo_lectura') !== 'libro_solo_lectura') {
+        nota.textContent = _t('libro_solo_lectura');
+    }
+    libroPintarIndice();
+}
+
+/* Giro de hoja. Debajo ya está pintado el destino: la hoja tapa justo lo que
+   cambia. Al pasar página: el frente es la página derecha actual y el dorso
+   la izquierda del destino. Al retroceder, al revés y partiendo ya girada. */
+function libroGirar(sentido) {
+    if (LIBRO.girando || !LIBRO.paginas.length) return;
+    const L = (LIBRO.actual % 2 === 0) ? LIBRO.actual : LIBRO.actual - 1;
+    const nuevoL = sentido > 0 ? L + 2 : L - 2;
+    if (nuevoL < 0 || nuevoL >= LIBRO.paginas.length) return;
+    const hoja = document.getElementById('libro-hoja');
+    const frente = document.getElementById('libro-cara-frente');
+    const dorso = document.getElementById('libro-cara-dorso');
+    LIBRO.actual = nuevoL;
+    const sinMov = window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!hoja || !frente || !dorso || sinMov) {   // sin animación: cambio directo
+        libroPintar();
+        return;
+    }
+    libroPintar();
+    libroPoner(frente, sentido > 0 ? L + 1 : nuevoL + 1);
+    libroPoner(dorso, sentido > 0 ? nuevoL : L);
+    hoja.hidden = false;
+    LIBRO.girando = true;
+    libroPintar();
+    if (sentido < 0) {
+        hoja.classList.add('girando');            // parte girada (-180°)
+        void hoja.offsetWidth;                    // reflow: sin esto no anima
+        hoja.classList.remove('girando');         // y vuelve a 0°
+    } else {
+        hoja.classList.remove('girando');
+        void hoja.offsetWidth;
+        hoja.classList.add('girando');
+    }
+    let hecho = false;
+    const fin = () => {
+        if (hecho) return;
+        hecho = true;
+        hoja.removeEventListener('transitionend', alTerminar);
+        hoja.hidden = true;
+        hoja.classList.remove('girando');
+        LIBRO.girando = false;
+        libroPintar();
+    };
+    const alTerminar = (e) => { if (e.propertyName === 'transform') fin(); };
+    hoja.addEventListener('transitionend', alTerminar);
+    setTimeout(fin, 950);                         // respaldo si no salta el evento
+}
+
+/* Teclado y clic en las páginas, como en un lector de EPUB. */
+function libroEventos() {
+    on('libro-prev', 'click', () => libroGirar(-1));
+    on('libro-next', 'click', () => libroGirar(1));
+    /* v3.26.2: ir al principio y al final (pedido explícito del propietario). */
+    on('libro-inicio', 'click', () => libroIrA(0));
+    on('libro-fin', 'click', () => libroIrA(LIBRO.paginas.length - 1));
+    const btnIndice = document.getElementById('libro-indice-btn');
+    if (btnIndice) {
+        btnIndice.addEventListener('click', () => {
+            const caja = document.getElementById('libro-indice');
+            if (!caja) return;
+            caja.hidden = !caja.hidden;
+            btnIndice.setAttribute('aria-expanded', caja.hidden ? 'false' : 'true');
+            if (!caja.hidden) libroPintarIndice();
+        });
+    }
+    const lista = document.getElementById('libro-indice-lista');
+    if (lista) {
+        lista.addEventListener('click', (e) => {
+            const item = e.target.closest ? e.target.closest('.libro-indice-item') : null;
+            if (!item) return;
+            const pagina = Number(item.dataset.pag);
+            if (Number.isFinite(pagina)) libroIrA(pagina);
+            const caja = document.getElementById('libro-indice');
+            if (caja) caja.hidden = true;
+            if (btnIndice) btnIndice.setAttribute('aria-expanded', 'false');
+        });
+    }
+    const ed = document.getElementById('doc-editor');
+    document.addEventListener('keydown', (e) => {
+        if (!document.body.classList.contains('modo-libro')) return;
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'
+                  || t.tagName === 'SELECT' || t.isContentEditable)) return;
+        if (e.key === 'ArrowRight') { e.preventDefault(); libroGirar(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); libroGirar(-1); }
+    });
+    ['libro-pagina-izq', 'libro-pagina-der'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', () => {
+            const seleccion = window.getSelection && window.getSelection().toString();
+            if (seleccion) return;                // no se corta una selección
+            libroGirar(id === 'libro-pagina-der' ? 1 : -1);
+        });
+    });
+    // Cambiar el tamaño de la ventana cambia cuánto cabe en cada página.
+    let reajuste = null;
+    window.addEventListener('resize', () => {
+        if (!document.body.classList.contains('modo-libro')) return;
+        clearTimeout(reajuste);
+        reajuste = setTimeout(() => { libroAbrir(); }, 250);
+    });
+    void ed;
 }
 
 /* ------------------------------------------------------------------ */
@@ -924,6 +1560,10 @@ function inicializarNavegacion() {
             estadoApp.panelActual = btn.dataset.panel;
             estadoApp.config.panelActual = btn.dataset.panel;
             guardarConfig();
+            // v3.25.0: al volver al panel Documento en vista Libro, las
+            // páginas se re-miden (el panel estaba oculto: no había ancho).
+            if (btn.dataset.panel === 'documento'
+                && document.body.classList.contains('modo-libro')) libroAbrir();
             // El bloque FUENTE refleja la disponibilidad del documento
             actualizarEstadoFuente();
         });
@@ -1006,40 +1646,75 @@ function mostrarLinkOriginal(nombreDisco, nombreOriginal) {
     caja.appendChild(enlace);
 }
 
+/* v3.26.1 · la subida con PROGRESO real. En un móvil con un PDF de mil
+   páginas, `fetch` no dice nada durante minutos y el usuario no sabe si se ha
+   colgado: medido el 09/12/2026 («error de red» con el navegador esperando).
+   XMLHttpRequest da el evento `progress`, y si la red falla de verdad se
+   distingue de un error del servidor. */
+function subirConProgreso(archivo, alProgreso) {
+    return new Promise(function (resolver, rechazar) {
+        const xhr = new XMLHttpRequest();
+        const forma = new FormData();
+        forma.append('file', archivo);
+        xhr.open('POST', `${API_BASE}/api/documents/upload`);
+        xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable && typeof alProgreso === 'function') {
+                alProgreso(Math.round((e.loaded / e.total) * 100));
+            }
+        };
+        xhr.onerror = function () { rechazar(new Error('red')); };
+        xhr.ontimeout = function () { rechazar(new Error('red')); };
+        xhr.onload = function () {
+            let datos = {};
+            try { datos = JSON.parse(xhr.responseText || '{}'); } catch (e) { /* sin cuerpo */ }
+            if (xhr.status >= 200 && xhr.status < 300) resolver(datos);
+            else { const err = new Error('servidor'); err.datos = datos; err.estado = xhr.status; rechazar(err); }
+        };
+        xhr.send(forma);
+    });
+}
+
+/* El texto del documento se pide aparte: si la red falla ahí (PDF enorme,
+        conexión móvil que se duerme), se REINTENTA una vez antes de rendirse. */
+async function textoDeDocumento(docId) {
+    for (var intento = 0; intento < 2; intento++) {
+        try {
+            const r = await fetch(`${API_BASE}/api/documents/${docId}/text`);
+            return await r.json();
+        } catch (e) {
+            if (intento === 1) throw e;
+            await new Promise(function (res) { setTimeout(res, 1200); });
+        }
+    }
+}
+
 async function cargarArchivo(archivo) {
     const nombreDisplay = document.getElementById('file-name');
-    nombreDisplay.textContent = `${archivo.name} ${_t('doc_procesando')}`;
-    const formData = new FormData();
-    formData.append('file', archivo);
+    const millon = 1024 * 1024;
+    if (archivo.size > 20 * millon) {
+        // Aviso honesto: un PDF de mil páginas puede tardar y la red móvil
+        // corta. Se dice ANTES, no después de media hora.
+        nombreDisplay.textContent = `${archivo.name} ${_t('doc_grande_aviso', { mb: Math.round(archivo.size / millon) })}`;
+    } else {
+        nombreDisplay.textContent = `${archivo.name} ${_t('doc_procesando')}`;
+    }
     try {
-        const resp = await fetch(`${API_BASE}/api/documents/upload`, { method: 'POST', body: formData });
-        const datos = await resp.json();
-        if (!resp.ok) {
-            // v3.0.4: se RECUERDA que la carga falló. El mensaje vive en el
-            // nombre de fichero, no en el editor: sin esta marca, «Borrar»
-            // creía que no había nada que limpiar y el error se quedaba en
-            // pantalla para siempre.
-            /* v3.8.0: el motivo lo da el SERVIDOR cuando lo tiene. Antes se
-               leía solo `datos.detail`, pero el límite de tamaño responde
-               con `error`: el mensaje claro nunca llegaba y el usuario se
-               quedaba con «error de carga» a secas. `mensajeErrorServidor`
-               mira los dos campos; si el servidor manda un código conocido
-               se muestra traducido (la interfaz es multilingüe). */
-            const motivoCarga = (datos.codigo === 'archivo_grande')
-                ? _t('err_archivo_grande', { mb: datos.limite_mb || 48 })
-                : mensajeErrorServidor(datos, _t('doc_error_carga'));
-            estadoApp.cargaFallida = {
-                nombre: archivo.name,
-                motivo: motivoCarga
-            };
-            nombreDisplay.textContent = `${archivo.name} — ${motivoCarga}`;
-            mostrarLinkOriginal(null);
-            actualizarContador();
-            return;
-        }
-        const respTexto = await fetch(`${API_BASE}/api/documents/${datos.id}/text`);
-        const dt = await respTexto.json();
+        const datos = await subirConProgreso(archivo, function (pct) {
+            nombreDisplay.textContent = `${archivo.name} ${_t('doc_subiendo', { pct: pct })}`;
+        });
+        nombreDisplay.textContent = `${archivo.name} ${_t('doc_procesando')}`;
+        /* v4.0.3 (auditoría): aquí quedaba un `if (!resp.ok)` de la versión
+           anterior a `subirConProgreso`; `resp` no existe, así que TODA
+           subida por la interfaz caía en el catch con «error de red»
+           aunque el servidor hubiera respondido 200 y guardado el
+           documento. `subirConProgreso` ya rechaza si el servidor no
+           responde 2xx, y el catch de abajo pinta el motivo real. */
+        const dt = await textoDeDocumento(datos.id);
         estadoApp.documentoActual = archivo.name;
+        // v3.26.0: el id abre la puerta a la vista Original (fichero tal cual)
+        // y a la exportacion exacta; se guarda con el documento, no en la
+        // sesion del navegador, para que no sobreviva a otro archivo.
+        estadoApp.docIdActual = datos.id;
         // Los comentarios pertenecen al documento cargado: al sustituirlo por
         // otro, se reinician (sus citas ya no existen en el texto nuevo).
         estadoApp.comentarios = [];
@@ -1083,7 +1758,20 @@ async function cargarArchivo(archivo) {
         seleccionarFuenteDocumento();
     } catch (err) {
         console.warn('LibraryDS · carga', err);
-        nombreDisplay.textContent = `${archivo.name} — ${_t('doc_error_red')}`;
+        // v3.26.1: se dice QUÉ pasó, no un «error de red» a secas.
+        let motivo = _t('doc_error_red');
+        if (err && err.message === 'servidor') {
+            motivo = (err.datos && err.datos.codigo === 'archivo_grande')
+                ? _t('err_archivo_grande', { mb: (err.datos && err.datos.limite_mb) || 48 })
+                : mensajeErrorServidor(err.datos || {}, _t('doc_error_carga'));
+            console.warn('LibraryDS · carga rechazada por el servidor', err.estado, err.datos);
+        } else if (err && err.message === 'red') {
+            motivo = _t('doc_error_red_movil');
+        }
+        estadoApp.cargaFallida = { nombre: archivo.name, motivo: motivo };
+        nombreDisplay.textContent = `${archivo.name} — ${motivo}`;
+        mostrarLinkOriginal(null);
+        actualizarContador();
     }
 }
 
@@ -1183,20 +1871,16 @@ async function descargarBlobDelBackend(texto, nombre, formato, html = '') {
     return true;
 }
 
+/* Auditoría UI 2026-12-23: descripciones por clave i18n (antes el menú
+   salía entero en castellano en ca/en). */
 const FORMATOS_DATOS = {
     documentos: [
-        ['pdf', 'Informe maquetado'],
-        ['html', 'Informe con colores'],
-        ['png', 'Gráfico del informe'],
-        ['docx', 'Documento Word'],
-        ['odt', 'Documento OpenDocument'],
-        ['txt', 'Texto plano'],
-        ['rtf', 'Texto con formato']
+        ['pdf', 'exp_pdf'], ['html', 'exp_html'], ['png', 'exp_png'],
+        ['docx', 'exp_docx'], ['odt', 'exp_odt'], ['txt', 'exp_txt'],
+        ['rtf', 'exp_rtf']
     ],
     datos: [
-        ['csv', 'Hoja de cálculo'],
-        ['xlsx', 'Hoja de cálculo Excel'],
-        ['ods', 'Hoja LibreOffice']
+        ['csv', 'exp_csv'], ['xlsx', 'exp_xlsx'], ['ods', 'exp_ods']
     ]
 };
 
@@ -1221,18 +1905,17 @@ function abrirMenuFormatos(boton, alElegir) {
     const menu = document.createElement('div');
     menu.className = 'menu-formatos';
     const grupos = [
-        ['documentos', 'Formato documento'],
-        ['datos', 'Formato datos']
+        ['documentos', _t('exp_grupo_documento')],
+        ['datos', _t('exp_grupo_datos')]
     ];
     let html = '';
     grupos.forEach(([clave, titulo]) => {
         html += `<div class="mf-grupo">${titulo}</div>`;
         html += FORMATOS_DATOS[clave].map(([ext, desc]) =>
             `<button type="button" data-formato="${ext}">
-                <span class="mf-ext">${ext.toUpperCase()}</span><span>${desc}</span></button>`).join('');
+                <span class="mf-ext">${ext.toUpperCase()}</span><span>${escapeHtml(_t(desc))}</span></button>`).join('');
     });
-    html += `<p class="mf-nota">Los datos se exportan del análisis visible; si
-        no has analizado todavía, aparecerá un aviso.</p>`;
+    html += `<p class="mf-nota">${escapeHtml(_t('exp_nota'))}</p>`;
     menu.innerHTML = html;
     menu.hidden = true;
     document.body.appendChild(menu);
@@ -1341,7 +2024,10 @@ function textoInformeEditorial(d) {
 function filasDatosLiterario(d) {
     const filas = [['Métrica', 'Valor', 'Detalle']];
     const leg = d.legibilidad || {};
-    filas.push(['Legibilidad', `${leg.indice ?? '—'}/100`, leg.nivel || '']);
+    filas.push(['Legibilidad', `${leg.indice ?? '—'}/100`,
+        [leg.nivel || '', (leg.formula_etiqueta || {})[
+            (document.documentElement.lang || 'es').slice(0, 2)] || leg.formula || '']
+            .filter(Boolean).join(' · ')]);
     filas.push(['Riqueza léxica (MATTR)', String(d.riqueza_lexica ?? '—'), '']);
     filas.push(['Elementos marcados', String(Object.values(d.categorias || {})
         .reduce((s, l) => s + l.length, 0)), '']);
@@ -1448,7 +2134,8 @@ function htmlInformeEditorial(d) {
 function htmlInformeLiterario(d) {
     const leg = d.legibilidad || {};
     const partes = ['<h2>Indicadores</h2>'
-        + `<p>Legibilidad: <b>${_escHtml(leg.indice ?? '—')}/100</b> (${_escHtml(leg.nivel || '')})</p>`
+        + `<p>Legibilidad: <b>${_escHtml(leg.indice ?? '—')}/100</b> (${_escHtml(leg.nivel || '')}`
+        + `${leg.formula ? ' · ' + _escHtml((leg.formula_etiqueta || {})[(document.documentElement.lang || 'es').slice(0, 2)] || leg.formula) : ''})</p>`
         + `<p>Riqueza léxica (MATTR): <b>${_escHtml(d.riqueza_lexica ?? '—')}</b></p>`,
         _htmlTabla(filasDatosLiterario(d))];
     if ((d.duplicados || []).length) {
@@ -1668,8 +2355,10 @@ function borrarDocumento() {
     estadoApp.comentarios = [];
     mostrarLinkOriginal(null);   // copia de trabajo limpiada; el original del
                                  // servidor NO se elimina (por diseño)
+    window.__borradorBorradoAProposito = true;   // v4.0.1: que IndexedDB no lo reviva
     localStorage.removeItem(LS_CLAVES.doc);
     localStorage.removeItem(LS_CLAVES.nombre);
+    _borradorIdbGuardarVacio();
     guardarComentarios();
 
     const nombreDisplay = document.getElementById('file-name');
@@ -1716,6 +2405,9 @@ function inicializarDocumento() {
         btn.className = 'btn-menu-datos';
         btn.setAttribute('aria-haspopup', 'true');
         btn.setAttribute('aria-expanded', 'false');
+        /* Auditoría UI 2026-12-23: sin data-i18n, si el botón nacía
+           antes que el diccionario quedaba «btn_exportar» en crudo. */
+        btn.setAttribute('data-i18n', 'btn_exportar');
         btn.textContent = _t('btn_exportar');
         herr.appendChild(btn);
         btn.addEventListener('click', (e) => {
@@ -1741,7 +2433,7 @@ function inicializarDocumento() {
     // Guardado automático mientras se edita
     const ed = editor();
     if (ed) {
-        ed.addEventListener('input', () => { guardarDocumento(); actualizarContador(); actualizarIdiomaDocumento(); });
+        ed.addEventListener('input', () => { guardarDocumentoDiferido(); actualizarContador(); actualizarIdiomaDocumento(); });
 
         // Memoria de la última selección real dentro del editor: al pulsar un botón
         // del Ribbon el navegador limpia la selección del contenteditable, así que
@@ -2066,10 +2758,11 @@ function progreso(etapa) {
     const etapaEl = document.getElementById("lds-progreso-etapa");
     if (etapa === null) {
         barra.classList.remove("activo");
-        if (etapaEl) etapaEl.textContent = "";
+        if (etapaEl) etapaEl.innerHTML = "";
         return;
     }
-    if (etapaEl) etapaEl.textContent = etapa;
+    if (etapaEl) etapaEl.innerHTML = semBadge('alerta', _t('sem_en_curso'))
+        + ' ' + escapeHtml(etapa);
     barra.classList.add("activo");
 }
 
@@ -2376,7 +3069,9 @@ function inicializarGlosario() {
         tipo.innerHTML = GLOSARIO_TIPOS
             .map(t => `<option value="${t}">${glosarioTipoTexto(t)}</option>`).join('');
     }
-    on('glosario-anadir', 'click', glosarioAnadir);
+    /* Auditoría UI 2026-12-23: el botón es type=submit; con click +
+       submit, glosarioAnadir corría dos veces y la segunda (campo ya
+       limpio) dejaba el error «escribe el término» tras añadir bien. */
     const form = document.getElementById('glosario-form');
     if (form) form.addEventListener('submit', (e) => { e.preventDefault(); glosarioAnadir(); });
     glosarioRender();
@@ -2386,11 +3081,11 @@ async function prepararDocumento() {
     /* v2.7.0 Bloque B: progreso visible por etapas REALES (tres análisis
        secuencionales). Indeterminado a propósito: no hay porcentaje real. */
     try {
-        progreso("Preparando análisis editorial…");
+        progreso(_t('doc_preparando_editorial'));
         await analizarDocumento();
-        progreso("Analizando el manuscrito (análisis literario)…");
+        progreso(_t('doc_preparando_literario'));
         await analizarLiterario();
-        progreso("Preparando el análisis de autoría IA…");
+        progreso(_t('doc_preparando_ia'));
         await prepararAnalisisIA();
     } finally {
         progreso(null);   // siempre se limpia, también si algo falla
@@ -2435,7 +3130,7 @@ function renderChecklistEditorial(data) {
     if (coh && Array.isArray(data.checklist)) {
         coh.innerHTML = data.checklist.map(c => `
             <div class="ed-coherencia-item">
-                ${c.estado ? '⚠️' : '✓'} <strong>${escapeHtml(c.tema)}</strong><br>${escapeHtml(c.detalle || '')}
+                ${semBadge(c.estado ? 'alerta' : 'ok')} <strong>${escapeHtml(c.tema)}</strong><br>${escapeHtml(c.detalle || '')}
             </div>`).join('');
     }
 }
@@ -2854,7 +3549,7 @@ async function analizarDocumento() {
             <div class="ed-indicador ${cls}" title="${_t('ed_indice_title')}">
                 <div class="ed-indicador-fila">
                     <span class="ed-indicador-nombre"><img class="ed-ind-icon" src="img/iconos/${ICONOS_INDICADORES[k] || k}.svg" alt="" aria-hidden="true"> ${etiquetaIndicador(k)}</span>
-                    <span class="ed-indicador-valor">${v.toFixed(1)}/10</span>
+                    <span class="ed-indicador-valor">${semBadge(semNivel('nivelPuntuacion', v), v.toFixed(1) + '/10')}</span>
                 </div>
                 <div class="ed-barra"><div class="ed-barra-fill" style="width:${Math.round(v * 10)}%"></div></div>
                 <p class="ed-indicador-mensaje">${escapeHtml(ind.mensaje || '')}</p>
@@ -2868,7 +3563,7 @@ async function analizarDocumento() {
         const diagnostico = document.createElement('div');
         diagnostico.className = 'ed-diagnostico';
         diagnostico.innerHTML = `
-            <div class="dg-puntuacion">${dg.puntuacion ?? '—'}/10</div>
+            <div class="dg-puntuacion">${dg.puntuacion ?? '—'}/10 ${dg.puntuacion != null ? semBadge(semNivel('nivelPuntuacion', dg.puntuacion)) : ''}</div>
             <p class="dg-texto">${escapeHtml(dg.interpretacion || '')}</p>
             <ul>${(editorial.recomendaciones || []).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
         lista.insertBefore(diagnostico, lista.firstChild);
@@ -3104,7 +3799,7 @@ async function analizarLiterario() {
                 ? 'alta'
                 : (elementos.length >= 3 ? 'alta'
                     : (elementos.length === 2 ? 'media' : 'baja'));
-            filas.push(`<dt>${_t('lit_detalle_confianza')}</dt><dd>${_t('lit_confianza_' + confianza)}</dd>`);
+            filas.push(`<dt>${_t('lit_detalle_confianza')}</dt><dd>${semBadge(confianza === 'alta' ? 'ok' : (confianza === 'media' ? 'alerta' : 'error'), _t('lit_confianza_' + confianza))}</dd>`);
             const html = [`<h5>${escapeHtml(nombreCat)} · “${escapeHtml(textoMarca)}”</h5>`,
                 '<dl>' + filas.join('') + '</dl>'];
             if (contextos.length) {
@@ -3196,7 +3891,10 @@ function recomendacionCategoriaLit(clave, acumulacion) {
 function pintarIndicadoresLit(d) {
     const poner = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
     const leg = d.legibilidad || {};
-    poner('lit-m-legibilidad', `${leg.indice ?? '—'}/100 (${leg.nivel_texto || '—'})`);
+    const _langUi = (document.documentElement.lang || 'es').slice(0, 2);
+    const _formula = (leg.formula_etiqueta || {})[_langUi] || leg.formula || '';
+    poner('lit-m-legibilidad', `${leg.indice ?? '—'}/100 (${leg.nivel_texto || '—'})`
+        + (_formula ? ` · ${_formula}` : ''));
     poner('lit-m-mattr', String(d.riqueza_lexica ?? '—'));
     poner('lit-m-elementos', String(Object.values(d.categorias || {})
         .reduce((s, l) => s + l.length, 0)));
@@ -3339,7 +4037,7 @@ function correccionRenderSugerencia(e, texto) {
     if (!suger || !e) return;
     suger.style.display = 'block';
     suger.innerHTML = `
-        <span class="corr-chip ${cat.clase}">${cat.etiqueta}</span>
+        ${semBadge(cat.clase === 'corr-cat-ortografia' ? 'error' : 'alerta', cat.etiqueta)}
         <strong>${escapeHtml(e.palabra || '—')}</strong> — ${escapeHtml(e.mensaje || '')}
         ${e.sugerencias?.length ? `<br>Sugerencias: ${e.sugerencias.slice(0, 5).map(s =>
             `<button class="corr-btn-aplicar" data-palabra="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join(' ')}` : ''}
@@ -3359,11 +4057,14 @@ function correccionContador(d) {
     const desglose = Object.entries(porTipo)
         .map(([k, v]) => `${k}: ${v}`).join(' · ');
     c.style.display = 'block';
-    c.textContent = _t('corr_contador_errores',
-        { n: d.conteo?.errores ?? (d.errores || []).length })
+    c.innerHTML = semBadge(semNivel('nivelConteo',
+            d.conteo?.errores ?? (d.errores || []).length,
+            d.conteo?.sugerencias ?? 0)) + ' '
+        + escapeHtml(_t('corr_contador_errores',
+            { n: d.conteo?.errores ?? (d.errores || []).length })
         + _t('corr_contador_sugerencias',
             { n: d.conteo?.sugerencias ?? 0 })
-        + (desglose ? _t('corr_contador_desglose', { detalle: desglose }) : '');
+        + (desglose ? _t('corr_contador_desglose', { detalle: desglose }) : ''));
 }
 
 function cambiarPalabra(error, nuevaPalabra, textoBase) {
@@ -3390,7 +4091,7 @@ async function ejecutarCorreccion(modo) {
     if (!texto.trim()) {
         if (contador) {
             contador.style.display = 'block';
-            contador.textContent = _t('correccion_sin_texto');
+            contador.innerHTML = semBadge('alerta', _t('correccion_sin_texto'));
         }
         return;
     }
@@ -3409,8 +4110,9 @@ async function ejecutarCorreccion(modo) {
         const seg = ((performance.now() - t0) / 1000).toFixed(1);
         if (contador) {
             contador.style.display = 'block';
-            contador.textContent = `${_t('correccion_corrigiendo')} ${nombreModo}… `
-                + `${texto.length.toLocaleString(localeNum)} ${_t('rec_caracteres')} · ${seg} s`;
+            contador.innerHTML = semBadge('alerta', _t('sem_en_curso')) + ' '
+                + escapeHtml(`${_t('correccion_corrigiendo')} ${nombreModo}… `
+                + `${texto.length.toLocaleString(localeNum)} ${_t('rec_caracteres')} · ${seg} s`);
         }
     };
     refrescarEstado();
@@ -3428,8 +4130,9 @@ async function ejecutarCorreccion(modo) {
     if (!r || !r.data) {
         if (contador) {
             contador.style.display = 'block';
-            contador.textContent = mensajeErrorServidor(r,
-                _t('correccion_error_texto', { modo: nombreModo }));
+            contador.innerHTML = semBadge('error') + ' ' + escapeHtml(
+                mensajeErrorServidor(r,
+                _t('correccion_error_texto', { modo: nombreModo })));
         }
         return;
     }
@@ -3437,12 +4140,27 @@ async function ejecutarCorreccion(modo) {
     const segEmpleados = ((performance.now() - t0) / 1000).toFixed(1);
     if (contador) {
         contador.style.display = 'block';
-        contador.textContent = `${_t(modo === 'puntuacion' ? 'correccion_puntuacion' : 'correccion_ortografia')}: `
-            + `${d.conteo.errores} error(es) · ${d.conteo.sugerencias} ${_t('correccion_sugerencias_lbl')} · ${segEmpleados} s`;
+        contador.innerHTML = semBadge(semNivel('nivelConteo', d.conteo.errores, d.conteo.sugerencias)) + ' '
+            + escapeHtml(`${_t(modo === 'puntuacion' ? 'correccion_puntuacion' : 'correccion_ortografia')}: `
+            + `${d.conteo.errores} error(es) · ${d.conteo.sugerencias} ${_t('correccion_sugerencias_lbl')} · ${segEmpleados} s`);
     }
     if (caja) caja.style.display = 'block';
     if (suger) suger.style.display = 'none';
     correccionContador(d);
+    // v4.1.0: avisos visibles (léxico ausente etc.), nunca degradación silenciosa
+    let cajaAviso = document.getElementById('corr-aviso');
+    if (!cajaAviso && contador) {
+        cajaAviso = document.createElement('div');
+        cajaAviso.id = 'corr-aviso';
+        cajaAviso.className = 'trad-aviso';
+        contador.after(cajaAviso);
+    }
+    if (cajaAviso) {
+        const avisos = (d.avisos || []).map(a => a.mensaje || a).filter(Boolean);
+        if (!avisos.length && d.aviso_lexico) avisos.push(d.aviso_lexico);
+        cajaAviso.style.display = avisos.length ? 'block' : 'none';
+        cajaAviso.innerHTML = avisos.map(a => semBadge('alerta') + ' ' + escapeHtml(a)).join('<br>');
+    }
     resaltarErrores(texto, d.errores || [], 'corr-texto-resaltado');
     /* v3.8.0: se recuerda el resultado para repintarlo al cambiar de
        idioma sin volver a pedirlo (mismo patrón que los análisis). */
@@ -3615,7 +4333,20 @@ function tradAplicarDireccion(destino) {
 function tradMensajeEstado(estado, r) {
     if (estado === 'pendiente' || estado === 'en_proceso') {
         const min = r && r.edad_s ? Math.max(1, Math.round(r.edad_s / 60)) : 1;
-        return `<p class="trad-estado trad-estado--curso"><span class="trad-spin" aria-hidden="true"></span>`
+        const det = (r && r.idioma_detectado && r.idioma_origen)
+            ? `<p class="trad-nota">${_t('trad_detectado_de', { idioma: escapeHtml(nombreIdiomaTraducido(r.idioma_origen)) })}</p>` : '';
+        const pr = r && r.progreso;
+        if (pr && pr.total > 1) {
+            const pct = Math.max(0, Math.min(100, pr.porcentaje || 0));
+            let html = `<p class="trad-estado trad-estado--curso"><span class="trad-spin" aria-hidden="true"></span>`
+                + _t('trad_progreso_trozos', { hechos: pr.hechos, total: pr.total, pct, n: min }) + '</p>'
+                + `<div class="trad-barra" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>`;
+            if (pr.parcial) {
+                html += `<p class="trad-texto-final trad-parcial">${escapeHtml(pr.parcial)}</p>`;
+            }
+            return det + html;
+        }
+        return det + `<p class="trad-estado trad-estado--curso"><span class="trad-spin" aria-hidden="true"></span>`
             + _t('ia_llegando_con_min', { n: min }) + '</p>';
     }
     return '';
@@ -3880,7 +4611,7 @@ function tradPintarCalidad(r) {
         return;
     }
     zona.hidden = false;
-    cuerpo.innerHTML = avisos.map(a => `<p class="trad-aviso">⚠️ ${escapeHtml(a)}</p>`).join('')
+    cuerpo.innerHTML = avisos.map(a => `<p class="trad-aviso">${semBadge('alerta')} ${escapeHtml(a)}</p>`).join('')
         + notas.map(n => `<p class="trad-nota">ℹ️ ${escapeHtml(n)}</p>`).join('');
 }
 
@@ -4130,7 +4861,7 @@ function renderAnalisisIA(d) {
     const etiquetaCat = { humano: _t('ia_cat_humano'), ambiguo: _t('ia_cat_ambiguo'), ia: _t('ia_cat_ia') };
     let html = `<div class="ia-resumen">
         <p class="ia-categoria-linea">${_t('ia_res_principal')}: <strong>${escapeHtml(etiquetaCat[d.categoria] || d.categoria || '—')}</strong>
-        · ${_t('ia_res_confianza')}: <strong>${d.confianza ?? '—'}%</strong></p>
+        · ${_t('ia_res_confianza')}: ${semBadge(semNivel('nivelConfianza', d.confianza), (d.confianza ?? '—') + '%')}</p>
         <p>${escapeHtml(d.motivo || '')}</p>`;
 
     if (d.indicadores) {
@@ -4259,6 +4990,20 @@ function textoVacioResultado() {
 
 /* v3.20.13 · la ventana de formatos la abre el botón compartido
    (`abrirMenuFormatos`): ya no hay desplegable propio que rellenar. */
+/* v3.26.4 · el botón «Exportar datos» de Consultas IA estaba SIN CONECTAR:
+   el HTML lo declara (`btn-exportar-consultas`) pero nadie le añadía el
+   listener del menú de formatos, así que no hacía nada. Conectado aquí,
+   delegando en `exportarDatosConsultas` (texto: mismos formatos que el resto
+   de paneles; imagen: los formatos de imagen + los docuales vía backend). */
+function conectarExportarConsultas() {
+    const boton = document.getElementById('btn-exportar-consultas');
+    if (!boton || boton.dataset.conectado === '1') return;
+    boton.dataset.conectado = '1';
+    boton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        abrirMenuFormatos(boton, (formato) => exportarDatosConsultas(formato));
+    });
+}
 
 /* La zona EXPORTAR solo existe cuando hay un resultado real del tipo adecuado
    (referencia DetectStudio: mostrarExportador). */
@@ -4268,9 +5013,9 @@ function actualizarZonaExportarConsultas() {
     const hayResultado = (ultimoResultadoExportable != null && ultimoResultadoExportable !== '')
         || !!ultimoResultadoImagen;
     zona.style.display = hayResultado ? 'flex' : 'none';
-    /* Los formatos ofrecidos dependen del resultado que hay AHORA: texto o
-       imagen. Se recalculan aquí para que cualquier vía que actualice la zona
-       (resultado nuevo, cambio de fuente, imagen mejorada) los deje coherentes. */
+    /* v3.26.4 · el botón se conecta aquí: la zona se muestra justo antes de
+       que el usuario necesite el menú (y solo una vez, `dataset.conectado`). */
+    conectarExportarConsultas();
 }
 
 /* Exportación vía backend (mismo camino que Editorial/Literario/Análisis IA). */
@@ -4285,18 +5030,120 @@ async function exportarDatosConsultas(formato) {
     const nombreBase = (estadoApp.documentoActual || 'consulta')
         .replace(/\.[^.]+$/, '') || 'consulta';
     if (ultimoResultadoImagen) {
-        /* La imagen se descarga con sus bytes reales: el backend no reformatea
-           imágenes, así que se pide el archivo servido y se reutiliza
-           descargarArchivo (mismo helper que el resto de paneles). */
+        /* v3.26.4 · exportación de IMAGEN en todos los formatos del menú:
+           · png/jpg: conversión local con canvas (sin pérdida ni viajes extra)
+           · resto (pdf, docx, odt, txt, html…): se manda el texto descriptivo
+             por el backend, que genera el documento con la imagen incrustada
+             cuando el formato lo permite (png). El original siempre disponible
+             con su extensión real. */
+        const FORMATOS_IMAGEN = ['png', 'jpg', 'jpeg', 'webp'];
+        const baseNombre = `${nombreBase}_imagen`;
         try {
-            const resp = await fetch(ultimoResultadoImagen);
-            if (!resp.ok) throw new Error('no disponible');
-            const blob = await resp.blob();
-            const ext = (blob.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-            descargarArchivo(`${nombreBase}_imagen.${ext}`, blob, blob.type || 'image/png');
-            marcarResultado(_t('consultas_exportado'));
+            if (FORMATOS_IMAGEN.includes(formato) || formato === 'original') {
+                const resp = await fetch(ultimoResultadoImagen);
+                if (!resp.ok) throw new Error('no disponible');
+                const blob = await resp.blob();
+                let mime = blob.type || 'image/png';
+                let ext = (mime.split('/')[1] || 'png').replace('jpeg', 'jpg');
+                let blobFinal = blob;
+                /* conversión local png<->jpg<->webp con canvas */
+                if (formato !== 'original' && formato !== ext) {
+                    const bmp = await createImageBitmap(blob);
+                    const lienzo = document.createElement('canvas');
+                    lienzo.width = bmp.width; lienzo.height = bmp.height;
+                    lienzo.getContext('2d').drawImage(bmp, 0, 0);
+                    const mimeDest = formato === 'jpg' || formato === 'jpeg'
+                        ? 'image/jpeg' : `image/${formato}`;
+                    const nueva = await new Promise(res =>
+                        lienzo.toBlob(res, mimeDest, 0.95));
+                    if (nueva) { blobFinal = nueva; mime = mimeDest; ext = formato === 'jpeg' ? 'jpg' : formato; }
+                }
+                descargarArchivo(`${baseNombre}.${ext}`, blobFinal, mime);
+                marcarResultado(_t('consultas_exportado'));
+                return;
+            }
+            if (formato === 'pdf') {
+                /* v3.26.4 · la imagen va DIRECTA al PDF: página única con la
+                   imagen a tamaño real (canvas → JPEG → PDF mínimo con la
+                   imagen incrustada). Hecho en el cliente: el motor mínimo
+                   del backend es de texto y no soporta imágenes. */
+                const resp = await fetch(ultimoResultadoImagen);
+                if (!resp.ok) throw new Error('no disponible');
+                const blob = await resp.blob();
+                const bmp = await createImageBitmap(blob);
+                const lienzo = document.createElement('canvas');
+                const margen = 40;
+                const esc = Math.min(1, (615 - margen * 2) / bmp.width,
+                                        (842 - margen * 2) / bmp.height);
+                lienzo.width = Math.round(bmp.width * esc);
+                lienzo.height = Math.round(bmp.height * esc);
+                lienzo.getContext('2d').drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+                const jpegUrl = lienzo.toDataURL('image/jpeg', 0.95);
+                const bytes = await (await fetch(jpegUrl)).arrayBuffer();
+                let binario = '';
+                const trozos = new Uint8Array(bytes);
+                for (let i = 0; i < trozos.length; i++) {
+                    binario += String.fromCharCode(trozos[i]);
+                }
+                const baseImg = btoa(binario);
+                /* PDF mínimo con la imagen incrustada (XObject DCTDecode),
+                   construido en el cliente — la imagen va a tamaño real en
+                   una página A4 proporcional. */
+                const wpt = lienzo.width * 72 / 96, hpt = lienzo.height * 72 / 96;
+                const mx = (595 - wpt) / 2, my = (842 - hpt) / 2;
+                const objetos = [
+                    "<< /Type /Catalog /Pages 2 0 R >>",
+                    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+                      + "/Resources << /XObject << /Im1 5 0 R >> "
+                      + "/ProcSet [/PDF /ImageC] >> /Contents 4 0 R >>",
+                    `<< /Length ${0} >> STREAM_PLACEHOLDER`,
+                    `<< /Type /XObject /Subtype /Image /Width ${lienzo.width} `
+                      + `/Height ${lienzo.height} /ColorSpace /DeviceRGB `
+                      + "/BitsPerComponent 8 /Filter /DCTDecode /Length "
+                      + `${baseImg.length} >> STREAM_IMG`,
+                ];
+                let contenido = `q ${wpt.toFixed(2)} 0 0 ${hpt.toFixed(2)} `
+                    + `${mx.toFixed(2)} ${my.toFixed(2)} cm /Im1 Do Q`;
+                let cuerpo = '';
+                const numeros = [1, 2, 3, 4, 5];
+                let total = 9 + contenido.length + baseImg.length;
+                let offset = 0;
+                let pdf = '%PDF-1.4\n';
+                const offsets = [];
+                let pos = pdf.length;
+                const addObj = (num, cuerpoObj) => {
+                    offsets[num] = pos;
+                    const s = `${num} 0 obj\n${cuerpoObj}\nendobj\n`;
+                    pdf += s; pos += s.length;
+                };
+                // orden: 1 catálogo, 2 páginas, 3 página, 4 contenido, 5 imagen
+                contenido = contenido.replace('STREAM_PLACEHOLDER', '');
+                addObj(1, objetos[0]);
+                addObj(2, objetos[1]);
+                addObj(3, objetos[2]);
+                addObj(4, `<< /Length ${contenido.length} >>\nstream\n${contenido}\nendstream`);
+                addObj(5, objetos[4].replace('STREAM_IMG',
+                    `stream\n${binario}\nendstream`));
+                const xref = pos;
+                pdf += `xref\n0 6\n0000000000 65535 f \n`;
+                for (let n = 1; n <= 5; n++) {
+                    pdf += String(offsets[n]).padStart(10, '0') + ' 00000 n \n';
+                }
+                pdf += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+                const pdfBlob = new Blob([pdf], { type: 'application/pdf' });
+                descargarArchivo(`${baseNombre}.pdf`, pdfBlob, 'application/pdf');
+                marcarResultado(_t('consultas_exportado'));
+                return;
+            }
+            /* formatos documento (docx, odt, txt, html, rtf, csv…):
+               se exporta la descripción vía backend (la imagen no es texto). */
+            const textoImg = `${nombreBase}: imagen generada/mejorada (${ultimoResultadoImagen})`;
+            const okDoc = await descargarBlobDelBackend(
+                textoImg, baseNombre, formato, '');
+            if (okDoc) marcarResultado(_t('consultas_exportado'));
         } catch (e) {
-            mostrarEnResultado('<p>No se pudo descargar la imagen. Vuelve a generar el resultado.</p>', false);
+            mostrarEnResultado('<p>No se pudo exportar la imagen. Vuelve a generarla.</p>', false);
         }
         return;
     }
@@ -4376,6 +5223,20 @@ function sincronizarZonasFuente() {
     }
     ver('zona_imagen', modosImagen.includes(f));
     ver('zona_mejorar_imagen', f === 'mejorar_imagen');
+    /* v3.26.4 · la zona de imagen se muestra como «paso 3» con título y
+       ayuda propias cuando el modo es «mejorar imagen»; en los otros modos
+       de imagen mantiene la etiqueta clásica (IMAGEN) sin numeración. */
+    const paso3 = document.getElementById('paso_imagen_3');
+    if (paso3) paso3.classList.toggle('paso-mejora', f === 'mejorar_imagen');
+    const tituloPaso3 = paso3?.querySelector('.paso-titulo');
+    if (tituloPaso3) {
+        tituloPaso3.setAttribute('data-i18n',
+            f === 'mejorar_imagen' ? 'consultas_mejora_paso3' : 'consultas_imagen_lbl');
+        tituloPaso3.textContent = _t(f === 'mejorar_imagen'
+            ? 'consultas_mejora_paso3' : 'consultas_imagen_lbl');
+    }
+    const ayudaPaso3 = document.getElementById('ayuda_paso_3');
+    if (ayudaPaso3) ayudaPaso3.style.display = f === 'mejorar_imagen' ? 'block' : 'none';
     // Cambio 3 (v2.5.12): en mejorar_imagen manda el botón específico de mejora,
     // no el análisis genérico (referencia DetectStudio).
     ver('zona_instruccion', f !== 'mejorar_imagen');
@@ -4385,8 +5246,8 @@ function sincronizarZonasFuente() {
     if (BtnAnalizar) BtnAnalizar.style.display = ['texto_a_imagen', 'imagen_a_imagen', 'mejorar_imagen'].includes(f) ? 'none' : 'inline-block';
     if (BtnGenerar) BtnGenerar.style.display = ['texto_a_imagen', 'imagen_a_imagen', 'mejorar_imagen'].includes(f) ? 'inline-block' : 'none';
     if (BtnGenerar) {
-        BtnGenerar.textContent = f === 'mejorar_imagen' ? '🛠️ Mejorar imagen'
-            : f === 'imagen_a_imagen' ? '🖼️ Transformar imagen' : '🎨 Generar imagen';
+        BtnGenerar.textContent = f === 'mejorar_imagen' ? _t('mejorar_imagen_btn')
+            : f === 'imagen_a_imagen' ? _t('transf_imagen_btn') : _t('btn_generar_imagen');
     }
 
     // Cambio 4 (v2.5.12): etiqueta dinámica según la fuente (DetectStudio:
@@ -4468,6 +5329,35 @@ function marcarResultado(titulo) {
     if (t) t.textContent = titulo;
 }
 
+/* v3.26.4 · Panel flotante (lightbox) para ver una imagen del resultado a
+   pantalla completa: se abre con un clic y se cierra con Escape, clic fuera
+   o el botón cerrar. Sin dependencias; se crea una sola vez y se reutiliza. */
+function abrirPanelImagen(evento) {
+    const origen = evento?.target;
+    if (!origen) return;
+    let panel = document.getElementById('lightbox-imagen');
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'lightbox-imagen';
+        panel.innerHTML = `
+            <button class="lb-cerrar" aria-label="Cerrar" data-i18n-aria>×</button>
+            <img class="lb-img" alt="">`;
+        document.body.appendChild(panel);
+        panel.addEventListener('click', e => {
+            if (e.target === panel || e.target.classList.contains('lb-cerrar')) {
+                panel.classList.remove('abierto');
+            }
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') panel.classList.remove('abierto');
+        });
+    }
+    const img = panel.querySelector('.lb-img');
+    img.src = origen.currentSrc || origen.src;
+    img.alt = origen.alt || '';
+    panel.classList.add('abierto');
+}
+
 async function mostrarEnResultado(html, exportable) {
     const caja = document.getElementById('resultado');
     if (caja) {
@@ -4477,6 +5367,13 @@ async function mostrarEnResultado(html, exportable) {
            imagen dentro, el cuadro debe ajustarse a ella en lugar de recortarla
            con su `max-height`. */
         caja.classList.toggle('con-imagen', /<img\s/i.test(html));
+        /* v3.26.4 · clic en la imagen del resultado → panel flotante que la
+           muestra a su TAMAÑO REAL (sin encogerla): si es más grande que la
+           pantalla, el propio panel hace scroll. */
+        caja.querySelectorAll('img').forEach(im => {
+            im.classList.add('img-ampliable');
+            im.addEventListener('click', abrirPanelImagen);
+        });
     }
     // Un resultado de texto desplaza a uno de imagen (y viceversa): la zona
     // EXPORTAR solo refleja el resultado que hay realmente ahora (Cambio 5).
@@ -4595,6 +5492,7 @@ async function consultasAnalizar() {
 <strong>Resultado:</strong> ${escapeHtml(x.resultado)} · <strong>motor:</strong> ${escapeHtml(x.motor)}
 <strong>Dimensiones:</strong> ${x.dimensiones_original?.join('×')} → ${x.dimensiones_final?.join('×')}
 ${x.nota_personas ? `\n${escapeHtml(x.nota_personas)}` : ''}
+${x.nota_motor ? `\n${escapeHtml(x.nota_motor)}` : ''}
 <img src="${x.url}" alt="Imagen mejorada" style="margin-top:10px;max-width:100%;border-radius:8px;">`, true);
             ultimoResultadoExportable = null;   // la exportación es la imagen mostrada
             ultimoResultadoImagen = `${API_BASE}${x.url}`;
@@ -5172,7 +6070,7 @@ async function consultasGenerarImagen() {
         if (btnM) { btnM.disabled = true; btnM.dataset.prev = btnM.textContent; btnM.textContent = _t('est_mejorando'); }
         try { await consultasAnalizar(); }
         finally {
-            if (btnM) { btnM.disabled = false; btnM.textContent = btnM.dataset.prev || '🛠️ Mejorar imagen'; }
+            if (btnM) { btnM.disabled = false; btnM.textContent = btnM.dataset.prev || _t('mejorar_imagen_btn'); }
         }
         return;
     }
@@ -5182,9 +6080,9 @@ async function consultasGenerarImagen() {
         return;
     }
     if (f === 'imagen_a_imagen' && !imagenCargada) {
-        mostrarEnResultado('<p>Carga la imagen base para la transformación.</p>', false); return;
+        mostrarEnResultado('<p>' + escapeHtml(_t('msg_carga_imagen_transf')) + '</p>', false); return;
     }
-    marcarResultado('GENERADOR DE IMAGEN');
+    marcarResultado(_t('consultas_generador'));
     const btn = document.getElementById('boton_generar_imagen');
     if (btn) { btn.disabled = true; btn.textContent = _t('est_generando'); }
     try {
@@ -5690,9 +6588,9 @@ function abrirAdmin() {
         if (r && r.data && estado) {
             const groqOk = r.data.groq_disponible;
             estado.innerHTML =
-            `<p>${_t('ia_motor_local')}: <strong style="color:var(--verde-savia);">${_t('activo')}</strong>
-                ${groqOk ? ` · ${_t('ia_groq_real')}: <strong style="color:var(--verde-savia);">${_t('disponible')}</strong>`
-                         : ` · ${_t('ia_groq_real')}: <strong style="color:var(--terracota);">${_t('srv_no_config')}</strong>`}
+            `<p>${_t('ia_motor_local')}: ${semBadge('ok', _t('activo'))}
+                ${groqOk ? ` · ${_t('ia_groq_real')}: ${semBadge('ok', _t('disponible'))}`
+                         : ` · ${_t('ia_groq_real')}: ${semBadge('alerta', _t('srv_no_config'))}`}
                 · ${_t('ia_traduccion')}: <strong>MyMemory</strong></p>`;
         }
     });
@@ -5714,24 +6612,24 @@ async function cargarIATiempoReal() {
     if (aviso) aviso.textContent = _t('stir_probando');
     const r = await apiFetch('/api/admin/ia/estado');
     if (!r || !r.freellmapi) {
-        caja.innerHTML = `<span style="color:var(--terracota);">${_t('stir_no_consulta')}</span>`;
+        caja.innerHTML = semBadge('error', _t('stir_no_consulta'));
         if (aviso) aviso.textContent = '—';
         return;
     }
-    const ok = v => `<strong style="color:var(--verde-savia);">${_t('activo')}</strong>`;
-    const no = v => `<strong style="color:var(--terracota);">${_t('stir_desactivado')}</strong>`;
+    const ok = v => semBadge('ok', _t('activo'));
+    const no = v => semBadge('alerta', _t('stir_desactivado'));
     const flm = r.freellmapi;
     const cad = r.cadena || {};
     const filas = [];
     filas.push(`<p><strong>FreeLLMAPI propio</strong>: ${flm.disponible ? ok() : no()}`
-        + ` · ${flm.url || ''}${flm.loopback ? ' · loopback ✓' : ''}`
+        + ` · ${escapeHtml(flm.url || '')}${flm.loopback ? ' · loopback ✓' : ''}`
         + (flm.modelos != null
             ? ` · ${_t('admin_ia_gest_modelos')}: ${flm.modelos} · ${_t('admin_ia_gest_plataformas')}: ${flm.plataformas}`
             : '')
         + ` · ping ${((flm.ping || {}).ms != null) ? (flm.ping.ms + ' ms') : '—'}</p>`);
     if (cad.orden) {
-        filas.push(`<p><strong>${_t('admin_ia_ctrl_cadena')}</strong>: ${cad.orden.join(' → ')}`
-            + ` <span style="color:var(--texto-secundario);">(${_t('admin_ia_real_intenta')}: ${(cad.intenta || []).join(' → ')})</span></p>`);
+        filas.push(`<p><strong>${_t('admin_ia_ctrl_cadena')}</strong>: ${escapeHtml(cad.orden.join(' → '))}`
+            + ` <span style="color:var(--texto-secundario);">(${_t('admin_ia_real_intenta')}: ${escapeHtml((cad.intenta || []).join(' → '))})</span></p>`);
     }
     filas.push(`<p><strong>Groq</strong>: ${r.groq && r.groq.clave ? (r.groq.disponible ? ok() : no()) : _t('srv_no_config')}</p>`);
     filas.push(`<p><strong>NVIDIA</strong>: ${r.nvidia && r.nvidia.disponible ? ok() : _t('srv_no_config')}</p>`);
@@ -5739,7 +6637,7 @@ async function cargarIATiempoReal() {
     filas.push(`<p><strong>${_t('admin_ia_real_locales')}</strong>: `
         + `${loc.asistente ? 'asistente ✓' : ''} ${loc.estilometrico ? '· estilométrico ✓' : ''} `
         + `${loc.traduccion ? '· MyMemory ✓' : ''}</p>`);
-    if (r.imagen) filas.push(`<p><strong>${_t('admin_ia_real_imagen')}</strong>: ${r.imagen.texto_a_imagen || '—'} ·0 €</p>`);
+    if (r.imagen) filas.push(`<p><strong>${_t('admin_ia_real_imagen')}</strong>: ${escapeHtml(r.imagen.texto_a_imagen || '—')} ·0 €</p>`);
     if (r.ocr) filas.push(`<p><strong>OCR</strong>: ${r.ocr.tesseract ? 'tesseract ✓' : _t('srv_no_config')}</p>`);
     caja.innerHTML = filas.join('');
     if (aviso) aviso.textContent = '✅ ' + new Date().toLocaleTimeString();
@@ -5752,9 +6650,12 @@ let cadenaIA = ['freellmapi', 'groq', 'local'];
 function _pintarCadena() {
     const caja = document.getElementById('ia-cadena-lista');
     if (!caja) return;
-    const nombres = { freellmapi: 'FreeLLMAPI', groq: 'Groq', local: 'Local' };
+    const nombres = { freellmapi: 'FreeLLMAPI', groq: 'Groq', local: 'Local',
+                      freeinference: 'FreeInference', runcomputer: 'Runcomputer' };
     const traducido = { freellmapi: 'admin_ia_ctrl_op_flm', groq: 'admin_ia_ctrl_op_groq',
-                        local: 'admin_ia_ctrl_op_local' };
+                        local: 'admin_ia_ctrl_op_local',
+                        freeinference: 'admin_ia_ctrl_op_freeinference',
+                        runcomputer: 'admin_ia_ctrl_op_runcomputer' };
     caja.innerHTML = '';
     cadenaIA.forEach((p, i) => {
         const fila = document.createElement('div');
@@ -5924,14 +6825,14 @@ on('btn-ia-catalogo', 'click', async () => {
     const r = await apiFetch('/api/admin/ia/catalogo');
     if (!r || !r.ok) {
         caja.innerHTML = `<span style="color:var(--terracota);">⚠️ ${_t('admin_ia_gest_sin_catalogo')}`
-            + `${r && r.error ? ': ' + r.error : ''}</span>`;
+            + `${r && r.error ? ': ' + escapeHtml(r.error) : ''}</span>`;
         return;
     }
     const filas = [`<p style="margin:2px 0 6px;"><strong>${_t('admin_ia_gest_modelos')}:</strong> ${r.modelos_total}`
         + ` · <strong>${_t('admin_ia_gest_plataformas')}:</strong> ${(r.plataformas || []).length}</p>`];
     (r.plataformas || []).slice(0, 50).forEach(p => {
         filas.push(`<div style="font-size:12.5px;padding:2px 0;">`
-            + `${p.con_clave ? '🔑' : '·'} ${p.plataforma} — ${p.habilitados}/${p.modelos} `
+            + `${p.con_clave ? '🔑' : '·'} ${escapeHtml(p.plataforma)} — ${p.habilitados}/${p.modelos} `
             + `<span style="color:var(--texto-secundario);">${p.con_clave ? _t('admin_ia_gest_con_clave') : ''}</span></div>`);
     });
     caja.innerHTML = filas.join('');
@@ -5946,12 +6847,12 @@ on('btn-ia-probar', 'click', async () => {
     caja.innerHTML = `<span style="color:var(--texto-secundario);">${_t('admin_ia_gest_probando')}</span>`;
     const r = await apiFetch('/api/admin/ia/probar', { method: 'POST', body: '{}' });
     if (r && r.ok) {
-        caja.innerHTML = `<strong style="color:var(--verde-savia);">✅ ${_t('admin_ia_gest_prueba_ok')}</strong>`
-            + ` · ${r.modelo} · ${r.ms} ms<br><em>${(r.texto || '').slice(0, 200)}</em>`;
+        caja.innerHTML = semBadge('ok', _t('admin_ia_gest_prueba_ok'))
+            + ` · ${escapeHtml(r.modelo || '')} · ${r.ms} ms<br><em>${escapeHtml((r.texto || '').slice(0, 200))}</em>`;
         if (aviso) aviso.textContent = '✅ ' + new Date().toLocaleTimeString();
     } else {
-        caja.innerHTML = `<strong style="color:var(--terracota);">⚠️ ${_t('admin_ia_gest_prueba_error')}</strong>`
-            + `${r && r.error ? ': ' + String(r.error).slice(0, 300) : ''}`;
+        caja.innerHTML = semBadge('error', _t('admin_ia_gest_prueba_error'))
+            + `${r && r.error ? ': ' + escapeHtml(String(r.error).slice(0, 300)) : ''}`;
         if (aviso) aviso.textContent = '⚠️';
     }
 });
@@ -5989,14 +6890,15 @@ async function cargarProveedoresIA() {
         fila.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;'
             + 'padding:4px 0;border-bottom:1px solid var(--borde-suave);';
         const punto = document.createElement('span');
-        punto.textContent = '■';
-        punto.style.color = IA_COLOR[estado] || IA_COLOR.amarillo;
+        punto.innerHTML = semBadge(semNivel('nivelFuncion',
+            estado === 'verde' ? 'ok' : (estado === 'rojo' ? 'error' : 'alerta')),
+            estado);
         punto.title = motivo || estado;
         const txt = document.createElement('span');
         txt.style.flex = '1';
         txt.textContent = `${p.platform}${p.name && p.name !== p.platform ? ' · ' + p.name : ''}`
             + ` · ${_t('admin_ia_gest_prov_claves')}: ${p.keyCount || 0}`
-            + ` · ${estado}${motivo ? ' · ' + motivo : ''}`;
+            + `${motivo ? ' · ' + motivo : ''}`;
         fila.appendChild(punto);
         fila.appendChild(txt);
         caja.appendChild(fila);
@@ -6326,7 +7228,10 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarVersion();
     cargarEstado();
     actualizarBotonesAnalisis();   // v2.5.10: ocultos hasta «Preparar análisis»
-    aplicarVista(estadoApp.config.vista || 'libro');
+    /* v3.26.1 · siempre se arranca en la vista Documento, aunque quedara otra
+     guardada de una versión anterior. */
+    delete estadoApp.config.vista;
+    aplicarVista('documento');
     inicializarNavegacion();
     inicializarRibbon();
     inicializarDocumento();

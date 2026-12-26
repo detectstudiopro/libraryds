@@ -54,6 +54,16 @@
   section.cap li{margin:5px 0}
   .tip,.aviso{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:14px}
   .tip{background:var(--crema-sombra);border:1px solid var(--borde)}
+  /* Semàfor visual: mateixes classes i icones pròpies que l'app
+     (frontend/semafor.js); el manual no carrega style.css. */
+  .lds-sem{display:inline-flex;align-items:center;gap:6px;padding:2px 10px 2px 7px;
+    border:1px solid;border-radius:999px;font-size:12.5px;font-weight:650;letter-spacing:.01em;line-height:1.4}
+  .lds-sem--ok{background:#e6f2d9;color:#2f5d0a;border-color:#4a7c1e}
+  .lds-sem--alerta{background:#fdeeda;color:#7a3e00;border-color:#b45f06;border-style:dashed}
+  .lds-sem--error{background:#fbe7e3;color:#8a1c12;border-color:#b3261e;border-width:1.5px}
+  .lds-sem-icono{display:inline-flex}.lds-sem-icono svg{width:18px;height:18px;display:block}
+  .semafor-leyenda{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+  .semafor-leyenda li{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .aviso{background:#fdf3e3;border:1px solid var(--oro)}
   figure{margin:16px 0;text-align:center}
   figure img{max-width:100%;height:auto;border:1px solid var(--borde);border-radius:10px;
@@ -142,7 +152,7 @@
         <li data-mk="cap_bienvenida_3p3">Pulsa «Preparar análisis» y recorre las pestañas de análisis.</li>
       </ol>
       <figure>
-        <img src="img/esquema-flujo.svg" alt="">
+        <img data-fig="esquema-flujo" src="img/esquema-flujo.svg" alt="">
         <figcaption data-mk="cap_flujo_fig">Figura 0: el recorrido habitual, de la entrada a la exportación.</figcaption>
       </figure>
       <div class="tip" data-mk="cap_bienvenida_tip">Consejo: trabaja con un documento de prueba la primera vez. Todo lo que hace LibraryDS se puede deshacer pulsando «Borrar», que limpia los resultados sin tocar el archivo original.</div>
@@ -157,9 +167,16 @@
         <li data-mk="cap_interfaz_nav">Navegación: las pestañas 📄 Documento, 📊 Editorial, ✨ Literario, 🔤 Corrección, 🌐 Traducciones, 🤖 Análisis IA y 💬 Consultas IA. Desde ⚙️ puedes ocultar las que no uses.</li>
       </ul>
       <figure>
-        <img src="img/esquema-interfaz.svg" alt="">
+        <img data-fig="esquema-interfaz" src="img/esquema-interfaz.svg" alt="">
         <figcaption data-mk="cap_interfaz_fig">Figura 1: las cuatro zonas de la pantalla principal.</figcaption>
       </figure>
+      <h3 data-mk="cap_semafor_titulo">Cómo leer los colores</h3>
+      <p data-mk="cap_semafor_intro">LibraryDS marca cada resultado con un semáforo amable: color, icono propia y etiqueta de texto, para que se entienda de un vistazo y también sin distinguir colores.</p>
+      <ul class="semafor-leyenda">
+        <li><span class="lds-sem lds-sem--ok"><span class="lds-sem-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.5 18.5C5.5 11 10 6 18.5 5.5c0 8.5-5 13-13 13Z" fill="currentColor" fill-opacity="0.12"/><path d="M6.2 17.8 15.8 8.2" stroke-width="1.2"/></svg></span><span data-mk="cap_semafor_ok">Correcto</span></span><span data-mk="cap_semafor_ok_desc">Verde, con una hoja: está bien, puedes seguir.</span></li>
+        <li><span class="lds-sem lds-sem--alerta"><span class="lds-sem-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.2 5.2a2.8 2.8 0 0 1 5.6 0"/><path d="M8.2 5.2h7.6l.7 2.3H7.5l.7-2.3Z"/><path d="M7.5 7.5h9l.8 9.5H6.7L7.5 7.5Z" fill="currentColor" fill-opacity="0.10"/><path d="M9.6 7.5l.4 9.5M14.4 7.5l-.4 9.5" stroke-width="1"/><path d="M6.2 19.8h11.6M6.7 17h10.6"/><path d="M12 9.6c.7.9 1.2 1.7 1.2 2.6a1.2 1.2 0 1 1-2.4 0c0-.6.3-1.2.7-1.8.2.3.4.5.7.6-.1-.5-.2-1-.2-1.4Z" fill="currentColor" stroke="none"/></svg></span><span data-mk="cap_semafor_alerta">Alerta · revisa</span></span><span data-mk="cap_semafor_alerta_desc">Naranja, con un farolillo: míralo antes de seguir.</span></li>
+        <li><span class="lds-sem lds-sem--error"><span class="lds-sem-icono" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.10"/><circle cx="12" cy="12" r="5.9" stroke-width="1"/><path d="m9.7 9.7 4.6 4.6M14.3 9.7l-4.6 4.6"/></svg></span><span data-mk="cap_semafor_error">Mal · corrige</span></span><span data-mk="cap_semafor_error_desc">Rojo, con un sello de cera: hay algo que corregir.</span></li>
+      </ul>
       <div class="tip" data-mk="cap_interfaz_tip">Consejo: si una pestaña no aparece, no está rota: comprueba en ⚙️ → «Pestañas visibles». La pestaña Documento no se puede ocultar (es la base del trabajo).</div>
     </section>
 
@@ -172,7 +189,7 @@
         <li data-mk="cap_acceso_invitado">Como invitado: la entrada de prueba sin cuenta. Sirve para mirar y probar la aplicación sin registrar a nadie.</li>
       </ul>
       <figure>
-        <img src="img/esquema-login.svg" alt="">
+        <img data-fig="esquema-login" src="img/esquema-login.svg" alt="">
         <figcaption data-mk="cap_acceso_fig">Figura 2: la pantalla de acceso, con cuenta o con clave Pro.</figcaption>
       </figure>
       <div class="aviso" data-mk="cap_acceso_aviso">Aviso: tras varios intentos fallidos, el acceso se bloquea unos minutos por seguridad. Si has olvidado la contraseña, pide al administrador que la restaure desde ⚙️ → Servidor.</div>
@@ -182,7 +199,7 @@
       <h2 data-mk="cap_perfiles_titulo">4 · Los cuatro perfiles</h2>
       <p class="intro" data-mk="cap_perfiles_intro">LibraryDS distingue cuatro perfiles. Las funciones de análisis, corrección, traducción y exportación son las mismas para Free, Pro e Invitado; lo que cambia es la administración.</p>
       <figure>
-        <img src="img/esquema-roles.svg" alt="">
+        <img data-fig="esquema-roles" src="img/esquema-roles.svg" alt="">
         <figcaption data-mk="cap_perfiles_fig">Figura 3: qué puede hacer cada perfil.</figcaption>
       </figure>
       <ul>
@@ -206,7 +223,7 @@
         <li data-mk="cap_documento_borrar">«Borrar» vacía el documento y los resultados de todas las pestañas (pide confirmación y no toca el archivo original ni la configuración).</li>
       </ul>
       <figure>
-        <img src="img/captura-pendiente.svg" alt="">
+        <img data-fig="captura-pendiente" src="img/captura-pendiente.svg" alt="">
         <figcaption data-mk="man_nota_capturas">Las figuras de esta versión son esquemas dibujados con la paleta de la aplicación. Las capturas reales de cada pantalla se añadirán en la carpeta img/capturas/ en cuanto se puedan tomar.</figcaption>
       </figure>
       <div class="aviso" data-mk="cap_documento_aviso">Aviso: un .docx que no es un documento Word válido, o uno sin texto, se rechaza con un mensaje claro en lugar de dejar la pantalla en blanco.</div>
@@ -299,7 +316,7 @@
       <p class="intro" data-mk="cap_lectura_intro">El modo lectura muestra el documento a pantalla completa, sin ribbon ni paneles, para leerlo o revisarlo con calma.</p>
       <p data-mk="cap_lectura_usar">Se activa desde el Ribbon o la paleta de comandos, y se sale con «Escape» o el mismo botón.</p>
       <figure>
-        <img src="img/esquema-lectura.svg" alt="">
+        <img data-fig="esquema-lectura" src="img/esquema-lectura.svg" alt="">
         <figcaption data-mk="cap_lectura_fig">Figura 4: el modo lectura; Escape devuelve a la edición.</figcaption>
       </figure>
     </section>
@@ -309,7 +326,7 @@
       <p class="intro" data-mk="cap_comandos_intro">La paleta de comandos (⌘K en Mac, Ctrl+K en Windows/Linux) abre cualquier acción sin buscar el botón: escribir, buscar, analizar, exportar, traducir, glosario, imprimir o modo lectura.</p>
       <p data-mk="cap_comandos_permisos">La paleta respeta tus permisos: si tu perfil no puede hacer algo, esa acción no aparece en la lista.</p>
       <figure>
-        <img src="img/esquema-paleta.svg" alt="">
+        <img data-fig="esquema-paleta" src="img/esquema-paleta.svg" alt="">
         <figcaption data-mk="cap_comandos_fig">Figura 5: la paleta de comandos en acción.</figcaption>
       </figure>
       <div class="tip" data-mk="cap_comandos_tip">Consejo: con el documento cargado, «Escape» sale del modo lectura y de las ventanas; no hace falta buscar la X.</div>
@@ -366,7 +383,16 @@
   function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
 
   function idiomaGuardado() {
+    // v4.0.4: el manual se abre en el idioma de la APLICACIÓN. La app guarda
+    // su idioma en localStorage['ls_idioma'] (i18n.js); el manual leía otra
+    // clave (libraryds_config.idioma) que nadie escribía, así que siempre
+    // abría en castellano. Orden: ?idioma= de la URL > ls_idioma > config.
     try {
+      var q = new URLSearchParams(location.search);
+      var deUrl = q.get("idioma") || q.get("lang");
+      if (["es", "ca", "en"].indexOf(deUrl) >= 0) return deUrl;
+      var deApp = localStorage.getItem("ls_idioma");
+      if (["es", "ca", "en"].indexOf(deApp) >= 0) return deApp;
       var cfg = JSON.parse(localStorage.getItem("libraryds_config") || "{}");
       if (cfg && ["es", "ca", "en"].indexOf(cfg.idioma) >= 0) return cfg.idioma;
     } catch (e) { /* ignora */ }
@@ -378,6 +404,7 @@
       try { cfg = JSON.parse(localStorage.getItem("libraryds_config") || "{}"); } catch (e2) { cfg = {}; }
       cfg.idioma = v;
       localStorage.setItem("libraryds_config", JSON.stringify(cfg));
+      localStorage.setItem("ls_idioma", v);  // mismo idioma que la app
     } catch (e3) { /* sin localStorage: no persiste */ }
   }
 
@@ -392,6 +419,12 @@
       if (t !== undefined) el.setAttribute("placeholder", t);
     });
     document.documentElement.setAttribute("lang", idioma);
+    // Figuras en el idioma activo (v4.0.4): esquema-flujo-ca.svg, -en.svg;
+    // el castellano es el fichero sin sufijo.
+    $$("img[data-fig]").forEach(function (img) {
+      var base = img.getAttribute("data-fig");
+      img.src = "img/" + base + (idioma === "es" ? "" : "-" + idioma) + ".svg";
+    });
     pintarIndice(dic);
   }
 
