@@ -39,10 +39,12 @@ Versión: **4.5.0** — código y producción sincronizados el 26/12/2026 (prueb
 - **Acceso con Google, Apple o Microsoft** (`oauth_externo.py`), opcional.
 - **Multiidioma**: castellano, catalán e inglés.
 
-## Producción 4.1.0–4.5.0 (documentado, código aún no en este repo)
+## Producción 4.1.0–4.5.0 (código sincronizado en este repo el 26/12/2026)
 
-Desplegado en producción entre el 22 y el 23/12/2026; ver el detalle y los
-límites honestos en [CHANGELOG.md](CHANGELOG.md) y [PENDIENTES.md](PENDIENTES.md):
+Desplegado originalmente en producción entre el 22 y el 23/12/2026 (por
+`scp`); el código 4.5.0 quedó sincronizado en este repositorio el
+26/12/2026. Ver el detalle y los límites honestos en
+[CHANGELOG.md](CHANGELOG.md) y [PENDIENTES.md](PENDIENTES.md):
 
 - **4.1.0 · Verdad de análisis**: corregidos los datos falsos que el análisis
   daba con un epub real; verificado con ese epub y textos sintéticos es/ca/en.

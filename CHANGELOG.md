@@ -1,5 +1,16 @@
 # CHANGELOG — LibraryDS
 
+## README corregido — 26/12/2026 (sin cambio de versión: 4.5.0)
+
+Albert detectó una contradicción en el README: el encabezado de la
+sección 4.1.0–4.5.0 decía «código aún no en este repo», resto de la
+documentación previa a la sincronización, y contradecía la
+sincronización del 26/12/2026 anunciada al principio. Corregido: el
+código 4.5.0 está sincronizado en este repo desde el 26/12/2026; el
+22–23/12/2026 es la fecha del despliegue original en producción, no la
+de sincronización. Revisados CHANGELOG y PENDIENTES: sin contradicciones
+equivalentes (las menciones al repo en 3.23.4 están en pasado).
+
 ## CI arreglada — 26/12/2026 (sin cambio de versión: 4.5.0)
 
 La sincronización 4.5.0 (12 commits) disparó la CI en cada push y llegaron
