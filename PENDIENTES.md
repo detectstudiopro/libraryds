@@ -18,11 +18,21 @@ documentación actualizada y verificada.
 
 ## Sin verificar / conocido flojo (producción 4.5.0)
 
-1. **Traducción es→ca: falla en la muestra.** En la prueba con motor real
-   (muestra sintética, 23/12/2026) el par es→ca produjo un error real
-   (mezcla de castellano y gerundio) y fue el par más flojo. **No está
-   verificada con un libro entero** ni a juicio del autor con motor real.
-   No presentarla como resuelta.
+1. **Traducción es→ca: probada en producción (26/12/2026), calidad
+   buena pero motor degradado.** Castellano antiguo (prueba
+   principal), fragmento moderno con diálogo y frase de lluvia:
+   sentido y naturalidad buenos, sin el error tipo «Fuera
+   plovent» de la muestra del 23/12; «las siete menos cuarto» →
+   «tres quarts de set», nombres y tu/vostè conservados. Pero
+   tradujo **MyMemory** (externo, con cuota): el motor contextual
+   NVIDIA devuelve HTTP 403 «Authorization failed» y
+   `llm_disponible` sigue diciendo `true`; Argos no cubre es→ca
+   (solo `en→ca`). Errores reales: duplicaciones con mayúscula
+   («els Els senyors», «serà Serà millor»), topónimo traducido
+   (San Bartolomé → Sant Bartomeu), «gràcies» por mercedes y
+   pérdida del registro arcaico. **No verificada con un libro
+   entero** ni a juicio del autor. Detalle en
+   `docs/2026-12-26-TRADUCCIO-ES-CA-PROVA.md`.
 2. **Ribbon móvil cortado.** En móvil el ribbon se desplaza lateralmente y
    la navegación de paneles queda cortada a la derecha. Pendiente el juicio
    visual en producción (semáforo, iconos, mapa, ribbon).
