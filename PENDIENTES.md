@@ -26,7 +26,22 @@ documentación actualizada y verificada.
 2. **Ribbon móvil cortado.** En móvil el ribbon se desplaza lateralmente y
    la navegación de paneles queda cortada a la derecha. Pendiente el juicio
    visual en producción (semáforo, iconos, mapa, ribbon).
-3. **LanguageTool en vivo sin verificar** en producción.
+3. **LanguageTool verificado en vivo el 26/12/2026** (producción 4.5.2,
+   texto real con inventario de referencia del autor de 33 incidencias;
+   detalle en `docs/2026-12-26-CORRECTOR-PROVA-REAL.md`): en caliente
+   detecta 25/33 (recall 76 %) entre LanguageTool (23/33) y motor local
+   (añade los «cómo» indirectos); 42 marcas en total, precisión real
+   32/41 únicas (78 %) contando 7 errores genuinos fuera de inventario.
+   Problemas reales pendientes de corregir: (a) en frío LanguageTool
+   supera el timeout de 2 s por fragmento y la revisión se queda solo
+   con el motor local (9/33, 27 %, con aviso visible); (b) el texto
+   corregido automático NO aplica los aciertos de LanguageTool y sí
+   aplica falsos positivos locales que dañan el texto (4 «»» insertados
+   en citas «…» correctas, «registro»→«registró», borrado de
+   «mentira, una» por repetición anafórica, «es»→«son»); (c) 8
+   incidencias no detectadas (dejo/dejó, quien, que ocurrió, «debía de
+   hacer», «Se acercó la fotografía», dos fragmentos y el punto tras
+   «?.»). Producción no modificada en la prueba.
 4. **OCR mejorado en v4.5.1; verificar en producción.** Foto gótica real:
    54 % → 85,0 % local (113/133); impreso normal 100 %; letra a mano real
    («Vacances») solo 27,8 % en local — su vía es el OCR profundo con
