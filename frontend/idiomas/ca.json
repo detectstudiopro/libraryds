@@ -1538,6 +1538,7 @@
   "trad_instrucciones_ph": "Ex.: registre literari, tracta els personatges de vostè, conserva els noms propis…",
   "trad_mor_no_disponible": "L'anàlisi morfològica no està disponible en aquest entorn (motor de clàssiques no instal·lat).",
   "trad_mor_titulo": "Anàlisi morfològica de l'original",
+  "trad_motor_apertium_opc": "Local gratuït es↔ca (Apertium)",
   "trad_motor_argos_opc": "Local gratuït (Argos)",
   "trad_motor_auto": "Automàtic (millor motor disponible)",
   "trad_motor_contextual": "Motor contextual amb expressions idiomàtiques explicades.",

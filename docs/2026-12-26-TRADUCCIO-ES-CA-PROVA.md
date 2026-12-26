@@ -82,3 +82,55 @@ mucha fuerza» → «va començar a ploure molt fort».
 - Sense verificar encara: llibre sencer, quota de MyMemory amb
   textos llargs, i judici de l'autor. No presentarla com a
   resolta del tot.
+
+## Arreglo v4.5.6 (26/12/2026, misma noche): Apertium local es↔ca
+
+Albert: «Però ho podem fer, no?» y segunda prueba ca→es con
+anglicismos. Diagnóstico del pivot: Argos no publica es→ca y su
+es→en publicado (1.9) es el formato antiguo bpe ya instalado,
+sin sentencepiece: el pivote es→en→ca no es viable con el motor
+actual. En su lugar, modelo directo descargable: **Apertium
+spa-cat** de Debian 12 en la VPS (`apertium`, `apertium-spa-cat`,
+`cg3`, `apertium-lex-tools`, `lttoolbox`; 0 €). Nuevo
+`backend/motor_apertium.py`, segundo en automático
+(LLM → Apertium → Argos → MyMemory) y forzable en la UI ca/es/en.
+
+Correcciones incluidas:
+
+- Normalización declarada de castellano arcaico (léxico cerrado:
+  non/nin/ca/aquestas/luenga, enclítico «Respondióle» → «Le
+  respondió»). Sin ella Apertium dejaba «*acaesció» y hacía
+  «non» → «senar».
+- Normalización declarada de anglicismos de oficina (glosario
+  cerrado con artículo/género). Sin ella: «call» → «callo»,
+  «quick fix» → «quick fijo», «was going on» → «was going
+  dónde», «posar-nos les piles» → «posarnos las pilas».
+- Postproceso de duplicaciones en todos los motores:
+  «els Els» → «els», «serà Serà» → «serà»; «molt molt» intacto.
+- Aviso de degradación limpio: sin el JSON crudo del proveedor
+  («el proveedor respondió con error HTTP 403») y nombrando el
+  motor local usado; antes decía «se usó el gratuito» también
+  cuando traducía Argos.
+- Palabras desconocidas contadas y avisadas con ejemplos; la
+  marca `*` de Apertium no llega al texto.
+
+Reprueba en producción 4.5.6 (camino real `traductor.traducir`,
+automático; el LLM sigue en 403 y se declara):
+
+| Prueba | Antes (MyMemory) | Ahora (Apertium local) |
+|---|---|---|
+| Castellano antiguo | 2,8 s, «gràcies», «els Els senyors» | **0,73 s**, «ha atorgat mercès», «els senyors», arcaico declarado |
+| Moderno con diálogo | 2,4 s, «serà Serà millor», acentos erróneos absorbidos | **0,67 s**, «serà millor», «tres quarts de set»; 7 palabras con error de acento quedan sin traducir y se avisan (queria, penso, habian…) |
+| Lluvia | 1,0 s, «Fora plovia i feia fred» | **0,60 s**, «A fora plovia i feia fred» |
+| ca→es anglicismos (nueva) | sin probar | **0,63 s**, 29 anglicismos por su equivalente; castellano limpio con errores menores («fecha tope», «estaban rotos» por funcionalidades, «e intentar») |
+
+Errores/restos honestos: el registro arcaico sigue sin
+conservarse (se declara); «En la plaça principal» y «que
+problema» en el moderno; «Perquè llavors» por «Pues entonces»;
+topónimo «Sant Bartolomé» conservado (antes «Sant Bartomeu»);
+la clave NVIDIA sigue en 403 y `llm_disponible` dice `true`.
+Suite `pruebas_traduccion.py` en producción: **144/145**; el
+fallo («el idioma del texto reconocido se detecta», flujo OCR)
+es ajeno a este cambio. Copia previa:
+`/srv/copias/libraryds-4.5.5-20261226-traduccio-esca.tgz`.
+Pendiente: juicio de Albert y libro entero.

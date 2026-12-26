@@ -1,5 +1,43 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.6 — Traducció es↔ca local amb Apertium, sense quota · 26/12/2026
+
+Albert: «Però ho podem fer, no?» després de la prova es→ca que
+queia a MyMemory extern amb quota (NVIDIA 403, Argos sense es→ca:
+el seu es→en és format antic bpe i el pivot no existeix; el
+paquet publicat es→en 1.9 és el mateix format). Instal·lat a la
+VPS `apertium` + `apertium-spa-cat` + `cg3` + `apertium-lex-tools`
++ `lttoolbox` de Debian 12 (0 €, ~12 MB de dades). Nou
+`backend/motor_apertium.py`: es↔ca directe local, segon motor en
+automàtic (LLM → Apertium → Argos → MyMemory), forçable des de la
+UI («Local gratuït es↔ca (Apertium)», ca/es/en). Normalització
+declarada: castellà arcaic (non/nin/ca/aquestas/luenga, enclític
+«Respondióle» → «Le respondió») i anglicismes d'oficina amb
+glossari tancat (meeting/deadline/quick fix…; sense això Apertium
+feia «call» → «callo» i «quick fix» → «quick fijo»). Paraules
+desconegudes comptades i avisades, mai fingides. Postprocés de
+duplicacions («els Els», «serà Serà») a tots els motors, sense
+tocar «molt molt». Avís de degradació net: sense el JSON cru del
+proveïdor i nomenant el motor local usat (abans deia «el
+gratuito» també per a Argos).
+
+Reprova en producció (mateixos textos + ca→es amb anglicismes
+d'Albert): antic completat per Apertium en 0,73 s, «mercès»
+correcte i sense duplicació (MyMemory: 2,8 s, «gràcies»,
+«els Els»); modern amb diàleg 0,67 s, «tres quarts de set» i
+«serà millor» bé, però les paraules amb error d'accent de
+l'original (queria, penso, habian…) queden sense traduir i
+s'avisen (7) — MyMemory les absorbia; pluja 0,60 s, «A fora
+plovia i feia fred»; anglicismes ca→es 0,63 s, 29 anglicismes
+traduïts pel seu equivalent, castellà net amb errors menors
+(«fecha tope», «estaban rotos» per funcionalitats). Suite
+`pruebas_traduccion.py`: 144/145; l'únic fallo («el idioma del
+texto reconocido se detecta», OCR) és aliè a aquest canvi.
+Còpia prèvia `/srv/copias/libraryds-4.5.5-20261226-traduccio-esca.tgz`.
+Pendent: judici d'Albert, llibre sencer, i la clau NVIDIA en 403
+(`llm_disponible` continua dient `true`). Detalle en
+`docs/2026-12-26-TRADUCCIO-ES-CA-PROVA.md`.
+
 ## v4.5.5 — Corrector: idioma desconegut mai és castellà · 26/12/2026
 
 Albert: «Prova d'estrès no superada. S'ha d'arreglar» després del

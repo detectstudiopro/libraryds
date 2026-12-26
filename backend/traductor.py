@@ -43,6 +43,10 @@ try:
     import motor_argos                                           # noqa: E402
 except Exception:                                                # noqa: BLE001
     motor_argos = None
+try:
+    import motor_apertium                                        # noqa: E402
+except Exception:                                                # noqa: BLE001
+    motor_apertium = None
 
 # ── 1. REGISTRO DE IDIOMAS ────────────────────────────────────────────────
 # nombre: nombre propio (no se traduce; es el endónimo).
@@ -517,8 +521,7 @@ def _llamar_llm(mensajes, timeout=300):
             if e.code in (429, 500, 502, 503, 504) and intento == 0:
                 time.sleep(2)
                 continue
-            return None, "HTTP %s del proveedor (%s)" % (
-                e.code, _motivo_http(e))
+            return None, lds_i18n.t('trad_err_llm_http', codigo=e.code)
         except Exception as e:                                  # noqa: BLE001
             return None, lds_i18n.t('trad_err_llm_red')
     return None, lds_i18n.t('trad_err_llm_sin_respuesta')
@@ -722,6 +725,39 @@ def traducir_gratuito(texto, origen, destino, limite=LIMITE_GRATUITO):
         return None, nota, lds_i18n.t('trad_err_gratuito_ilegible'), True
 
 
+
+# ── 4c. POSTPROCESO: duplicaciones de motor ───────────────────────────────
+# MyMemory (medido 26/12/2026) duplica a veces la palabra con la caja
+# cambiada: «els Els senyors», «serà Serà millor». Se colapsa la repetición
+# inmediata cuando las dos formas difieren solo en mayúsculas, y también la
+# repetición exacta de palabras funcionales. «molt molt» y demás
+# intensificadores legítimos no se tocan.
+_FUNCIONALES_DUP = {
+    'el', 'la', 'els', 'les', 'un', 'una', 'uns', 'unes', 'de', 'del',
+    'dels', 'a', 'al', 'als', 'en', 'que', 'i', 'y', 'o', 'és', 'es',
+    'serà', 'será', 'ha', 'han', 'he', 'se', 's', 'lo', 'los', 'las',
+}
+_RE_DUP = re.compile(r"\b([A-Za-zÀ-ÿ']+)(\s+)\1\b", re.IGNORECASE)
+
+
+def limpiar_duplicaciones(texto):
+    """Colapsa «els Els» → «els» sin tocar repeticiones legítimas."""
+    if not texto:
+        return texto
+
+    def _colapsar(m):
+        primera, segunda = m.group(1), m.group(0).rsplit(None, 1)[-1]
+        if primera != segunda or primera.lower() in _FUNCIONALES_DUP:
+            return primera
+        return m.group(0)
+
+    anterior = None
+    while anterior != texto:
+        anterior = texto
+        texto = _RE_DUP.sub(_colapsar, texto)
+    return texto
+
+
 # ── 5. SELECCIÓN DE MOTOR ─────────────────────────────────────────────────
 def motor_para(origen, destino, instrucciones='', glosario=''):
     """Motor elegido para la combinación, con el motivo.
@@ -735,6 +771,8 @@ def motor_para(origen, destino, instrucciones='', glosario=''):
         return 'llm', ('NVIDIA Step 5 (contextual, idiomática)'
                        if not clasico else
                        'NVIDIA Step 5 (contextual, idiomas clásicos)')
+    if motor_apertium is not None and motor_apertium.cubre(origen, destino):
+        return 'apertium', 'Apertium (local es↔ca, sin cuota)'
     trad, _, _, soportado = traducir_gratuito('', origen, destino)
     if soportado:
         return 'gratuito', 'MyMemory (gratuito, literal)'
@@ -789,7 +827,8 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
              motor_forzado=None, timeout=300, progreso=None):
     """Traduce con el motor adecuado y devuelve SIEMPRE un dict honesto.
 
-    `motor_forzado`: None|'auto' (selección), 'argos' (propio, local),
+    `motor_forzado`: None|'auto' (selección), 'apertium' (local es↔ca),
+    'argos' (propio, local),
     'llm' (contextual) o 'gratuito' (MyMemory, externo con cuota).
 
     Campos: estado ('completado'|'fallo'), traduccion, motor, proveedor,
@@ -842,10 +881,12 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
     # ═══ ORDEN DE MOTORES (v3.15.2, corregido) ═════════════════════════════
     # AUTO: 1) LLM contextual (NVIDIA Step 5) — MOTOR PRINCIPAL por calidad
     #        (significado, registro, idiomática y lenguas clásicas);
-    #       2) Argos local — ALTERNATIVA propia y gratuita, solo si el
+    #       2) Apertium local es↔ca — directo y sin cuota (el par que Argos
+    #          no cubre y que caía a MyMemory);
+    #       3) Argos local — ALTERNATIVA propia y gratuita, solo si el
     #          principal no está disponible o falla (nunca le quita el sitio a
     #          un motor que ha funcionado: no se degrada la calidad sin causa);
-    #       3) MyMemory — RESERVA externa con cuota diaria, último recurso.
+    #       4) MyMemory — RESERVA externa con cuota diaria, último recurso.
     # El usuario puede forzar cualquier motor desde la interfaz.
     _motivo_principal = None
 
@@ -854,6 +895,7 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
         r, motivo = traducir_llm(texto, origen, destino, instrucciones,
                                  glosario, timeout=timeout, progreso=progreso)
         if r is not None:
+            r['traduccion'] = limpiar_duplicaciones(r['traduccion'])
             avisos = comprobar_integridad(texto, r['traduccion'], destino,
                                           r['expresiones'])
             base.update({'estado': 'completado',
@@ -872,7 +914,59 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
                          'expresiones': [], 'avisos': []})
             return base
 
-    # ── 2) motor propio local (Argos): alternativa sin cuota ni red ─────────
+    # ── 2) motor propio local es↔ca (Apertium): directo, sin cuota ─────────
+    if motor_pedido in ('auto', 'apertium') and not clasico:
+        if motor_apertium is not None and motor_apertium.cubre(origen, destino):
+            trad, motivo, info = motor_apertium.traducir(texto, origen,
+                                                         destino)
+            if trad:
+                trad = limpiar_duplicaciones(trad)
+                avisos = comprobar_integridad(texto, trad, destino)
+                if _motivo_principal:
+                    avisos.append(lds_i18n.t(
+                        'trad_nota_degradado_local',
+                        motivo=_motivo_principal, motor='Apertium'))
+                avisos.append(lds_i18n.t('trad_nota_literal_apertium'))
+                if info.get('arcaico_normalizado'):
+                    avisos.append(lds_i18n.t('trad_nota_arcaico'))
+                if info.get('anglicismos_normalizados'):
+                    avisos.append(lds_i18n.t(
+                        'trad_nota_anglicismos',
+                        n=info['anglicismos_normalizados']))
+                if info.get('desconocidas'):
+                    avisos.append(lds_i18n.t(
+                        'trad_aviso_desconocidas',
+                        n=info['desconocidas'],
+                        ejemplos=', '.join(
+                            info.get('ejemplos_desconocidas') or [])))
+                base.update({
+                    'estado': 'completado', 'traduccion': trad,
+                    'motor': 'apertium',
+                    'proveedor': 'Apertium (local, sin cuota)',
+                    'modelo_usado': 'apertium spa-cat',
+                    'camino': info.get('camino'),
+                    'segundos': info.get('segundos'),
+                    'expresiones': [], 'notas': [], 'avisos': avisos,
+                    'instrucciones_aplicadas': False,
+                    'nota_instrucciones':
+                        lds_i18n.t('trad_nota_sin_instrucciones')
+                        if instrucciones else ''})
+                return base
+            if motor_pedido == 'apertium':
+                base.update({'estado': 'fallo', 'motivo': motivo,
+                             'motor': 'apertium', 'expresiones': [],
+                             'avisos': []})
+                return base
+        elif motor_pedido == 'apertium':
+            base.update({'estado': 'fallo',
+                         'motivo': lds_i18n.t('trad_err_apertium_no_cubre',
+                                              origen=origen,
+                                              destino=destino),
+                         'motor': 'apertium', 'expresiones': [],
+                         'avisos': []})
+            return base
+
+    # ── 3) motor propio local (Argos): alternativa sin cuota ni red ─────────
     if motor_pedido in ('auto', 'argos') and not clasico:
         argos_ok = motor_argos is not None and motor_argos.operativo()
         if motor_pedido == 'argos' and not argos_ok:
@@ -889,10 +983,12 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
                 trad, motivo, info = motor_argos.traducir(texto, origen,
                                                           destino)
                 if trad:
+                    trad = limpiar_duplicaciones(trad)
                     avisos = comprobar_integridad(texto, trad, destino)
                     if _motivo_principal:
-                        avisos.append(lds_i18n.t('trad_nota_degradado',
-                                                 motivo=_motivo_principal))
+                        avisos.append(lds_i18n.t(
+                            'trad_nota_degradado_local',
+                            motivo=_motivo_principal, motor='Argos'))
                     avisos.append(lds_i18n.t('trad_nota_literal_argos'))
                     if camino == 'pivote':
                         avisos.append(lds_i18n.t('trad_nota_pivote'))
@@ -923,11 +1019,12 @@ def traducir(texto, origen, destino, instrucciones='', glosario='',
                              'motor': 'argos', 'expresiones': [], 'avisos': []})
                 return base
 
-    # ── 3) motor gratuito externo (MyMemory): reserva con cuota ────────────
+    # ── 4) motor gratuito externo (MyMemory): reserva con cuota ────────────
     if motor_pedido in ('auto', 'gratuito'):
         trad, nota, motivo, soportado = traducir_gratuito(texto, origen,
                                                           destino)
         if trad is not None:
+            trad = limpiar_duplicaciones(trad)
             avisos = comprobar_integridad(texto, trad, destino)
             if _motivo_principal:
                 avisos.append(lds_i18n.t('trad_nota_degradado',
@@ -968,6 +1065,12 @@ def validar_par(origen, destino, motor_pedido='auto'):
     if motor_pedido == 'llm':
         return (True, '') if llm_disponible() else (
             False, 'sin clave de proveedor configurada')
+    if motor_pedido == 'apertium':
+        if clasico or motor_apertium is None or \
+                not motor_apertium.cubre(origen, destino):
+            return False, lds_i18n.t('trad_err_apertium_no_cubre',
+                                     origen=origen, destino=destino)
+        return True, ''
     if motor_pedido == 'argos':
         if clasico or motor_argos is None or not motor_argos.operativo() \
                 or motor_argos.plan_para(origen, destino) not in ('directo', 'pivote'):
@@ -979,6 +1082,9 @@ def validar_par(origen, destino, motor_pedido='auto'):
         return (True, '') if soportado else (False, motivo)
     # auto: LLM, o Argos, o MyMemory; si ninguno cubre, aviso inmediato
     if llm_disponible():
+        return True, ''
+    if not clasico and motor_apertium is not None and \
+            motor_apertium.cubre(origen, destino):
         return True, ''
     if not clasico and motor_argos is not None and motor_argos.operativo() \
             and motor_argos.plan_para(origen, destino) in ('directo', 'pivote'):
@@ -992,6 +1098,9 @@ def resumen_motor(origen='auto', destino='en', instrucciones=''):
     motor, etiqueta = motor_para(origen, destino, instrucciones)
     return {'motor': motor, 'etiqueta': etiqueta,
             'llm_disponible': llm_disponible(),
+            'apertium': (motor_apertium.resumen()
+                         if motor_apertium is not None
+                         else {'operativo': False}),
             'modernos': sorted(MODERNOS), 'clasicas': sorted(CLASICAS),
             'idiomas': {c: d for c, d in IDIOMAS.items()},
             'variantes': VARIANTES}

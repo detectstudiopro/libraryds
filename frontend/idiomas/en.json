@@ -1538,6 +1538,7 @@
   "trad_instrucciones_ph": "E.g.: literary register, address the characters formally, keep proper names…",
   "trad_mor_no_disponible": "Morphological analysis is unavailable in this environment (classical engine not installed).",
   "trad_mor_titulo": "Morphological analysis of the source text",
+  "trad_motor_apertium_opc": "Free local es↔ca (Apertium)",
   "trad_motor_argos_opc": "Free local (Argos)",
   "trad_motor_auto": "Automatic (best available engine)",
   "trad_motor_contextual": "Contextual engine with explained idiomatic expressions.",

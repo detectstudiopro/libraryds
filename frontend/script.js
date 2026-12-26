@@ -4508,7 +4508,7 @@ function tradPintarResultado(r, texto, gen, usuario) {
     const motorUsado = r.motor || '';
     const camino = r.camino && r.camino !== 'directo' && r.camino !== 'identidad'
         ? ' · ' + _t('trad_camino_' + r.camino.replace('-', '_')) : '';
-    const motorEtiqueta = { llm: 'trad_motor_llm_opc', argos: 'trad_motor_argos_opc',
+    const motorEtiqueta = { llm: 'trad_motor_llm_opc', apertium: 'trad_motor_apertium_opc', argos: 'trad_motor_argos_opc',
         gratuito: 'trad_motor_gratuito_opc', ninguno: 'trad_motor_ninguno' }[motorUsado];
     const cabecera = `<p class="trad-cabecera"><strong>`
         + `${nombreIdiomaTraducido(origenMostrado)}${r.idioma_detectado ? ' ' + _t('trad_detectado') : ''}`

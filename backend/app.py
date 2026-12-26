@@ -3904,10 +3904,6 @@ def _extraer_texto_archivo(filepath, filename):
         texto_paginas = _leer_paginas_por_engine("pdfium")
         if texto_paginas is None:
             texto_paginas = _leer_paginas_por_engine("pypdf")
-        if texto_paginas == []:
-            raise ValueError(
-                "El PDF no tiene páginas: no hay nada que analizar. "
-                "Sube un PDF con contenido.")
         if not texto_paginas:
             # Distinguir protegido de corrupto si pypdf puede decirlo.
             protegido = False
@@ -5153,7 +5149,7 @@ def traducir():
         instrucciones = str(data.get("instrucciones", "") or "")[:2000].strip()
         glosario = str(data.get("glosario", "") or "")[:4000].strip()
         motor = str(data.get("motor", "auto") or "auto")[:16].lower()
-        if motor not in ("auto", "argos", "llm", "gratuito"):
+        if motor not in ("auto", "apertium", "argos", "llm", "gratuito"):
             motor = "auto"
         if not texto:
             return jsonify({"error": "No hay texto para traducir"}), 400

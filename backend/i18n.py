@@ -1240,6 +1240,56 @@ T = {
           "Local gratuito (Argos)",
           "Local gratuït (Argos)",
           "Free local (Argos)"),
+      "trad_motor_apertium_opc": (
+          "Local gratuito es↔ca (Apertium)",
+          "Local gratuït es↔ca (Apertium)",
+          "Free local es↔ca (Apertium)"),
+      "trad_nota_literal_apertium": (
+          "El motor local (Apertium) traduce de forma literal: las expresiones "
+          "idiomáticas y el registro fino los aporta el motor contextual.",
+          "El motor local (Apertium) tradueix de forma literal: les expressions "
+          "idiomàtiques i el registre fi els aporta el motor contextual.",
+          "The local engine (Apertium) translates literally: idiomatic "
+          "expressions and fine register come from the contextual engine."),
+      "trad_nota_degradado_local": (
+          "El motor contextual no estuvo disponible ({motivo}); se usó el "
+          "motor local {motor}, sin cuota.",
+          "El motor contextual no va estar disponible ({motivo}); s'ha usat el "
+          "motor local {motor}, sense quota.",
+          "The contextual engine was unavailable ({motivo}); the local "
+          "{motor} engine, without quota, was used instead."),
+      "trad_aviso_desconocidas": (
+          "{n} palabras no estaban en el diccionario local y quedan sin "
+          "traducir (p. ej. {ejemplos}). Revísalas.",
+          "{n} paraules no eren al diccionari local i queden sense traduir "
+          "(p. ex. {ejemplos}). Revisa-les.",
+          "{n} words were not in the local dictionary and remain untranslated "
+          "(e.g. {ejemplos}). Please review them."),
+      "trad_nota_arcaico": (
+          "Castellano arcaico detectado: se normalizaron las formas medievales "
+          "(non, nin, ca, aquestas…) antes de traducir; el registro antiguo "
+          "no se conserva en el destino.",
+          "Castellà arcaic detectat: s'han normalitzat les formes medievals "
+          "(non, nin, ca, aquestas…) abans de traduir; el registre antic no "
+          "es conserva en el destí.",
+          "Archaic Spanish detected: medieval forms (non, nin, ca, aquestas…) "
+          "were normalised before translating; the old register is not kept "
+          "in the target."),
+      "trad_nota_anglicismos": (
+          "{n} anglicismos se tradujeron por su equivalente (meeting → "
+          "reunión, deadline → fecha límite…).",
+          "{n} anglicismes s'han traduït pel seu equivalent (meeting → "
+          "reunió, deadline → data límit…).",
+          "{n} anglicisms were translated by their equivalent (meeting → "
+          "reunión/reunió, deadline → fecha límite/data límit…)."),
+      "trad_err_apertium_no_cubre": (
+          "el motor local Apertium solo cubre es↔ca, no {origen}→{destino}",
+          "el motor local Apertium només cobreix es↔ca, no {origen}→{destino}",
+          "the local Apertium engine only covers es↔ca, not {origen}→{destino}"),
+      "trad_err_llm_http": (
+          "el proveedor respondió con error HTTP {codigo}",
+          "el proveïdor ha respost amb error HTTP {codigo}",
+          "the provider responded with HTTP error {codigo}"),
       "trad_motor_gratuito_opc": (
           "MyMemory (externo, con cuota)",
           "MyMemory (extern, amb quota)",

@@ -691,6 +691,81 @@ finally:
     T.traducir_gratuito = _gratuito_original
     T.motor_argos = _argos_original
 
+# ═══ 11d · APERTIUM LOCAL es↔ca + DUPLICACIONES (v4.5.6) ═══════════════
+seccion("11d. Apertium local es-ca, arcaico y duplicaciones")
+
+
+class _ApertiumFalso:
+    def cubre(self, o, d):
+        return (o, d) in (('es', 'ca'), ('ca', 'es'))
+
+    def traducir(self, t, o, d):
+        return ('[apertium] els Els senyors', '',
+                {'camino': 'directo', 'segundos': 0.1, 'desconocidas': 1,
+                 'ejemplos_desconocidas': ['queria'],
+                 'arcaico_normalizado': True})
+
+    def resumen(self):
+        return {'operativo': True}
+
+
+_apertium_original = T.motor_apertium
+try:
+    T.llm_disponible = lambda: True
+    T.traducir_llm = lambda t, o, d, instrucciones='', glosario='', timeout=300, progreso=None: (
+        None, 'el proveedor respondió con error HTTP 403')
+    T.motor_apertium = _ApertiumFalso()
+    r = T.traducir('los señores', 'es', 'ca')
+    ok("es→ca sin LLM cae a Apertium local, no a MyMemory",
+       r.get('motor') == 'apertium' and r.get('estado') == 'completado',
+       'motor=%s' % r.get('motor'))
+    ok("duplicación «els Els» colapsada en la salida",
+       'els senyors' in (r.get('traduccion') or '')
+       and 'Els' not in (r.get('traduccion') or ''),
+       r.get('traduccion'))
+    ok("aviso de degradación limpio, sin JSON del proveedor",
+       any('403' in a and '{' not in a for a in r.get('avisos', [])),
+       str(r.get('avisos'))[:90])
+    ok("desconocidas y arcaico se declaran",
+       any('queria' in a for a in r.get('avisos', []))
+       and any('arcaico' in a.lower() or 'arcaic' in a.lower()
+               for a in r.get('avisos', [])),
+       str(r.get('avisos'))[:90])
+    r = T.traducir('hola', 'es', 'en', motor_forzado='apertium')
+    ok("Apertium forzado fuera de es↔ca: fallo honesto",
+       r.get('estado') == 'fallo', r.get('motivo'))
+    ok("validar_par acepta apertium es→ca y rechaza es→en",
+       T.validar_par('es', 'ca', 'apertium')[0]
+       and not T.validar_par('es', 'en', 'apertium')[0])
+finally:
+    T.traducir_llm = _llm_original
+    T.llm_disponible = _llm_disp_original
+    T.motor_apertium = _apertium_original
+
+ok("limpiar_duplicaciones: «serà Serà» → «serà»",
+   T.limpiar_duplicaciones('serà Serà millor') == 'serà millor')
+ok("limpiar_duplicaciones respeta «molt molt»",
+   T.limpiar_duplicaciones('molt molt bé') == 'molt molt bé')
+try:
+    import motor_apertium as MAP                                    # noqa: E402
+    _norm, _apl = MAP.normalizar_arcaico(
+        'E non llegaban mensajeros nin cartas, ca era tarde. '
+        'Respondióle un viejo de luenga barba.')
+    ok("arcaico: non/nin/ca/luenga y enclítico normalizados",
+       _apl and 'no llegaban' in _norm and 'ni cartas' in _norm
+       and 'porque era' in _norm and 'larga barba' in _norm
+       and 'Le respondió' in _norm, _norm[:80])
+    _ang, _nang = MAP.normalizar_anglicismos(
+        'un meeting abans del deadline i un quick fix', 'ca', 'es')
+    ok("anglicismos ca→es normalizados con artículo",
+       _nang == 3 and 'una reunió' in _ang and 'data límit' in _ang
+       and 'solució ràpida' in _ang, _ang)
+    _norm2, _apl2 = MAP.normalizar_arcaico('El perro no ladra ni muerde.')
+    ok("moderno sin marcadores no se toca",
+       not _apl2 and _norm2 == 'El perro no ladra ni muerde.')
+except Exception as e:                                              # noqa: BLE001
+    ok("motor_apertium importable", False, str(e))
+
 # ═══ 12 · FLUJO OCR → TRADUCCIÓN → DOCUMENTO PROFESIONAL ════════════════
 seccion("12. OCR de imagen, traducción y documento profesional")
 try:
@@ -715,7 +790,7 @@ else:
         fuente = ImageFont.truetype(
             '/System/Library/Fonts/Supplemental/Georgia.ttf', 34)
     except Exception:
-        fuente = ImageFont.load_default(size=34)  # en CI no hay Georgia
+        fuente = ImageFont.load_default()
     for i, linea in enumerate(['Capitulo 1', '',
                                'La biblioteca del monasterio guardaba',
                                'tres mil volumenes encuadernados a mano.',

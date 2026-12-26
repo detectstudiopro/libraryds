@@ -1538,6 +1538,7 @@
   "trad_instrucciones_ph": "Ej.: registro literario, trata a los personajes de usted, conserva los nombres propios…",
   "trad_mor_no_disponible": "El análisis morfológico no está disponible en este entorno (motor de clásicas no instalado).",
   "trad_mor_titulo": "Análisis morfológico del original",
+  "trad_motor_apertium_opc": "Local gratuito es↔ca (Apertium)",
   "trad_motor_argos_opc": "Local gratuito (Argos)",
   "trad_motor_auto": "Automático (mejor motor disponible)",
   "trad_motor_contextual": "Motor contextual con expresiones idiomáticas explicadas.",
