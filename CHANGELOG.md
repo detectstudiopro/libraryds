@@ -1,5 +1,23 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.5 — Corrector: idioma desconegut mai és castellà · 26/12/2026
+
+Albert: «Prova d'estrès no superada. S'ha d'arreglar» després del
+groenlandès correcte marcat 26/26 amb 8 canvis que danyaven.
+Regla nova: automàtic sense senyal (confiança 0) o senyal feble
+(<2 paraules funcionals i cobertura lèxica <0,5) = idioma
+«desconocido», cobertura «desconocido», avís honest visible,
+només comprovacions universals com a suggeriment i **cap canvi
+aplicat**. LanguageTool no s'executa com a castellà.
+Reprova en producció amb els mateixos textos: groenlandès
+**0 marques, 0 canvis, text intacte, avís de cobertura**;
+finès de control igual; castellà 42 marques / 37 canvis
+(33/33 de l'inventari, sense regressió); àrab 58 marques /
+52 canvis (sense regressió). Castellà explícit continua
+corregint. Còpia prèvia
+`/srv/copias/libraryds-4.5.4-20261226-corrector-groenlandes.tgz`.
+Detall a `docs/2026-12-26-CORRECTOR-PROVA-REAL.md`.
+
 ## v4.5.4 — Corrector àrab fuṣḥā: mai fals net · 26/12/2026
 
 Albert: «molt malament» després de la prova àrab (0 detectats, fals

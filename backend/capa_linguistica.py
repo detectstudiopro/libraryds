@@ -461,6 +461,15 @@ def detectar_idioma(texto):
     puntos = _puntuar_idioma(palabras)
     if not puntos:
         return None, 0.0, "desconocido"
+    # Señal débil (p. ej. finés/groenlandés con una coincidencia):
+    # sin palabras funcionales claras ni cobertura léxica, es
+    # desconocido. Caer a castellano marcaba 26/26 palabras
+    # groenlandesas correctas y aplicaba 8 cambios dañinos
+    # (prueba de estrés de Albert, 26/12/2026).
+    if max(puntos.values()) < 2 and max(
+            (_bonus_lexico(palabras, l) / 10.0
+             for l in ("es", "ca", "gl")), default=0.0) < 0.5:
+        return None, 0.0, "desconocido"
     # Puntuación combinada, en dos fases:
     #   1.º Perfil de palabras funcionales (funciona para todos los idiomas).
     #   2.º Si algún idioma con léxico propio tiene cobertura alta (>= 0,5), la

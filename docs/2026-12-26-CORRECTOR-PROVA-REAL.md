@@ -279,3 +279,28 @@ camí real `correccion.revisar` a la VPS. Producció no modificada.
   (confiança 0), no s'ha de caure a castellà complet sense avís.
   Pendent decidir amb l'autor: avís honest i només universals
   quan la confiança és 0 / cap idioma conegut, i/o suport kl.
+
+### Resolució v4.5.5 (mateix dia)
+
+Albert: «Prova d'estrès no superada. S'ha d'arreglar, això».
+Regla: automàtic sense senyal (confiança 0) o senyal feble
+(màxim <2 punts de paraules funcionals i cobertura lèxica
+es/ca/gl <0,5) = idioma «desconocido». Cobertura
+«desconocido», avís honest («No se ha podido identificar el
+idioma… no se ha aplicado ningún cambio»), només universals
+(puntuació/repeticions) com a suggeriment amb `reemplazo=None`,
+LanguageTool no s'executa com a castellà i no es duplica el
+seu avís. L'idioma explícit no canvia: `es` explícit corregeix.
+
+Reprova en producció 4.5.5, mateixos textos, camí real
+`correccion.revisar`:
+
+| Text | Abans | Ara |
+|---|---|---|
+| Groenlandès correcte | es completa, 26/26, 8 canvis que danyen, cap avís | desconocido, **0 marques, 0 canvis, intacte, avís** |
+| Finès (control feble) | ca per coincidència | desconocido, 0/0, intacte |
+| Castellà inventari 33 | 42 marques / 37 canvis | **42 / 37 (33/33)** |
+| Àrab fuṣḥā | 58 marques / 52 canvis | **58 / 52** |
+
+Còpia prèvia `/srv/copias/libraryds-4.5.4-20261226-corrector-groenlandes.tgz`;
+producció HTTP 200, versió 4.5.5.

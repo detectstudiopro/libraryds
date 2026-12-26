@@ -72,6 +72,11 @@ def _idioma_efectivo(texto, idioma, contexto):
         return "ar"
     if alfabeto and idioma is None:
         return alfabeto
+    if idioma is None and contexto is not None \
+            and not contexto.idioma:
+        # Automático sin señal (groenlandés, finés…): desconocido,
+        # nunca castellano por defecto (26/12/2026).
+        return "desconocido"
     return idioma or (contexto.idioma if contexto else None) or "es"
 
 _RUTA_DATOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos")
@@ -2090,6 +2095,8 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
         _cob = "parcial"
     elif _lang in _NO_LATINOS:
         _cob = "ninguna"
+    elif _lang == "desconocido":
+        _cob = "desconocido"
     _propias = (_lang == "es" and _cob == "completa")
     if _lang == "ar" and lds_gramatica_ar is not None:
         # Solo reglas árabes: las universales latinas (¿, comillas,
@@ -2125,6 +2132,11 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
         return (e["offset"], -max(_PRIORIDAD.get(e["tipo"], 0),
                                   _PRIORIDAD_REGLA.get(e["regla"], 0)))
     errores.sort(key=_clave)
+    if _lang == "desconocido":
+        # Solo universales seguras y como sugerencia: ningún
+        # cambio se aplica sobre un idioma no identificado.
+        for e in errores:
+            e["reemplazo"] = None
     limpios = []
     ocupado = -1
     for e in errores:
@@ -2487,6 +2499,8 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
         _cob = "parcial"
     elif _lang in _NO_LATINOS:
         _cob = "ninguna"
+    elif _lang == "desconocido":
+        _cob = "desconocido"
     _propias = (_lang == "es" and _cob == "completa")
     # LanguageTool local (opcional). Els seus avisos es barregen
     # deduplicant per solape ANTES de calcular el text corregit:
@@ -2543,6 +2557,15 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
             "podido revisar la ortografía ni la gramática. Un "
             "resultado sin errores NO significa que el texto esté "
             "correcto." % _NO_LATINOS[_lang])
+    elif _lang == "desconocido":
+        aviso_cobertura = (
+            "No se ha podido identificar el idioma del texto: "
+            "no se ha revisado la ortografía ni la gramática y "
+            "no se ha aplicado ningún cambio. Solo se muestran "
+            "comprobaciones universales como sugerencia. Un "
+            "resultado sin errores NO significa que el texto "
+            "esté correcto; elige el idioma manualmente si lo "
+            "conoces.")
     elif _lang == "ca":
         aviso_cobertura = (
             "Català amb regles pròpies parcials: ortografia per lèxic, "
@@ -2564,7 +2587,8 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
         avisos.append({"codigo": "cobertura_idioma", "nivel": "aviso",
                        "mensaje": aviso_cobertura, "idioma": _lang,
                        "motores_afectados": []})
-    if not modos and estado_lt.get("activado") \
+    if not modos and _lang != "desconocido" \
+            and estado_lt.get("activado") \
             and not estado_lt.get("usado"):
         if estado_lt.get("motivo") == "idioma_no_soportado":
             mensaje_lt = (
