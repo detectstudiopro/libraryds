@@ -255,3 +255,27 @@ nets, diàleg suggeriment, mai fals net, cita breu),
 `pruebas_idiomas.py` 34/34. Honest: cobertura parcial per
 disseny; sense analitzador morfològic no es marca hamza fora de
 llista ni concordança llunyana, i l'avís ho diu.
+
+## Prova groenlandès (kl), mateix dia, text correcte «fàcil»
+
+Text d'Albert en groenlandès correcte, 26 paraules, 5 frases
+(«Kalaallit Nunaat nunaavoq issittoq…»). Prova en producció 4.5.4,
+camí real `correccion.revisar` a la VPS. Producció no modificada.
+
+- Detector: `principal: null, confianza: 0.0, palabras: 26`. El
+  groenlandès és alfabet llatí, així que la detecció d'alfabet de
+  4.5.4 no el salva.
+- **Automàtic: fals positiu total.** Cau a castellà per defecte amb
+  confiança 0,0, declara cobertura «completa» i **cap avís**, i
+  marca **26/26 paraules** (25 LanguageTool es-ES + 1 ortografia
+  local «Aamma»→«Gamma»). El text corregit aplica **8 canvis que
+  danyen**: Nunaat→Nunca, nunaavoq→unalbo, issittoq→ínsito,
+  inuillu→inútiles, nutaamik→nutráis, nutaanik→nutráis,
+  Aamma→Gamma, meeqqat→méela.
+- Explícit `kl`: honest — avís de cobertura («sin reglas propias»)
+  + LanguageTool no revisa «kl», 0 errors, text intacte.
+- Conclusió: el problema no és l'àrab, és **qualsevol idioma llatí
+  no suportat en automàtic**: si el detector no reconeix res
+  (confiança 0), no s'ha de caure a castellà complet sense avís.
+  Pendent decidir amb l'autor: avís honest i només universals
+  quan la confiança és 0 / cap idioma conegut, i/o suport kl.

@@ -45,6 +45,15 @@ documentación actualizada y verificada.
    parcial per disseny: sense analitzador morfològic, hamza fora de
    llista i concordances llunyanes no es marquen.
 
+7. **Corrector groenlandès (kl) i llatí no suportat: fals positiu
+   total en automàtic.** Text correcte de 26 paraules (26/12/2026,
+   producció 4.5.4): detector confiança 0, cau a castellà
+   «completa» sense avís, marca 26/26 paraules i el corregit danya
+   8 (Nunaat→Nunca, Aamma→Gamma…). Explícit `kl` sí avisa i no
+   marca res. Pendent: confiança 0 / idioma desconegut no ha de
+   passar per castellà complet. Detalle en
+   `docs/2026-12-26-CORRECTOR-PROVA-REAL.md`.
+
 ## Documentado como hecho en 4.1.0–4.5.0 (ver CHANGELOG)
 
 - 4.1.0: verdad de análisis verificada con epub real + textos es/ca/en.
