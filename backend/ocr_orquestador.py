@@ -510,6 +510,218 @@ def _limpiar(t):
     return t.strip()
 
 
+# ── 6b. Corrección post-OCR y segunda pasada (v4.5.1) ─────────────────────
+# Prueba real 26/12/2026 (foto gótica): 54 % de palabras exactas, confusiones
+# sistemáticas v→b, c→t/r, acentos perdidos y líneas enteras sin detectar.
+# Mejora a coste 0 €, sin cargar la VPS:
+#   1. Segunda pasada sobre copia en gris con autocontraste y ampliación:
+#      recupera líneas que la primera pasada no detecta y da una lectura
+#      alternativa por línea; se fusiona por posición quedándose con la
+#      línea de mejor calidad léxica.
+#   2. Corrección catalana/castellana con los léxicos que ya trae la app
+#      (datos/ca_lexico.txt.gz, es_lexico.txt.gz): solo se toca una palabra
+#      si no está en el léxico (o es rarísima) y existe una candidata clara
+#      alcanzable por confusiones típicas de OCR (b/v, t/c, r/c, f/i, j/i…)
+#      o una edición simple. Nunca se inventa texto: sin candidata clara,
+#      la palabra queda tal cual. También sirve para letra a mano, donde
+#      las confusiones son parecidas; si la confianza sigue baja, el OCR
+#      profundo con visión (/ocr/profundo) es la vía recomendada.
+_LEXICO_OCR = None
+_CONFUSIONES_OCR = {
+    "b": "v", "v": "b", "t": "c", "r": "cp", "f": "is", "j": "i",
+    "i": "jlf", "l": "i", "o": "a", "a": "o", "e": "c", "c": "etr",
+    "s": "f", "g": "q", "q": "g", "u": "n", "n": "u", "d": "b",
+    "p": "r", "y": "v", "6": "o", "8": "s", "3": "i", "0": "o",
+}
+
+
+def _sin_acentos(t):
+    return "".join(c for c in unicodedata.normalize("NFKD", t)
+                   if not unicodedata.combining(c))
+
+
+def _lexico_ocr():
+    """(léxico {palabra: zipf}, índice sin acentos -> forma con acentos)."""
+    global _LEXICO_OCR
+    if _LEXICO_OCR is not None:
+        return _LEXICO_OCR
+    import gzip
+
+    lex = {}
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos")
+    for idioma in ("es", "ca"):
+        try:
+            with gzip.open(os.path.join(base, "%s_lexico.txt.gz" % idioma),
+                           "rt", encoding="utf-8") as f:
+                for linea in f:
+                    palabra, _, zipf = linea.partition("\t")
+                    palabra = palabra.strip()
+                    if not palabra:
+                        continue
+                    try:
+                        z = float(zipf)
+                    except ValueError:
+                        z = 0.0
+                    if idioma == "ca":
+                        z += 0.7  # la app és ca/es; ante dubte, català
+                    if z > lex.get(palabra, 0.0):
+                        lex[palabra] = z
+        except Exception:
+            continue
+    indice = {}
+    for palabra, z in lex.items():
+        clave = _sin_acentos(palabra).replace("·", ".")
+        if clave not in indice or z > lex[indice[clave]]:
+            indice[clave] = palabra
+    _LEXICO_OCR = (lex, indice)
+    return _LEXICO_OCR
+
+
+def _candidatas_ocr(base):
+    """Formas del léxico alcanzables desde `base` por confusiones OCR.
+
+    Devuelve {candidata: coste}. Coste 1 = una confusión típica;
+    1.5 = inserción/borrado/transposición; 2 = dos confusiones.
+    """
+    lex, indice = _lexico_ocr()
+    if not lex:
+        return {}
+    variantes = {base: 0.0}
+    for i, ch in enumerate(base):
+        for r in _CONFUSIONES_OCR.get(ch, ""):
+            variantes.setdefault(base[:i] + r + base[i + 1:], 1.0)
+    # Ediciones simples (letra comida o de más: «aceptar»→«acceptar»).
+    for i in range(len(base) + 1):
+        for r in "aeioustcrnl·":
+            variantes.setdefault(base[:i] + r + base[i:], 1.5)
+    for i in range(len(base)):
+        variantes.setdefault(base[:i] + base[i + 1:], 1.5)
+        if i + 1 < len(base):
+            variantes.setdefault(base[:i] + base[i + 1] + base[i] + base[i + 2:], 1.5)
+    # Dos confusiones solo sobre las variantes de coste 1 (bint→vinc).
+    for v, coste in list(variantes.items()):
+        if coste != 1.0:
+            continue
+        for i, ch in enumerate(v):
+            for r in _CONFUSIONES_OCR.get(ch, ""):
+                variantes.setdefault(v[:i] + r + v[i + 1:], 2.0)
+    fuera = {}
+    for v, coste in variantes.items():
+        if v in lex:
+            fuera[v] = min(fuera.get(v, 9.0), coste)
+        forma = indice.get(v.replace("·", "."))
+        if forma:
+            fuera[forma] = min(fuera.get(forma, 9.0), coste)
+    return fuera
+
+
+def _corregir_palabra_ocr(palabra, agresivo=False):
+    lex, indice = _lexico_ocr()
+    if not lex:
+        return palabra
+    minuscula = palabra.lower()
+    # Palabra corriente del léxico: no se toca. En modo agresivo (línea
+    # con confianza baja: gótica o letra a mano) sí se puede corregir una
+    # palabra rara si la candidata es mucho más probable («bas»→«vas»).
+    if lex.get(minuscula, 0.0) >= 2.0 and not agresivo:
+        return palabra
+    base = _sin_acentos(minuscula)
+    # Solo acentos perdidos («concepcio»→«concepció», «illusio»→«il·lusió»).
+    forma = indice.get(base) or indice.get(base.replace(".", "·"))
+    candidatas = _candidatas_ocr(base)
+    if forma:
+        candidatas[forma] = min(candidatas.get(forma, 9.0), 0.5)
+    if not candidatas:
+        return palabra
+    mejor = max(candidatas, key=lambda k: lex.get(k, 0.0) - candidatas[k] * 1.8)
+    nota = lex.get(mejor, 0.0) - candidatas[mejor] * 1.8
+    # Sin candidata clara no se inventa; y nunca se empeora una palabra
+    # que ya estaba en el léxico aunque fuera rara.
+    if nota < 1.2:
+        return palabra
+    if lex.get(minuscula, 0.0) >= nota:
+        return palabra
+    if agresivo and lex.get(minuscula, 0.0) >= 4.5:
+        return palabra
+    if agresivo and lex.get(minuscula, 0.0) >= 2.0 and nota < lex[minuscula] + 0.8:
+        return palabra
+    if len(minuscula) <= 2 and candidatas[mejor] > 1.0:
+        return palabra
+    if palabra[:1].isupper():
+        mejor = mejor.capitalize()
+    if palabra.isupper() and len(palabra) > 2:
+        mejor = mejor.upper()
+    return mejor
+
+
+def corregir_texto_ocr(texto, agresivo=False):
+    """Corrección post-OCR palabra a palabra (conserva puntuación)."""
+    if not texto:
+        return texto
+    return re.sub(r"[A-Za-zÀ-ÿ·']+",
+                  lambda m: _corregir_palabra_ocr(m.group(0), agresivo), texto)
+
+
+def _calidad_lexica(texto):
+    """Fracción de palabras que existen en el léxico (0..1)."""
+    lex, indice = _lexico_ocr()
+    palabras = re.findall(r"[a-zà-ÿ·']+", (texto or "").lower())
+    if not palabras or not lex:
+        return 0.0
+    buenas = sum(1 for w in palabras
+                 if w in lex or _sin_acentos(w).replace("·", ".") in indice)
+    return buenas / len(palabras)
+
+
+def _segunda_pasada(imagen, cajas):
+    """Segunda lectura (gris+autocontraste+ampliación) fusionada por línea.
+
+    Recupera líneas no detectadas en la primera pasada y sustituye una
+    línea solo si la alternativa tiene mejor calidad léxica. Si algo
+    falla, devuelve las cajas originales: nunca empeora el resultado.
+    """
+    try:
+        from PIL import Image, ImageFilter, ImageOps
+
+        gris = ImageOps.autocontrast(ImageOps.grayscale(imagen)).convert("RGB")
+        escala = min(2.0, 2400 / float(max(gris.size))) if max(gris.size) else 1.0
+        if escala > 1.05:
+            gris = gris.resize((int(gris.size[0] * escala),
+                                int(gris.size[1] * escala)), Image.LANCZOS)
+            gris = gris.filter(ImageFilter.UnsharpMask(2, 180, 3))
+        nuevas = _cuadros_rapidocr(gris)
+        if not nuevas:
+            return cajas
+        for c in nuevas:  # coordenadas de vuelta a la imagen original
+            for k in ("x0", "x1"):
+                c[k] = c[k] / escala
+            for k in ("y0", "y1"):
+                c[k] = c[k] / escala
+            c["origen"] = "rapidocr-2a"
+        alto = max(1.0, float(imagen.size[1]))
+        for nueva in nuevas:
+            yc = (nueva["y0"] + nueva["y1"]) / 2.0
+            pareja = None
+            for c in cajas:
+                if abs((c["y0"] + c["y1"]) / 2.0 - yc) < 0.012 * alto:
+                    pareja = c
+                    break
+            if pareja is None:
+                # Línea que la primera pasada no vio: se recupera si tiene
+                # algo de sentido léxico (no ruido del fondo).
+                if _calidad_lexica(corregir_texto_ocr(nueva.get("texto", ""))) >= 0.4:
+                    cajas.append(nueva)
+            elif (_calidad_lexica(corregir_texto_ocr(nueva.get("texto", "")))
+                  > _calidad_lexica(corregir_texto_ocr(pareja.get("texto", "")))):
+                pareja["texto"] = nueva["texto"]
+                pareja["conf"] = max(pareja.get("conf", 0), nueva.get("conf", 0))
+                pareja["origen"] = "rapidocr-2a"
+        cajas.sort(key=lambda c: (c["y0"], c["x0"]))
+        return cajas
+    except Exception:
+        return cajas
+
+
 def contrastar(imagen, cajas, idioma="cat+spa+eng", max_regiones=60):
     """Contraste y ampliación: segundas lecturas solo donde hacen falta.
 
@@ -1225,7 +1437,13 @@ def analizar_imagen(
     _avance(3 * 20, "detectando regiones", regiones_detectadas=len(cajas))
 
     _fase(4, 5, "contrastando motores")
+    cajas = _segunda_pasada(trabajo, cajas)
     cajas = contrastar(trabajo, cajas, idioma)
+    for caja in cajas:
+        if caja.get("texto"):
+            caja["texto"] = corregir_texto_ocr(
+                caja["texto"], agresivo=(caja.get("conf", 1) < 0.92
+                          or _calidad_lexica(caja["texto"]) < 0.85))
     motores = sorted({c.get("motor", c.get("origen", "?")) for c in cajas})
     _avance(4 * 20, "contrastando motores", motores=motores)
 
@@ -1375,6 +1593,12 @@ def _doc_desde(columnas, imagen, fases, usar_ia, estado):
         "ia_usada": bool(usar_ia and nvidia_disponible()),
         "motores": sorted({b["motor"] for b in bloques}),
         "segundos": estado.get("segundos", 0),
+        # Letra a mano o decorativa: el motor local lee mal aunque la
+        # corrección ayude; se avisa y se recomienda el OCR profundo.
+        "aviso": ("confianza baja: puede ser letra a mano o decorativa; "
+                  "se recomienda el OCR profundo con visión"
+                  if bloques and sum(b["confianza_lectura"] for b in bloques)
+                  / len(bloques) < 0.75 else None),
     }
 
 

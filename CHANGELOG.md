@@ -1,5 +1,33 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.1 — OCR mejorado: gótica y letra a mano · 26/12/2026
+
+Orden de Albert tras la prueba real: mejorar el OCR, incluida la letra a
+mano. Cambios en `backend/ocr_orquestador.py`, a coste 0 € y sin cargar
+la VPS (una segunda pasada ligera + corrección con los léxicos que ya
+trae la app):
+
+- Segunda pasada sobre copia en gris con autocontraste y ampliación,
+  fusionada por línea quedándose con la lectura de mejor calidad léxica;
+  recupera líneas que la primera pasada no detectaba.
+- Corrección post-OCR catalana/castellana con `datos/ca_lexico.txt.gz` y
+  `es_lexico.txt.gz`: solo se toca una palabra si no está en el léxico
+  (o es rarísima en línea de confianza baja) y existe candidata clara por
+  confusiones típicas (b/v, t/c, r/c, f/i, j/i…), acentos perdidos o una
+  edición simple. Sin candidata clara no se inventa nada.
+- Aviso de confianza baja en el resultado: si puede ser letra a mano o
+  decorativa, se recomienda el OCR profundo con visión (`/ocr/profundo`).
+
+Cifras (misma foto gótica real, palabras exactas sin contar acentos):
+producción antes **54 % (72/133)** → local con la mejora **85,0 %
+(113/133)**. Texto impreso normal de control: **100 % (25/25)**, sin
+regresión. Letra a mano real (foto «Vacances», fechas 2023/2024): el
+motor local solo lee **27,8 %** — la letra a mano sigue siendo floja en
+local y su vía es el OCR profundo con visión; no presentarla como
+resuelta. Errores que quedan en la gótica: mayúsculas decorativas
+ilegibles y alguna palabra sin candidata en el léxico («pestis» por
+«prestis», que no está en el léxico).
+
 ## README corregido — 26/12/2026 (sin cambio de versión: 4.5.0)
 
 Albert detectó una contradicción en el README: el encabezado de la

@@ -27,7 +27,11 @@ documentación actualizada y verificada.
    la navegación de paneles queda cortada a la derecha. Pendiente el juicio
    visual en producción (semáforo, iconos, mapa, ribbon).
 3. **LanguageTool en vivo sin verificar** en producción.
-4. **OCR en vivo sin verificar** en producción (incluida la vía de navegador).
+4. **OCR mejorado en v4.5.1; verificar en producción.** Foto gótica real:
+   54 % → 85,0 % local (113/133); impreso normal 100 %; letra a mano real
+   («Vacances») solo 27,8 % en local — su vía es el OCR profundo con
+   visión, pendiente de probar en producción. Vía de navegador sin
+   verificar.
 5. Juicio visual general de 4.4.0/4.5.0 en producción, pendiente.
 
 ## Documentado como hecho en 4.1.0–4.5.0 (ver CHANGELOG)

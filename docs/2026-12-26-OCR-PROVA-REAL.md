@@ -35,3 +35,13 @@ perdudes sense avís. Per a text imprès normal queda per provar. La via
 d'OCR profund amb visió (`/ocr/profundo`) no s'ha provat en aquesta prova.
 No presentar l'OCR com a verificat en general: verificat només aquest cas,
 amb resultat fluix.
+
+## Millora v4.5.1 — mateix dia, per ordre de l'autor
+
+Segona passada (gris+autocontrast+ampliació) fusionada per línia i
+correcció post-OCR ca/es amb els lèxics de l'app (confusions b/v, t/c,
+r/c, accents perduts). Mateixa foto gòtica: **54 % (72/133) → 85,0 %
+(113/133)** en local. Imprès normal de control: 100 % (25/25). Mà
+alçada real (foto «Vacances», dates 2023/2024): motor local **27,8 %**
+— fluix; la via és l'OCR profund amb visió, i el resultat ara avisa
+quan la confiança és baixa. Queda per verificar en producció.
