@@ -3,22 +3,18 @@
 Actualizado el 26/12/2026. Solo documentación: este fichero no cambia código
 ni producción.
 
-## 🔴 CRÍTICO — El código 4.x no está en GitHub
+## ✅ Resuelto el 26/12/2026 — código 4.5.0 sincronizado
 
-- Producción: **4.5.0** (prueba controlada desde el 23/12/2026).
-- Este repositorio: **3.23.4** (`version.txt` = `3.23.4`; último commit de
-  código el 2/12/2026).
-- Las versiones 4.1.0–4.5.0 se desplegaron por `scp` directamente a la VPS.
-  **Su código no está en GitHub.**
-- **Si se pierde la VPS, GitHub no tiene la aplicación actual**: solo habría
-  el código 3.23.4 y esta documentación.
-- Pendiente: sincronizar el código 4.x limpio —**sin secretos ni datos de
-  usuarios**— verificando antes el árbol de producción (qué entra, qué se
-  excluye: secretos, datos, subidas, modelos, copias). Hasta que eso se
-  haga, `version.txt` se deja en 3.23.4 a propósito: subirlo a 4.5.0
-  mentiría sobre el código presente en el repo.
-- En la tarea que creó este fichero **no** se subió código de producción,
-  solo documentación (README, CHANGELOG, PENDIENTES).
+El código de producción 4.5.0 (antes solo en la VPS, repo en 3.23.4) quedó
+sincronizado en GitHub sin secretos ni datos de usuarios. Excluidos:
+`venv/`, modelos Argos, subidas/cuarentena, estado de usuarios
+(`backend/*.json`, `backend/secrets/`, `backend/clave_nvidia.py`), copias
+`.bak*`, `resultados-ocr/` y `morpheus_src/` (terceros, 44 MB; el motor
+clásico lo referencia en la VPS, no estaba en el repo). Binarios de
+`frontend/vendor/`, imágenes, fuentes y léxicos `.gz`: ya estaban en el
+repo y sin cambios en 4.x. Norma desde el 26/12/2026: todo cambio se
+documenta en GitHub, errores incluidos; ningún despliegue se cierra sin
+documentación actualizada y verificada.
 
 ## Sin verificar / conocido flojo (producción 4.5.0)
 

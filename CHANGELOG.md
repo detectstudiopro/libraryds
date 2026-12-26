@@ -1,22 +1,494 @@
 # CHANGELOG — LibraryDS
 
-Registro de versiones desplegada en producción (mi proveedor de alojamiento).
-Documentación ampliada en `MEJORAS-vX.Y.Z.md` (qué se cambió y por qué) y
+## Sincronización con GitHub — 26/12/2026 (sin cambio de versión: 4.5.0)
 
-> ## ⚠️ HUECO CRÍTICO DE SINCRONIZACIÓN (26/12/2026)
->
-> **Producción está en 4.5.0, pero el código de este repositorio sigue en
-> 3.23.4** (`version.txt` = `3.23.4`, último commit de código el 2/12/2026).
-> Las versiones 4.1.0–4.5.0 se desplegaron por `scp` directamente a la VPS y
-> **su código NO está en GitHub**. Este commit solo actualiza documentación;
-> no sube código de producción.
->
-> **Si se pierde la VPS, GitHub no tiene la aplicación actual.** Pendiente
-> crítico: sincronizar el código 4.x limpio —sin secretos ni datos de
-> usuarios— verificando antes el árbol de producción. Hasta entonces,
-> `version.txt` se deja en 3.23.4 a propósito: subirlo a 4.5.0 mentiría
-> sobre el código que hay aquí. Detalle en [PENDIENTES.md](PENDIENTES.md).
+El código 4.5.0 de producción, desplegado por `scp` desde el 22/12/2026
+con el repositorio parado en 3.23.4, quedó sincronizado en GitHub
+(detectstudiopro/libraryds) por orden de Albert. Sin secretos ni datos de
+usuarios: excluidos `venv/`, modelos Argos, subidas, estado de usuarios,
+`backend/secrets/`, `backend/clave_nvidia.py`, copias `.bak*` y
+`morpheus_src/` (terceros). Escaneo de secretos previo: solo claves
+ficticias de prueba. Producción no se tocó.
+
+
+## v4.5.0 — Relacions combinades, PDF a la UI i recomanacions opt-in · prova controlada (23/12/2026)
+
+Desplegat per ordre d'Albert com a prova controlada. Comparació
+FreeLLMAPI contra coaparició inferida amb els mateixos textos:
+combinació guanyadora, coaparició com a base i semàntica com a
+proposta etiquetada que no substitueix (`docs/2026-12-23-COMPARACIO-RELACIONS.md`).
+Edició de PDF connectada a la interfície (Escriptor → Assistent →
+Eines, «Editar PDF · prova», ca/es/en, semàfor visual; no edita el
+text de dins de la pàgina i ho diu clar). Recomanacions setmanals
+activades només per a usuaris que s'hi apunten dins l'app (opt-in,
+desactivat per defecte, baixa fàcil; cap correu real enviat en les
+proves). Informe: `docs/2026-12-23-DESPLEGAMENT-450.md`.
+
+## v4.4.0 — Segona onada + auditoria forense · prova controlada (23/12/2026)
+
+Desplegat per ordre d'Albert («Tot endavant», auditoria forense).
+Motor semàntic gratuït amb privacitat explícita i evidència obligatòria
+(privat total bloqueja tot extern; fora només amb confirmació i sostre;
+cap manuscrit enviat fora en les proves). Prova real amb El vuelo
+sencer i Consumo del pensar (esborrany) i corpus de 16 llibres de
+domini públic en ca/es/en: falsos avisos de l'assessor i del gènere
+comptats i corregits. Gramàtica catalana nova, llegibilitat per idioma
+amb fórmula etiquetada, recomanacions setmanals amb opt-in i correu
+desactivat per defecte. Auditoria forense completa: UI (ribbon alineat,
+manual 20 capítols ×3 idiomes, 38 SVG propis professionals), exportació
+en 10 formats fidels a l'original, importació corregida, edició PDF i
+OCR amb error mesurat, admin/seguretat (55 rutes amb permisos provats).
+Semàfor visual verd/taronja/vermell amb icona i text, i mapa visual de
+l'univers (relacions, arcs, cronologia, conflictes, semàfor
+d'escriptura) des de dades reals i editable. Qualitat de traducció
+encara NO verificada sense motor real; judici d'Albert pendent.
+Informe: `docs/2026-12-23-SEGONA-ONADA.md`.
+
+## v4.3.0 — L'ou sencer: fases 2-6 + anàlisi de text (23/12/2026)
+
+Desplegat per ordre expressa d'Albert després del treball nocturn local.
+Fases 2-6: importar el llibre sencer (DOCX/EPUB/TXT) amb progrés real,
+pausa/represa i propostes consolidades; univers complet editable
+(personatges, llocs, objectes, relacions, cronologia i evolució amb
+prova exacta, sense inventar personalitat); assessor d'incoherències
+amb proves enfrontades i correcció exacta (flashback/somni/carta =
+recurs vàlid, no error); ajuda creativa amb diff i res inserit sense
+aprovació (extern preparat amb proveïdor/cost/sostre, res enviat);
+sortida editorial amb vista paper/EPUB de fidelitat declarada, EPUB 3,
+portada local i pròleg/carta/sinopsi. Nova anàlisi de text estil
+examen (tema, intenció amb evidència, metàfores i recursos citats,
+conclusió desenvolupada), detector de gènere segons el document,
+ganxo per a coautors i recomanacions setmanals preparades sense
+enviar. Repassada completa d'anàlisis: correccions del català i de
+dues dades falses (connectors d'autoria i capítols sense deduplicar);
+qualitat de traducció encara no verificada sense motor real.
+Informe: `docs/2026-12-23-NIT-LIBRARYDS.md`.
+
+## v4.2.0 — Importa un capítulo y rellena Escritor · prueba (22/12/2026)
+
+Primera llesca del «ou» de LibraryDS, en prova controlada. A Escriptor →
+Assistent → Anàlisi es pot enganxar un capítol (ca/es/en) i l’app el
+desa al manuscrit i proposa personatges, llocs i escenes amb proves
+exactes del text. Res no es crea sense acceptació: cada proposta es pot
+editar, acceptar o rebutjar; rebutjar un personatge i acceptar després
+una escena no el fa reaparèixer. Motor local extractiu, també en mode
+privat total; cap text surt del servidor. Encara no és el llibre sencer
+ni l’assessor d’incoherències: això continua en local.
+
+Proves: `pruebas_importacion_escritor.py`, `pruebas_escritor.py`,
+`pruebas_v405.py`, paritat i18n ca/es/en.
+
+## v4.1.0 — Datos que no mienten, con cualquier texto (22/12/2026)
+
+Arreglos por gravedad tras las pruebas con un epub real de 80.000 palabras
+(`docs/2026-12-22-PROVES-EPUB-REAL.md`), verificados además con textos
+sintéticos en castellano, catalán e inglés (novela, ensayo y diálogo):
+
+1. **Corrección**: la regla de interrogativa indirecta ya no propone
+   acentos falsos (136 falsos → 4 marcas en el libro real); exige
+   gobernante interrogativo real. La puntuación detecta ¿/¡ de apertura
+   ausentes sin marcar citas en otra lengua, y se arregló una excepción
+   oculta que dejaba la puntuación en «0 errores» en libros enteros
+   (reglas de raya/coma/exclamativa recortadas: 2.111 marcas ruidosas →
+   417, de las que 400 son «...» por «…»).
+2. **Editorial**: tiempos verbales reales (pretérito 0 → 2.557 en una
+   novela en pasado; condicional 0 → 116), con acentos conservados y
+   criterio declarado. Escenas por categoría principal: el reparto suma
+   100 %; las marcas solapadas van aparte y declaradas.
+3. **Literario**: «elementos marcados» ya no incluye 4.500 palabras
+   normales; las frecuencias van como tabla de datos. En el libro real
+   quedan 27 marcas revisables.
+4. **EPUB**: fuera el `<title>` repetido por fichero (31 → 1) y el índice
+   del análisis; el prólogo se conserva.
+5. **Distribución**: capítulos reales por posición, no «capitulos =
+   veces». Categorías con límites de palabra («o sea» ya no sale dentro
+   de «solo sea»); fuera «sonar» de arcaísmos y «circuito» de tecnicismos.
+6. **Párrafos**: epub/docx ya no fusiona párrafos sin punto final
+   (1.442 → 2.637 en el libro real). Capítulos unificados: prólogo e
+   índice no son capítulo (28 → 27 en todas las pestañas).
+7. **Sin léxico, aviso visible** en la interfaz; nunca degradación
+   silenciosa ni «léxico {}».
+8. **Traducción**: no se ha enviado el libro a ningún servicio externo.
+   Queda preparada la prueba con muestra corta y referencia en
+   `docs/2026-12-22-TRADUCCIO-PROVA-PREPARADA.md`; falta ejecutarla en
+   producción con el motor real y contrastarla.
+
+Pruebas nuevas: `pruebas_v410_correccion.py` (120/120),
+`pruebas_v410_literario.py` (34/34), `pruebas_v410_editorial.py` (52/52),
+`pruebas_v410_puntuacion.py` (12/12).
+
+### Català
+Dades que no menteixen, amb qualsevol text: correcció sense accents
+falsos, puntuació que detecta ¿/¡ absents, temps verbals reals, escenes
+per categoria principal que sumen 100 %, marques literàries revisables
+(27, no 4.540), epub sense títol repetit ni índex, paràgrafs i capítols
+ben comptats, i avís visible si falta el lèxic. La traducció real queda
+preparada amb mostra curta, sense enviar el llibre fora.
+
+## v4.0.5 — Escritor: guardar elementos vuelve a funcionar (22/12/2026)
+
+Al guardar un elemento nuevo en la pestaña Escritor (Personajes, Lugares,
+Objetos, Cronología) salía «Tipo de elemento no válido.» en rojo y no se
+guardaba nada. Causa: el formulario (`frontend/escritor.js`) no enviaba el
+campo `tipo` y el servidor lo exige al crear; editar uno existente sí
+funcionaba, por eso parecía que fallaba «en todos los apartados».
+
+### Arreglado
+1. **El formulario envía `tipo`** (`personaje`/`lugar`/`objeto`/`evento`)
+   al guardar, igual que ya mandaba nombre, descripción, notas y ficha.
+2. **El servidor normaliza alias** (`backend/escritor.py`): acepta también
+   el plural y el catalán tal como se ven en la interfaz (`personatges`,
+   `llocs`, `objectes`, `cronologia`, `personajes`…) y guarda siempre el
+   tipo canónico. Un tipo inventado se sigue rechazando.
+3. **Escenas del manuscrito**: la etiqueta catalana decía «Objectiu
+   narrative» (mezcla ca/en); ahora «Objectiu narratiu». Revisadas las 197
+   etiquetas `esc_*` en catalán: también corregidos «descubriment» →
+   «descobriment» y «Es guardà» → «S'ha desat». Los campos Escena y
+   Objetivo narrativo salían pequeños y desalineados porque
+   `.esc-escena input` no tenía estilo (solo el `select`); ahora van a
+   ancho completo, con la misma etiqueta, relleno y borde que el resto de
+   campos del formulario.
+4. **Pruebas**: `backend/pruebas_v405.py` crea un elemento de cada tipo con
+   su ficha como lo manda el formulario, lo recupera del almacén, lo edita
+   y comprueba alias y rechazo de tipos inválidos (26/26). La batería de
+   Escritor completa sigue en verde (66/66).
+
+### Català
+En desar un element nou a la pestanya Escriptor (Personatges, Llocs,
+Objectes, Cronologia) sortia «Tipo de elemento no válido.» i no es desava
+res: el formulari no enviava el camp `tipo` i el servidor l'exigeix en
+crear. Ara l'envia, i el servidor també accepta el plural i el català
+(`personatges`, `llocs`, `objectes`, `cronologia`) desant sempre el tipus
+canònic. L'etiqueta «Objectiu narrative» passa a «Objectiu narratiu» i
+els camps Escena/Objectiu van a amplada completa com la resta. Proves noves `backend/pruebas_v405.py` (26/26) i bateria
+d'Escriptor en verd (66/66).
+
+## v4.0.4 — EPUB limpio, manual en tu idioma, corrección y traducción por trozos — LOCAL, SIN DESPLEGAR (22/12/2026)
+
+Correcciones tras probar en producción con un EPUB de 79.966 palabras.
+**Nada desplegado**: despliegue manual con copia previa, como siempre.
+
+### Arreglado
+1. **EPUB sin espacios espurios**: las etiquetas inline (`span`, `i`, `b`…)
+   se convertían en espacio y partían palabras («N o era», «E l Calor»).
+   Ahora se convierten en nada (el espacio real ya vive en el texto), se
+   decodifican todas las entidades (`&#8230;`…) y se limpia el espacio
+   ante signos de cierre.
+2. **Manual en el idioma de la app**: leía `libraryds_config.idioma`, que
+   nadie escribía; ahora lee `?idioma=` y `ls_idioma` (la clave de la app),
+   el enlace del ribbon lleva el idioma, y cambiarlo en el manual también
+   lo cambia en la app. Las figuras (esquemas SVG) ahora existen en
+   castellano, catalán e inglés y cambian con el idioma.
+3. **Corrección rápida y sin repetir**: dos regex de puntuación que
+   probaban cada posición (coma ilegal, enumeración) ahora van anclados;
+   búsqueda de oración por bisección; ortografía sin `texto[:ini].split()`
+   cuadrático. Puntuación ejecuta solo puntuación (antes todos los motores
+   y filtraba) y hay caché por contenido: repetir sobre el mismo texto
+   sale de caché. Libro sintético de 79.750 palabras: revisión completa
+   4,0 s → 1,0 s en local; puntuación sola 0,5 s; repetida, 0 s.
+4. **Traducción alineada**: la rejilla tenía 4 columnas para 5 elementos
+   (origen, De, flecha, A, motor) y el motor caía a otra fila; ahora 5
+   columnas, etiquetas y selectores a la misma altura, «Cargar» junto a
+   su selector. En móvil, una columna.
+5. **Traducción por trozos con progreso**: barra y «X de Y trozos (%)»,
+   traducción parcial visible mientras llega, timeout por trozo (≤55 s,
+   ninguna llamada larga), reintento de cada trozo y caché de trozos: si
+   algo falla y se reintenta, lo ya traducido no se repite.
+6. **Detección de idioma fiable**: un castellano largo salía «latín»
+   (morfología compartida: porque/tiene/viene, y dos palabras del léxico
+   latino bastaban). Ahora un perfil moderno fuerte manda sobre el latín
+   y la morfología latina se endurece. El idioma detectado se muestra al
+   empezar («Idioma detectado: …») para corregirlo en el selector «De»,
+   y el par/motor se valida ANTES de lanzar: si no está cubierto, aviso
+   inmediato, sin esperar minutos.
+
+### Pendiente (decisión de Albert)
+- Análisis literario y leyenda sin colores: se mirará pestaña a pestaña.
+- Capturas reales del manual (hoy esquemas SVG en 3 idiomas).
+
+## v4.0.3 — Auditoría completa: seguridad y arreglos — LOCAL, SIN DESPLEGAR (21/12/2026)
+
+Auditoría botón a botón (móvil y ordenador) y de seguridad sobre la copia
+local. **Nada desplegado**: queda pendiente el visto bueno de Albert.
+Informe completo: `docs/2026-12-21-AUDITORIA.md`.
+
+### Arreglado
+1. **Subir documentos por la interfaz volvía a funcionar**: quedaba un
+   `if (!resp.ok)` con `resp` inexistente tras la subida con progreso;
+   toda carga caía en «error de red» aunque el servidor guardara el
+   documento. Era el fallo más grave de la auditoría.
+2. **La IA en segundo plano exige sesión**: `/analyze_ia` y
+   `/literario_ia` eran públicas y cualquiera podía gastar la cuota de
+   IA sin cuenta. Ahora piden la misma sesión que el resto.
+3. **Firma/Dibujo y vista Original cargan**: `firma-dibujo.js` y
+   `visor-exacto.js` recibían 401 antes del login y quedaban rotos tras
+   entrar sin recargar. Ahora son JS públicos de la cáscara, como el resto.
+4. **El texto OCR se persiste**: el reconocimiento del navegador y el OCR
+   profundo aplicado vivían solo en memoria; un reinicio los perdía.
+5. **La purga borra también el original**: caducidad (30 días) y límite
+   por usuario solo retiraban el texto y dejaban el fichero huérfano.
+6. **Propietarios de `/archivos/` persistentes**: el registro sobrevive a
+   reinicios y los ficheros internos (`.texto.json`, registro) ya no se
+   sirven por esa ruta.
+7. **Comprobación de Origin en POST/PUT/PATCH/DELETE** (defensa CSRF en
+   profundidad, además de la cookie SameSite=Lax).
+8. **gzip de texto y HSTS** (este último solo bajo TLS): `script.js`
+   deja de viajar entero en cada carga.
+9. **Sin módulo de clave IA, la app degrada**: el análisis literario
+   local y el estado admin devolvían 500 si `clave_nvidia` no existía;
+   ahora la IA se declara no disponible y lo local sigue.
+
+### Pendiente de decisión (ver informe)
+- CSP completa y gzip en nginx (propuesta documentada; el gzip ya va en
+  la app).
+- Ficheros huérfanos antiguos en producción (originales sin texto tras
+  purgas viejas) y permiso 644 de `clave_nvidia.py` en el VPS (→ 600).
+- Imágenes generadas antes de esta versión sin propietario registrado.
+
+### Català
+Auditoria completa botó a botó (mòbil i ordinador) i de seguretat sobre
+la còpia local. **Res desplegat**: pendent del vistiplau de l'Albert.
+Informe complet: `docs/2026-12-21-AUDITORIA.md`.
+
+1. **Pujar documents per la interfície torna a funcionar**: quedava un
+   `if (!resp.ok)` amb `resp` inexistent i tota càrrega queia en «error
+   de xarxa» tot i que el servidor desava el document.
+2. **La IA en segon pla exigeix sessió**: `/analyze_ia` i
+   `/literario_ia` eren públiques i qualsevol podia gastar la quota
+   d'IA sense compte.
+3. **Signatura/Dibuix i vista Original carreguen**: rebien 401 abans
+   d'entrar i quedaven trencats sense recarregar.
+4. **El text OCR es persisteix** (navegador i OCR profund aplicat).
+5. **La purga esborra també l'original**, no només el text.
+6. **Propietaris de `/archivos/` persistents** i fitxers interns mai
+   servits per aquesta ruta.
+7. **Comprovació d'Origin** en POST/PUT/PATCH/DELETE (CSRF).
+8. **gzip de text i HSTS** sota TLS.
+9. **Sense mòdul de clau IA, l'app degrada** sense 500: l'anàlisi local
+   continua i la IA es declara no disponible.
+
+Pendent de decisió: CSP completa i gzip a nginx (proposta documentada),
+fitxers orfes antics en producció, permís 644 de `clave_nvidia.py` al
+VPS (→ 600) i imatges generades antigues sense propietari registrat.
+
+## v4.0.2 — Fix IndexedDB: BD pre-existente sin store (verificado E2E) — (21/12/2026)
+
+Durante la prueba real del borrador detecté un caso que dejaba el respaldo
+roto en silencio: si la base de datos `libraryds_borrador` existía antes
+(creada por un script externo o una versión previa) **sin el store `docs`**,
+`indexedDB.open(..., 1)` no disparaba `onupgradeneeded` (ya estaba en v1) y
+todas las escrituras fallaban tragadas por el `.catch`.
+
+**Fix**: `_idbAbrir` comprueba al abrir si el store existe; si no, cierra y
+reabre con `version+1` para que el upgrade lo cree. Probado en ese estado
+roto: la primera escritura repara la BD y el ciclo completo pasa.
+
+### Verificación end-to-end (navegador real, sesión anónima)
+1. Escribir en el editor → a los ~1,5 s (debounce) el borrador está en
+   localStorage Y en IndexedDB ✅
+2. Limpiar localStorage (simula quota llena o limpieza del navegador) ✅
+3. Recargar → el borrador se restaura desde IndexedDB en <500 ms ✅
+4. Borrar a propósito → IndexedDB no lo revive ✅
+
+## v4.0.1 — Borrador local robusto (debounce + IndexedDB) — EN PRODUCCIÓN (21/12/2026)
+
+### Qué cambia para quien escribe
+1. **Escribir sin tirones**: antes, cada tecla serializaba el documento entero
+   para guardarlo. Con una novela grande (80.000 palabras) se notaba como lag.
+   Ahora el guardado real va 1,5 s después de la última tecla (debounce);
+   mientras tanto, el texto ya está en pantalla al instante.
+2. **El borrador sobrevive a un localStorage lleno o limpiado**: el mismo
+   borrador se copia en IndexedDB del navegador (aguanta cientos de MB frente
+   a los ~5 MB de localStorage). Al volver, si localStorage no tiene el
+   borrador, se recupera de IndexedDB con aviso en el nombre del documento.
+3. **Borrar a propósito sigue siendo borrar**: si el usuario vacía el
+   documento, IndexedDB no lo revive en la siguiente visita.
+
+### Privacidad
+El borrador NO sale del dispositivo: IndexedDB es del navegador del usuario.
+El servidor solo recibe lo que ya recibía (análisis, exportación, la copia
+de multi-dispositivo de v4.0.0 con sus 30 días de caducidad).
+
+## v4.0.0 — Documentos persistentes en disco + PDF 60× más rápido — EN PRODUCCIÓN (21/12/2026) — Documentos persistentes en disco + PDF 60× más rápido — EN PRODUCCIÓN (21/12/2026)
+
+**Major**: cambia la semántica de almacenamiento de documentos, visible para el usuario.
+
+### 1 · Persistencia de documentos en disco (la memoria ya no es la verdad)
+- El texto de cada documento se guarda junto al original:
+  `uploads/<archivo>.texto.json` (escritura atómica tmp+replace).
+- La memoria del worker es **solo caché de lectura**: reiniciar el servidor
+  ya no pierde ningún documento (verificado: 2 reinicios con una novela de
+  463.555 caracteres, lectura desde disco en <0,8 s).
+- Medido antes del cambio: un worker con 3 novelas llegó a **1,3 GB de RAM**
+  que nunca se liberaban (sin `max-requests` en gunicorn, no se recicla).
+  Después: **74 MB** estables.
+- **Caducidad**: 30 días sin tocar → purgado al arrancar. El borrador de
+  trabajo del usuario vive en su dispositivo; esta copia es la de servidor
+  (multi-dispositivo, exportación).
+- **Límite**: 40 documentos por usuario; al pasarse se purgan primero los
+  más viejos del propio usuario (nunca los de otro).
+- Privacidad intacta: la propiedad por identidad y el 404 silencioso se
+  mantienen; el texto en disco solo se lee para el dueño.
+
+### 2 · PDF con portada de imagen: de 2m21s a 2,6s
+- Un PDF con UNA página sin texto (portada solo imagen) caía al orquestador
+  Tesseract, que re-leía el libro entero (129 s medidos con 389 páginas)
+  para devolver texto que luego se descartaba.
+- Ahora el orquestador solo entra si RapidOCR **no llegó a procesar nada**
+  (no instalado…). Si procesó las páginas y están vacías, es que son vacías.
+- Subida del PDF de prueba: **2m21s → 2,6s**; texto idéntico (el Tesseract
+  solo aportaba ruido en la portada).
+
+### Corrección durante el desarrollo
+- El primer parche de persistencia tenía una recursión infinita
+  (`_doc_cargar` se llamaba a sí misma dentro del candado) por un
+  reemplazo global demasiado amplio. Detectado perfilando paso a paso;
+  corregido y verificado el ciclo completo ×2.
+
+### Versiones internas
+- v3.27.2 · fix del PDF (orquestador condicionado).
+- v3.27.3 · capa de persistencia (se cierra como v4.0.0).
+- Backups del código: `app.py.bak-pdf-20261221`, `app.py.bak-pdf2-20261221`,
+  `app.py.bak-docs-20261221` (en `backend/`).
+
+## v3.27.1 — LanguageTool integrado (corrector gramatical extra) — EN PRODUCCIÓN (18/12/2026) — LanguageTool integrado (corrector gramatical extra) — EN PRODUCCIÓN (18/12/2026)
+
+### La mejora
+La pestaña de corrección ahora **mezcla los avisos del corrector propio con los de
+un servidor LanguageTool local** (instalado en el VPS). Resultado medido con un
+texto de prueba: de 2 avisos propios a **7 en total** — caza «haber → a ver»,
+«por que → porque», «tube → tuve», «lei → leí», errores que el corrector propio
+no detectaba.
+
+### Cómo funciona
+- Si el servicio LanguageTool responde (127.0.0.1:8081, timeout 2 s), sus avisos se
+  añaden a los propios **deduplicando** (mismo offset+longitud → manda el aviso propio).
+- Si no responde (o no está instalado), **la corrección sigue exactamente igual** —
+  degradación elegante, sin dependencia dura.
+- Idiomas con LT: es-ES, ca-ES, en-US, gl-ES.
+- El motor aparece como «languagetool» en la lista de motores del informe.
+
+### Parche de sugerencias (falsos positivos de LT)
+LT proponía «ley» como primera sugerencia para «lei» (el sustantivo). Ahora el
+conector **prioriza la forma tildada** cuando la palabra original no lleva tilde
+(«lei → leí», «tube → tuve»): en prosa moderna el verbo conjugado es lo común.
+Verificado: `lei → [leí, ley, le]`.
+
+### Servidor (VPS)
+- `languagetool.service`: Java 17 headless + LT 6.6, puerto interno 8081, RAM limitada
+  a 512 MB, en `/opt/languagetool/LanguageTool-6.6/` (392 MB). Renovación/reinicio
+  automáticos vía systemd.
+- Conector: `backend/correccion.py` (`_errores_languagetool()`), integrado en `revisar()`.
+
+### Pruebas
+- En VPS: texto de prueba → 7 avisos (2 propios + 5 de LT), orden de sugerencias
+  corregido. En Mac sin LT: 2 avisos, sin error (degradación OK).
+- Compilación py OK.
+
+## v3.27.0 — Vista de cuadrícula para hojas + extracción de PDF más rápida (pypdfium2) — LOCAL, PENDIENTE DE DESPLIEGUE (16/12/2026)
+
+Registro de versiones desplegada en producción (OuiHeberg, servicio #75382).
+Documentación ampliada en `MEJORAS-vX.Y.Z.md` (qué se cambió y por qué) y
 `REGISTRO-DESPLIEGUE-vX.Y.Z.md` (despliegue y validación).
+
+## v3.27.0 — Vista de cuadrícula para hojas + extracción de PDF más rápida (pypdfium2) — LOCAL, PENDIENTE DE DESPLIEGUE (16/12/2026)
+
+Inspirada en «Mceld» y «Mpdf» de MSoft. Son las dos primeras de tres mejoras
+inspiradas en el catálogo de MSoft (tablas → PDFium → anotación), hechas por
+fases y con copia de seguridad para poder volver atrás.
+
+### Vista de cuadrícula para hojas (XLSX/ODS/CSV)
+* **Nuevo endpoint** `GET /api/documents/<id>/tabla`: devuelve cada hoja como
+  `{nombre, filas: [[celda, …], …]}`. Usa el **mismo motor stdlib** que
+  `hojas.py`, así que **no añade dependencias** y no modifica el archivo
+  original. Responde 415 con `formato` si no es hoja y 404 si no es tu
+  documento (misma comprobación de propiedad que `/text` y `/maqueta`).
+* **Frontend**: `visor-exacto.js` pinta la cuadrícula con una tabla por hoja
+  (nombre, primera columna resaltada, filas alternas, scroll horizontal).
+  Máximos de seguridad (50.000 celdas / 5.000 filas por hoja) con truncado
+  honesto.
+* **i18n**: nuevas claves `visor_hojas` y `visor_vacio` en los tres idiomas.
+
+### Extracción de PDF más rápida (pypdfium2, como «Mpdf»)
+* El PDF ya no se lee con pypdf (Python puro) por defecto: se usa
+  **pypdfium2** (nativo, el mismo que ya usaba el OCR para PDF→imagen).
+  Medido con un PDF de 300 páginas: **pypdf 24,5 s frente a pypdfium2 13,9 s
+  (≈1,76× más rápido)** con el mismo texto.
+* Se conserva la página-a-página (`texto_paginas`), que es lo que necesitan el
+  OCR y `_coser_letras`. Si pypdfium2 no está instalado o falla, se cae a pypdf
+  (degradación elegante). `paginas_archivo` también prefiere pypdfium2.
+* Mismo motor de fabricante y coste: pypdfium2 ya estaba instalado en el
+  backend para el OCR; **no hay dependencias nuevas**.
+
+### Detalle técnico
+
+**Añadido/corregido:** `backend/hojas.py` (`filas_de_hoja`, `_filas_de_csv/ods/xlsx`)
+· `backend/app.py` (`/tabla`, extracción de PDF con pypdfium2 y `paginas_archivo`)
+· `frontend/visor-exacto.js` (`pintarTabla`, conexión con `info.id`) ·
+`frontend/script.js` (pasa `id` al visor) · `frontend/style.css` (`.visor-tabla*`)
+· `frontend/idiomas/{es,ca,en}.json` · `pruebas_formatos.py` (sección 10 PDF).
+
+**Pruebas:** `pruebas_hojas.py` sección 7 (cuadrícula XLSX/CSV, `/tabla`,
+despachador) — **40 correctas** · `pruebas_formatos.py` sección 10 (PDF con
+pypdfium2) — **30 correctas** · regresión **90**, i18n **70** · frontal **781 ✔**
+(vista_libro Q/R incluidas).
+
+## v3.26.6 — Runcomputer (gratuito) en la cadena de IA y en visión — LOCAL, PENDIENTE DE DESPLIEGUE (11/12/2026)
+
+**Respaldo de coste 0** para las dos rutas que se quedaron sin servicio:
+
+- `cadena_ia.py`: proveedor nuevo `runcomputer` (API OpenAI-compatible,
+  `https://api.runcomputer.id/v1`), clave en `secrets/runcomputer-api-key`
+  (configurable con `runcomputer_key_path`) o `runcomputer_api_key`.
+  Modelo por omisión `deepseek-v4.1-flash-1017` (0 $, visión y tools);
+  `subq-savant-1.4-free` (0 $, 4M de contexto) disponible para documentos
+  enormes. `activos()` y `resumen()` lo reflejan.
+- `app.py` `/consultar`: bloque `runcomputer` como segunda opción de la
+  cadena, con el mismo patrón que FreeInference (reintento de la cadena si
+  responde vacío o falla; el motivo queda en `intentos`).
+- `ocr_orquestador.py`: `_runcomputer_vision()` y paso 3 de
+  `analizar_visual()` — respaldo de visión cuando NVIDIA no está o no
+  responde, respetando `PRESUPUESTO_VISION` y `_PLAZO_INTENTO_VISION`
+  (medido: 9,9 s describiendo una imagen con texto).
+- `frontend`: nombres y etiquetas i18n (es/ca/en) de `freeinference` y
+  `runcomputer` en el orden de la cadena del panel «Control de IA».
+- Tests: `pruebas_admin_ia.py` ya no depende del estado previo de
+  `config_ia.json` (60/60); batería completa sin regresiones nuevas.
+
+## v3.26.5 — 504 del análisis de imagen y FreeInference como primera opción — EN PRODUCCIÓN (10/12/2026)
+
+**Motivo:** una foto de 5000×3500 devolvía 504 (OuiHeberg corta a 90 s) y
+FreeLLMAPI respondía 503; la cadena se quedaba sin proveedor útil.
+
+- `app.py` `/imagen/analizar`: la imagen se reduce a 2048 px en el lado
+  mayor antes del OCR y del motor de visión; OCR con plazo de 30 s para no
+  comerse el del análisis. Medido: HTTP 200 en 57 s y el texto se lee.
+- `ocr_orquestador.py`: regla de plazo de visión
+  (`transcurrido + plazo ≤ PRESUPUESTO_VISION`), un intento por tamaño y
+  nunca se arranca un intento que no pueda terminar.
+- Cadena de Consultas IA: FreeInference (GLM 5.3 Flash, 1M de contexto)
+  como primera opción, con User-Agent de navegador (Cloudflare rechaza el
+  de Python-urllib con error 1010) y clave en `secrets/freeinference-api-key`.
+- `groq_chat()`: reintento con `openai/gpt-oss-20b` cuando el modelo
+  configurado devuelve 404.
+
+## v3.26.4 — Restauración fotográfica de 2 pasos con preservación de identidad — EN PRODUCCIÓN (09/12/2026)
+
+**Restaurar / Restaurar + color** (pestaña Consultas IA → Mejorar imagen):
+
+- Nuevo flujo validado con la propietaria sobre una fotografía familiar real:
+  1) ClipSnap restaura en B/N preservando identidad («es perfecta»);
+  2) ClipSnap colorea sobre la restaurada con prompt «hand-tinted»
+     (colorear a la vez modificaba la cara, medido);
+  3) mezcla LAB local en PIL: luminancia del paso 1 + color del paso 2.
+- `servicios_externos.py`: prompt nuevo `CLIPSNAP_PROMPT_COLOR`; fix del
+  formato de ClipSnap (ahora devuelve JSON con URL del resultado y hay que
+  descargarla — antes se esperaban bytes directos y el motor daba None);
+  degradación con gracia: si el paso 2 falla, se sirve la restaurada B/N.
+- `app.py`: flujo de 2 pasos + mezcla LAB en `/imagen/mejorar`; la respuesta
+  incluye `nota_motor` (motivo de degradación visible, antes se silenciaba).
+- `frontend/script.js`: muestra `nota_motor` cuando existe.
+- Tests: `pruebas_servicios_externos.py` 51/51.
 
 ## v3.15.3 — Acceso con Microsoft y correcciones OAuth — DESPLEGADA el 12/11/2026
 
@@ -32,7 +504,7 @@ integración.
   recuperación de cuenta sin duplicados ni fusión automática por correo.
   Botón «Continuar con Microsoft» en el acceso, visible **solo** cuando el
   proveedor está configurado; bloque de administración con instrucciones de
-  registro en Entra y el callback `https://tudominio.example/api/auth/oauth/microsoft/callback`.
+  registro en Entra y el callback `https://libraryds.duckdns.org/api/auth/oauth/microsoft/callback`.
 - **Apple**: marcado «Aplazado» en administración; eliminado de la pantalla de
   acceso pública (no se presenta como disponible).
 - **Corrección de raíz (medido en producción)**: el callback OAuth se enviaba
@@ -49,7 +521,7 @@ duplicados, sin fusión, administración sin filtrar el secreto), zona de acceso
 i18n 70 + idiomas 34 = **693 comprobaciones, 0 fallos**.
 
 **Verificado en producción**: `/health` → `3.15.3`; callback de Google con
-`redirect_uri=https://tudominio.example/api/auth/oauth/google/callback`
+`redirect_uri=https://libraryds.duckdns.org/api/auth/oauth/google/callback`
 (antes salía `http://`, causa del `redirect_uri_mismatch`); «Quitar» credenciales
 operativo; botón de Microsoft oculto mientras no haya credenciales y **cero**
 textos de «pendiente» en la pantalla de acceso; Apple «Aplazado»; inicio de
@@ -358,7 +830,7 @@ entorno.
   calidad real con clave del servicio, MyMemory real con `de`, arranque sin red.
 
 **Configuración pendiente para el propietario** (no es código): definir la
-variable `MYMEMORY_CONTACT_EMAIL` en el panel de mi proveedor de alojamiento con el valor del
+variable `MYMEMORY_CONTACT_EMAIL` en el panel de OuiHeberg con el valor del
 correo de contacto. Procedimiento completo en
 `MEJORAS-TRADUCCION-v3.15.2.md`.
 
@@ -370,7 +842,7 @@ Documentación: `MEJORAS-TRADUCCION-v3.15.2.md` (esta versión amplía
 
 **Motivo:** la pestaña Traducción era un traductor literal de 7 idiomas, sin
 expresiones idiomáticas, sin lenguas clásicas, sin exportación profesional y con
-una petición que moría contra el proxy de mi proveedor de alojamiento (~90 s). El encargo pedía
+una petición que moría contra el proxy de OuiHeberg (~90 s). El encargo pedía
 además recuperar el trabajo anterior de LibraryDS y DetectStudio en lugar de
 empezar de cero.
 
@@ -411,7 +883,7 @@ morfológico, y así se usa.
   RTL para árabe, análisis morfológico visible, selector de motor.
 - **i18n** del servidor y del frontal (es/ca/en) para todos los mensajes nuevos.
 
-**Compatibilidad mi proveedor de alojamiento (comprobada, no supuesta):** el LLM contextual y
+**Compatibilidad OuiHeberg (comprobada, no supuesta):** el LLM contextual y
 MyMemory operan; `betacode` es Python puro (añadido a requirements); `open_words`
 (64 MB) se instala como recurso en `/datos/recursos/`; Morpheus necesita binario
 por plataforma (fuentes recuperadas); fastText y Argos **no** son instalables en
@@ -666,7 +1138,7 @@ ampliación v3.13.0).
   requisito permanente (no se inventa su contenido).
 - **OCR**: se registra la decisión de aplazar **DeepSeek-OCR** como mejora
   futura y se deja constancia de que Tesseract actúa en el entorno local y
-  RapidOCR (pip) en el servidor, porque Tesseract no es instalable en mi proveedor de alojamiento
+  RapidOCR (pip) en el servidor, porque Tesseract no es instalable en OuiHeberg
   (`OCR-LOCAL.md`). **Discrepancia a confirmar por el propietario**: el encargo
   describía Tesseract como motor universal en el servidor.
 - **Siguiente tarea registrada (no implementada)**: `NOAISLOP-ESC-001` — ampliar
@@ -706,7 +1178,7 @@ ampliación v3.13.0).
   vías de lectura verificadas sin llamadas de pago.
 - **OAuth verificado EN PRODUCCIÓN (solo lectura):** Google ✓ y Microsoft ✓
   configurados; **Apple ✗ NO configurado** (faltan credenciales de Apple
-  Developer). Producción responde por `https://tudominio.example/` (443,
+  Developer). Producción responde por `https://libraryds.duckdns.org/` (443,
   proxy inverso): `/health` → **v3.15.5**.
 - **Producción NO modificada** (sigue en v3.15.5). Sin despliegues, sin
   transferencias, sin llamadas de pago.
@@ -754,7 +1226,7 @@ ampliación v3.13.0).
 
 ## v3.18.2 · Groq recuperado de DetectStudio y despliegue de v3.18.1 — LOCAL, 15 Nov 2026
 
-- **DESPLIEGUE DE v3.18.1 EN PRODUCCIÓN (mi proveedor de alojamiento).** Backup previo completo
+- **DESPLIEGUE DE v3.18.1 EN PRODUCCIÓN (OuiHeberg #75382).** Backup previo completo
   en `~/copia-produccion-202611150707/` (172 ficheros, 91 MB, 0700, con
   `MANIFEST_SHA256.txt`: código + `datos/` con usuarios, sesiones, credenciales,
   `secrets/` y 16 documentos subidos). Transferidos **143 ficheros** (33 de
@@ -782,7 +1254,7 @@ ampliación v3.13.0).
 |---|---|
 | Versión anterior efectiva | v3.18.1 (ficheros en disco; el proceso ejecutaba v3.15.5 hasta este despliegue) |
 | Versión desplegada | **v3.18.2** |
-| Método | SFTP a mi proveedor de alojamiento (3 ficheros: `backend/app.py`, `backend/traductor.py`, `version.txt`) |
+| Método | SFTP a OuiHeberg #75382 (3 ficheros: `backend/app.py`, `backend/traductor.py`, `version.txt`) |
 | Verificación de transferencia | **3/3 por descarga + SHA-256** |
 | Activación | El servidor **recargó el código** al sobrescribir `app.py`: verificado con `/escritor.js` → 200 (ruta que solo existe en el código nuevo) y `/health` → 3.18.2 |
 | Copia de seguridad previa | `~/copia-produccion-v3.18.1_antes_v3.18.2_20261115_111432/` — **201 entradas, 201 verificadas**, 92 MB, 0700: código + `datos/` (usuarios, sesiones, `config_ia.json`, `secrets/`, `cache_ia`, eventos, `free_prueba`, vinculaciones y 16 documentos subidos) |
@@ -1051,7 +1523,7 @@ había dejado bloqueado. **Todo verificado contra el router real.**
 
 ### Pendiente / NO VERIFICABLE desde aquí
 
-- 🔧 **Despliegue a mi proveedor de alojamiento y reinicio:** requieren autorización del propietario.
+- 🔧 **Despliegue a OuiHeberg y reinicio:** requieren autorización del propietario.
   Producción sigue en **v3.18.2** (verificado por `/health`).
 - 🔧 **Prueba real contra proveedor de pago:** no ejecutada (D-013, coste). Los
   caminos de error SÍ se probaron con clave inválida.
@@ -1254,13 +1726,13 @@ abre un cuadro flotante para avisar a los usuarios.
 - **En CCO, de verdad.** Cada destinatario recibe su propio mensaje con su
   dirección en `Bcc` y `To` en el propio remitente: nadie ve a quién más se
   escribe. Se envía uno por usuario porque el enlace de baja es personal.
-- **Remitente con marca:** «LibraryDS <[correo redactado]>», el correo
+- **Remitente con marca:** «LibraryDS <detect.studio.pro@gmail.com>», el correo
   que el propietario ya tiene configurado y verificado en Administración →
   Correo. Sin SMTP activo no se envía nada y se dice por qué.
 - **El nombre del destinatario es FIJO** y sale de los datos de la cuenta (lo
   resuelve el servidor, nunca se escribe a mano). Las **horas del reinicio sí
   son editables** y faltar se avisa antes de enviar, no después.
-- **Logo por URL pública** (`https://tudominio.example/img/icono-192.png`,
+- **Logo por URL pública** (`https://libraryds.duckdns.org/img/icono-192.png`,
   54 KB) dentro del HTML, nunca en base64. El correo sale también en texto
   plano para quien no ve HTML.
 - **Baja reversible.** Pie de cada mensaje con un enlace personal e
@@ -1594,9 +2066,9 @@ correctos; si modifico algo, se debe ver reflejado».
 ## v3.20.20 · El remitente ya no recibe copia de los envíos — 20 Nov 2026
 
 Defecto real encontrado por el propietario al comprobar el envío a «Varios»:
-el correo del remitente (`[correo redactado]`) recibía copia de cada
+el correo del remitente (`detect.studio.pro@gmail.com`) recibía copia de cada
 mensaje. **Medido:** 3 cuentas → 6 destinos en el RCPT TO
-(`ana`, `beto`, `carla` + [correo redactado] tres veces). Con 100 usuarios
+(`ana`, `beto`, `carla` + `detect.studio.pro` tres veces). Con 100 usuarios
 habrían sido 100 correos en la bandeja del remitente.
 
 - Antes el `To` era el propio remitente (para ocultar a los demás) y eso
@@ -1693,12 +2165,12 @@ propietario del 20/11/2026). **Solo local, sin desplegar**: producción sigue en
   perderse el índice. **Cero errores de consola.**
 - Adaptación: escritorio a 1766 px y móvil emulado a 390×844 (columna única,
   índice arriba). La vista de impresión ya existía.
-- Producción **intacta**: `https://tudominio.example/health` sigue dando
+- Producción **intacta**: `https://libraryds.duckdns.org/health` sigue dando
   3.20.21. Pendiente de despliegue y reinicio por decisión del propietario.
 
 ### Despliegue del frontal — 21/11/2026 (autorizado por el propietario)
 
-Subidos **solo los tres ficheros del frontal** por SFTP a mi proveedor de alojamiento y
+Subidos **solo los tres ficheros del frontal** por SFTP a OuiHeberg #75382 y
 verificados por descarga de vuelta (SHA-256 local = remoto):
 
 - `frontend/manual/index.html` (37.000 B) · `frontend/index.html` (91.741 B) ·
@@ -1843,7 +2315,7 @@ documentado como condición.
 **Motivo:** Google Search Console no podía leer `/sitemap.xml` («No se ha podido
 leer el sitemap», 0 páginas descubiertas) porque la base de las URLs salía tal
 cual de la cabecera `X-Forwarded-Host`: con un puerto en ella
-(`tudominio.example:3276`) el sitemap y el `Sitemap:` de `robots.txt`
+(`libraryds.duckdns.org:3276`) el sitemap y el `Sitemap:` de `robots.txt`
 apuntaban a un puerto que Google no puede leer.
 
 **Implementado:**
@@ -2003,7 +2475,7 @@ enviar, y solo cuentas activas con correo y sin baja. Reutiliza
 
 ### Detalle técnico
 
-**Motivo:** el servidor de mi proveedor de alojamiento trabaja en hora GMT y no trae datos de zona
+**Motivo:** el servidor de OuiHeberg trabaja en hora GMT y no trae datos de zona
 horaria (`/usr/share/zoneinfo` no existe, comprobado por SFTP): la hora
 configurada se interpretaba como hora del servidor (22:12 salían a las 23:12 de
 Barcelona). Pedido expreso: «la hora debe ser la de Barcelona».
@@ -2109,7 +2581,7 @@ calidad_* 72/72 · (dom_traduccion: sin ejecutar, falta el árbol de pruebas de
 
 - En el móvil, las notas de **Administración → Acceso con Google/Microsoft** se
   salían del cuadro: llevan la URI de redirección
-  (`https://tudominio.example/api/auth/oauth/google/callback`) dentro de
+  (`https://libraryds.duckdns.org/api/auth/oauth/google/callback`) dentro de
   `<code>`, que es **una palabra sin espacios** y no envuelve. También pasaba
   con las notas de Microsoft.
 - Ahora envuelve, con una regla general para todos los paneles (no un parche
@@ -2159,83 +2631,310 @@ calidad_ia 36/36 · i18n 70/70 · novedades 130/130 · correo_envio 161/161.
 
 **No desplegado.** Producción sigue en v3.23.3.
 
+## v3.24.0 · Ya se leen EPUB, presentaciones y ODT por párrafos — LOCAL, 26 Nov 2026
 
-## v4.1.0 · Verdad de análisis con epub real — DESPLEGADA EN PRODUCCIÓN el 22/12/2026 — CÓDIGO NO EN GITHUB
+- Un taller de escritura recibe **EPUB, PPTX, ODP y ODT**: desde ahora subirlos
+  alimenta Corrección, Traducción, Análisis Literario, Análisis Editorial y
+  Escritor igual que un `.txt` o un `.pdf`.
+- **ODT por párrafos reales**: antes se leía quitando etiquetas, así que todo
+  salía en una sola línea y se colaban los metadatos del documento. Ahora cada
+  párrafo es una línea.
+- **Selector del aviso de formatos**: se ofrecen `.epub`, `.pptx` y `.odp`
+  (los que faltaban). Ojo: `.rtf` y `.odt` ya se anunciaban pero el ODT se leía
+  mal; ahora se leen como es debido.
+- **Sin dependencias nuevas**: los cuatro formatos son ZIP + XML y se leen con
+  la biblioteca estándar, el mismo camino que `hojas.py` usa para XLSX y ODS.
+  Nada que instalar, mismo comportamiento en local, en la Raspberry Pi y en
+  OuiHeberg.
 
-**Motivo:** el análisis daba datos falsos con un epub real. Corregido por
-gravedad y verificado con ese epub real y con textos sintéticos es/ca/en:
-la exigencia es que los datos sean verdad **con cualquier texto**, no solo
-con un documento concreto.
+### Detalle técnico
 
-**Pruebas:** baterías nuevas 120+34+52+12 en verde. Datos de usuarios no
-tocados; ningún manuscrito enviado a servicios externos. Despliegue por
-`scp`; este repositorio sigue en 3.23.4 (ver hueco crítico arriba).
+**Nuevo:** `backend/formatos_texto.py` (EPUB por el orden de la columna/spine,
+PPTX por diapositivas, ODP por páginas, ODT por párrafos; truncado honesto en
+vuelo —medido: comprobarlo al final dejaba pasar 7 MB—) ·
+`backend/pruebas_formatos.py` (22/22 con ficheros REALES construidos en la
+prueba: orden, entidades, errores honestos, truncado, despachador y selector) ·
+`backend/app.py` (ramas `.epub/.pptx/.odp` y ODT por el módulo nuevo con
+respaldo al lector antiguo) · `frontend/index.html` (selector).
 
-## v4.2.0 · Escritor se auto-rellena desde el manuscrito (rebanada 1) — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 22/12/2026 — CÓDIGO NO EN GITHUB
+**Pruebas:** formatos 22/22 · hojas 30/30 · regresión 90/90 · correo_envio
+161/161 · correo_auto 59/59 · calidad_escritor 80/80 · calidad_ia 36/36 ·
+i18n 70/70 · novedades 130/130 · escritor 66/84 b2 84 b5 96 · manual 21 ·
+literario 70 · consolidación 70 · sitemap 0 fallos.
 
-**Implementado en producción:** importar un capítulo a Escritor → Asistente
-→ Análisis; propuestas locales de personajes/lugares/escenas **con la
-evidencia exacta** del texto; todo editable, aceptar/rechazar, y **nada se
-crea sin aceptación** (rechazar un personaje y aceptar una escena no lo hace
-reaparecer). Motor local, modo privado respetado.
+**No desplegado.** Producción sigue en v3.23.4.
 
-**Pruebas locales:** importación 36/36, Escritor 66/66, paridad i18n 1.446
-claves ca/es/en. Despliegue por `scp`.
+## v3.24.1 · Los EPUB con párrafos en `<div>` ya salen por líneas — 8 Dic 2026
 
-## v4.3.0 · El «huevo» entero: libro completo, asesor y salida editorial — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+**Fallo medido en producción, con un libro real:** un EPUB cuyos párrafos están
+marcados con `<div>` (y sin `<br>`) salía **todo en una sola línea**, sin un
+salto. El lector solo convertía en salto `<br>` y `</p>`; ahora **abrir o cerrar
+cualquier etiqueta de bloque** (`div`, `h1`-`h6`, `li`, `section`, `table`…) es
+un salto de línea, y las etiquetas inline (`i`, `b`, `span`…) un espacio.
 
-**Implementado en producción:** importación del libro entero con progreso
-real; universo completo editable con evidencia exacta; **asesor de
-incoherencias** que lista cada incoherencia con su corrección exacta;
-ayuda creativa con diff (nada se inserta sin aprobación); salida editorial
-(papel/EPUB/portada/prólogo-carta-sinopsis); análisis de texto estilo
-examen; detector de género; gancho para coautores; recomendaciones
-semanales preparadas sin enviar.
+De paso: los títulos ya no se pegan al párrafo siguiente, los `<div>` anidados
+no duplican texto, y los comentarios y la declaración `<?xml?>` del XHTML no se
+cuelan en el documento.
 
-**Pruebas locales:** integración 21/21, importación 36/36, Escritor 66/66,
-paridad i18n 1.455 claves ca/es/en.
+**Sin dependencias nuevas**, mismo módulo (`backend/formatos_texto.py`): solo
+cambia la conversión de XHTML a texto. El resto de formatos no se toca.
 
-**Pendiente:** prueba con un libro real entero a juicio del autor, calidad
-de traducción con motor real. Despliegue por `scp`.
+### Detalle técnico
 
-## v4.4.0 · Semáforo visual, iconos propios, mapa de universo y auditoría forense — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+**Corregido:** `_a_texto_plano` (conversión de etiquetas → salto/espacio, con
+`_BLOQUES_XHTML`; limpieza final línea a línea).
 
-**Implementado en producción:** semáforo visual verde/naranja/rojo con un
-único componente y criterios únicos, **nunca solo color**: cada estado lleva
-icono propio + etiqueta de texto + forma y borde distintos + `aria-label`
-(accesibilidad/daltonismo), contraste medido ≥ 4,5:1; **iconografía propia**
-de LibraryDS (SVG de trazo fino, motivos de taller de libros, no símbolos de
-stock); **mapa visual del universo editable**; motor semántico gratuito con
-privacidad explícita y evidencia obligatoria; gramática catalana y
-legibilidad por idioma; auditoría forense de UI/exportación/PDF/OCR/admin.
+**Pruebas:** `backend/pruebas_formatos.py` **26/26** (4 nuevas, con ficheros
+EPUB reales construidos en la prueba) y regresión completa en verde: hojas 30 ·
+regresión 90 · correo 161+59 · calidad 80+36 · i18n 70 · novedades 130 ·
+escritor 66/84 b2 84 b5 96 · manual 21 · literario 70 · consolidación 70 ·
+sitemap 0 fallos.
 
-**Pruebas locales:** semáforo 91/91, mapa 60/60, motor semántico 64/64,
-lengua/recomendaciones 49/49, integración 21/21, paridad i18n 1.606 claves
-ca/es/en. Verificación en producción: servicio activo, portada 200,
-endpoints nuevos sin sesión 401, `version.txt` = 4.4.0 en la VPS.
+**Nota:** la pantalla no tenía ningún fallo —se comprobó en el navegador real
+que `innerText` con `white-space: pre-wrap` pinta los saltos—: el texto llegaba
+ya sin ellos.
 
-**Pendiente:** juicio visual (semáforo, iconos, mapa, ribbon —el ribbon
-móvil queda cortado a la derecha, con scroll lateral—), traducción con motor
-real, LanguageTool/OCR en vivo sin verificar. Despliegue por `scp`.
+## v3.25.0 · Vista LIBRO de verdad: dos páginas y se pasan — 8 Dic 2026
 
-## v4.5.0 · Comparación de relaciones, PDF en la interfaz y recomendaciones opt-in — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+Pedido del propietario: «la vista Libro ahora es todo de corrido como un Word;
+debería haber otra que sea visualmente un libro que pasa las páginas, al estilo
+de un EPUB».
 
-**Implementado en producción:** combinación de relaciones (coaparición
-inferida como base; la semántica se ofrece como propuesta etiquetada que no
-sustituye); panel «Editar PDF · prueba» en Escritor → Asistente → Herramientas
-(ca/es/en, semáforo visual; operaciones estructurales de páginas —extraer,
-borrar, rotar, reordenar, dividir, fusionar, metadatos, contraseña,
-comprimir—; **no edita el texto de dentro de la página** y el panel lo dice
-claro); recomendaciones semanales solo para usuarios que se apuntan dentro
-de la app (**opt-in explícito, desactivado por defecto**, baja fácil, un
-correo por semana y usuario, fail-closed ante cualquier duda).
+- **La vista continua se llama ahora DOCUMENTO** (sigue siendo la de por
+  defecto y se ve igual que siempre: papel crema, texto de corrido, editable).
+- **Nueva vista LIBRO**: el documento se pinta como un libro abierto —dos
+  páginas con lomo en medio, número de página abajo— y **se pasan las hojas**:
+  botones ‹ ›, clic en cada mitad, o las flechas ← → del teclado. La hoja gira
+  en 3D sobre el lomo (con el dorso pintado, como en un lector de EPUB) y, si
+  el sistema pide menos animaciones, el cambio es instantáneo.
+- **Paginación real, no troceada a ojo**: el texto se mide contra una página
+  oculta con las métricas exactas (tipo de letra, tamaño, interlineado) y se
+  rellena a trozos crecientes con bisección: un libro entero se pagina en
+  decenas de mediciones, no en una por palabra. Los párrafos, los títulos y
+  los saltos se mantienen.
+- **En móvil**, el libro abierto no cabe: se lee una página centrada.
+- La vista Libro es de **lectura**: el documento de verdad sigue siendo el
+  editor de siempre (los análisis, la corrección, el guardado y la exportación
+  leen de ahí, no hay copias que se desincronicen). Para editar o ver los
+  comentarios, se vuelve a la vista Documento. Al cargar otro texto o aplicar
+  una corrección estando en Libro, las páginas se recalculan solas.
+- Sin dependencias nuevas: JavaScript y CSS de la casa.
 
-**Pruebas locales antes de desplegar:** comparación de relaciones 31/31,
-PDF UI 19/19, recomendaciones opt-in 17/17, recomendaciones 42/42,
-integración 21/21, importación 36/36, Escritor 66/66, paridad i18n 1.638
-claves ca/es/en. Verificación en producción: servicio activo, portada 200,
-endpoints nuevos sin sesión 401, `version.txt` = 4.5.0 en la VPS.
+### Detalle técnico
 
-**Pendiente:** juicio visual en producción y calidad de traducción con motor
-real (ver «Sin verificar» en PENDIENTES.md). Despliegue por `scp` a la VPS;
-este repositorio sigue en 3.23.4.
+**Nuevo:** `frontend/script.js` (`aplicarVista` con 4 vistas; motor de libro:
+`libroTokens`/`libroPaginar`/`libroPintar`/`libroGirar`/`libroEventos`;
+`docSetText` re-pagina en modo libro; reajuste al cambiar el tamaño) ·
+`frontend/style.css` (`.libro-*`, `.doc-editor.vista-documento`, hoja 3D,
+respaldo `prefers-reduced-motion`, móvil) · `frontend/index.html` (combo con 4
+opciones + marco del libro) · 7 textos nuevos en `frontend/idiomas/{es,ca,en}.json`.
+
+**Pruebas:** `pruebas_frontend/vista_libro.js` **39/39** (combo, CSS, y DOM
+real con jsdom: entrar, paginar, pasar y retroceder página, teclado, campos de
+texto protegidos, recarga al cambiar texto, idiomas). Las otras 15 baterías de
+frontal, en verde (772 comprobaciones). Registro de Python sin cambios
+(i18n 70, regresión 90, novedades 130, v270 68, v3141 50, consolidación 70 —
+su prueba F5 de 120k es de tiempo y ayer osciló entre 15 y 17,8 s: se anota,
+no es de este cambio).
+
+## v3.25.1 · Los avisos de sesión ya no salen con las claves en crudo — 8 Dic 2026
+
+Fallo medido en producción (lo vio el propietario al entrar con una cuenta Free):
+el aviso salía con los textos crudos —`free_aviso_titulo`, `free_aviso_texto`,
+`free_aviso_boton`, `free_aviso_cerrar`—.
+
+**Causa:** los textos se traducían al *llamar* al aviso, y la sesión se aplicaba
+antes de que `i18n` acabara de cargar su diccionario (dos cargas asíncronas
+independientes: ganaba la que ganaba). Comprobado con el `auth.js` de
+producción: el aviso aparecía antes que el diccionario.
+
+**Arreglo:**
+
+1. Los avisos reciben ahora **claves** y se traducen **al pintar**, con un único
+   observador que repinta el aviso abierto si el diccionario llega tarde o el
+   usuario cambia de idioma (y se suelta al cerrar, no acumula observadores).
+2. El arranque espera al diccionario **solo si se puede saber que falta**
+   (`i18n.lista()`, nuevo) y se le puede pedir que cargue (`i18n.cambiar`). Si
+   i18n no está, es antiguo o no carga, se pinta igual: una pantalla sin
+   traducir un instante es mejor que una pantalla en blanco.
+3. `i18n` público: **`lista()`** —¿está el diccionario cargado?—.
+
+Aprovechado además de las tres pruebas de la vista Libro medidas en el navegador
+real (solo se ven ahí): el medidor de paginación vivía en el `body` y medía otro
+ancho que la página (460 px frente a 416 px: el texto se salía), y al entrar en
+Libro con el marco aún oculto la paginación daba 0 px y dejaba todo el libro en
+una página. Los dos, corregidos y con prueba que los fija.
+
+### Detalle técnico
+
+**Corregido:** `frontend/auth.js` (`avisoSesion` pinta claves, `conDiccionario`,
+`repintarAvisoSesionSiAbierto`) · `frontend/i18n.js` (`lista()`) ·
+`frontend/script.js` (medidor dentro del libro abierto; el marco se muestra
+antes de medir) · `frontend/style.css` (medidor absoluto dentro del libro).
+
+**Pruebas:** `pruebas_frontend/aviso_sesion.js` **20/20** nuevas (reproducen la
+carrera real con el diccionario llegando tarde) · `vista_libro.js` **39/39** ·
+resto del frontal en verde (**727 comprobaciones**; `dom_traduccion.js` necesita
+servidor local vivo y falla igual con el código de producción: 9 fallos en
+ambos, comprobado).
+
+## v3.26.0 · El documento TAL COMO ES: vista Original, firma, dibujo e imágenes — 9 Dic 2026
+
+Pedido del propietario: «si abro un word, pdf, odt… que tiene un formato,
+colores, títulos, capitulares, tipo de letra, sangrías, párrafos, saltos de
+página… que se muestre EXACTAMENTE, no que se parezca. Y lo mismo al exportar».
+
+### Lo que se ve ahora EXACTO (sin parecerse)
+
+* **PDF**: se renderiza página a página con **PDF.js** (el que ya estaba
+  autoalojado para el OCR). Es el PDF real: su maquetación, sus páginas.
+* **DOCX**: se maqueta en el navegador con **docx-preview** (Apache-2.0,
+  autoalojado): fuentes, tamaños, colores, sangrías, tablas e imágenes del
+  documento, con sus saltos de página.
+* **ODT y ODP**: nuevo `backend/maquetar.py` convierte el fichero a HTML **con
+  su estilo real** —familia y tamaño de letra, peso, cursiva, color, subrayado,
+  tachado, fondos, alineación, sangrías e interlineado, encabezados con nivel,
+  tablas con sus anchos/bordes/fondos, imágenes incrustadas y saltos de página—
+  resolviendo los estilos de `styles.xml` y los automáticos de `content.xml`, y
+  con el tamaño de página y los márgenes del documento.
+* **El resto** (PPTX, XLSX, ODS, EPUB): la vista Original lo **dice sin adornos**
+  y ofrece descargar el fichero. Está anotado el camino de cada uno; no sale a
+  medias.
+
+### Exportación exacta
+
+Si se pide el **mismo formato** que el fichero original, se entrega el original
+byte a byte (con su tipo MIME y sin caché). Convertir un DOCX a DOCX solo puede
+perder formato: el original es la única versión sin pérdida.
+
+### Firma, dibujo e imágenes
+
+Tres botones nuevos en el panel Documento, todos en el navegador:
+
+* **Firma** — signature_pad (MIT), con el dedo o el ratón.
+* **Dibujo** — atrament (MIT), con cinco colores.
+* **Imagen** — cualquier fichero del disco (PNG, JPG, SVG, WEBP, GIF…).
+
+Se insertan donde está el cursor, como `<img>` dentro del documento: se ven en
+todas las vistas, viajan con el texto y se guardan con él. Nada sale a ningún
+servidor.
+
+### Vista Libro, de verdad (v3.26.0)
+
+Además de lo de 3.25.0: párrafos con **sangría** y sin línea en blanco (como en
+un libro impreso), capitular en el primer párrafo de cada capítulo, capítulos
+reconocidos —`Capítulo 1`, `Capítol III`, `CHAPTER 4`, con o sin tilde— que
+**empiezan página nueva y a la derecha**, índice del documento con puntos de
+línea y **índice navegable** para saltar a cada capítulo, y el HTML de las
+páginas escapado (un documento no puede inyectar etiquetas).
+
+### Detalle técnico
+
+**Nuevo:** `backend/maquetar.py` (ODT/ODP → HTML con estilo; ODT real de odfpy en
+las pruebas) · `backend/pruebas_maquetar.py` (30/30) · `frontend/visor-exacto.js`
+(PDF con PDF.js, DOCX con docx-preview, ODT/ODP con el HTML del servidor) ·
+`frontend/firma-dibujo.js` (firma, dibujo e imagen) · `frontend/vendor/`
+(docx-preview 75 KB, signature_pad 16 KB, atrament 7 KB; todo autoalojado) ·
+index.html (5 vistas, índice del libro, 3 botones) · CSS del libro, del visor y
+de las herramientas.
+
+**Backend:** `GET /api/documents/<id>/maqueta` (HTML con estilo, cacheado en
+memoria, propiedad comprobada) · `POST /api/exportar` acepta `doc_id`: mismo
+formato → el fichero original.
+
+**Pruebas:** maquetar 30/30 · formatos 26/26 · hojas 30/30 · regresión 90 ·
+i18n 70 · novedades 130 · consolidación 70 · frontal **748 comprobaciones**
+(`vista_libro.js` 62/62, `aviso_sesion.js` 20/20).
+
+### Lo que falta, dicho claro
+
+PPTX, XLSX/ODS y EPUB no tienen todavía vista exacta (se anuncia y se descarga).
+La firma y el dibujo se ven en el documento y en la vista Original, pero las
+exportaciones a DOCX/RTF/HTML todavía no incrustan las imágenes (el original
+sí, si no se ha tocado). Y «exacto» en DOCX es «como lo maqueta docx-preview»:
+para el 100 % de un PDF ya es el PDF real.
+
+## v3.26.1 · Los tres fallos del móvil, corregidos — 9 Dic 2026
+
+Medidos por el propietario en el iPhone, con el 3.26.0 recién desplegado:
+
+1. **«Las opciones deben estar en el ribbon, no aquí»** — Firma, Dibujo e Imagen
+   estaban como tres botones enormes apilados en el panel Documento. Ahora son
+   un grupo **INSERTAR** en el ribbon, junto a Revisar y Vistas, con el mismo
+   tamaño que los demás. El panel se queda como estaba (Preparar análisis).
+2. **«El libro no se ve en el móvil»** — la vista Libro pintaba un rectángulo
+   vacío a todo el ancho. Ahora, en pantalla estrecha, se lee **una página con
+   forma de página**: centrada, con un ancho máximo de libro (420 px), altura
+   real (70 vh / mínimo 60 vh), esquina redondeada y sombra, con su número de
+   página abajo. Las páginas se pasan igual (‹ ›, clic o flechas).
+3. **«Aparece error de red»** — con un PDF de mil páginas la subida se quedaba
+   muda y al final decía «error de red» sin más. Ahora:
+   * la subida informa del **porcentaje** real (XHR, no fetch);
+   * los ficheros de más de 20 MB **avisan antes** («es grande, puede tardar»);
+   * si la red se corta, se distingue de un fallo del servidor y el mensaje lo
+     dice («se cortó la conexión, comprueba la cobertura») en lugar de un
+     «error de red» a secas;
+   * la petición del texto del documento se **reintenta una vez** (era el paso
+     que reventaba con las conexiones móviles que se duermen).
+
+### Y un fallo de caché que salió en las capturas
+
+Las captas mostraban «libro_vacio» en crudo: el navegador servía el **JSON de
+idiomas viejo** de su caché, así que las cadenas nuevas no estaban. Los
+diccionarios se piden ahora con la misma versión que lleva `index.html` en sus
+`<script src=?v=…>`: al desplegar, cambian de URL y el navegador los vuelve a
+bajar.
+
+## v3.26.2 · El índice no son capítulos, y tres cosas más del libro — 9 Dic 2026
+
+Medido por el propietario con su manuscrito real de 1023 páginas:
+
+1. **«No hay tantos capítulos en este manuscrito. Está mal.»** — el manuscrito
+   trae su propio índice («Capítulo 110 · Capítulo 238 · Capítulo 364…», título y
+   número de página seguidos) y el libro se lo tomaba por capítulos: **27
+   capítulos falsos** en el índice navegable, y cada uno abriendo página nueva.
+   Ahora una línea con forma de capítulo que va en una **racha de tres o más
+   iguales** es el índice del documento: se pinta como línea de índice, no abre
+   página y no aparece en el índice navegable. Los capítulos de verdad (2 en ese
+   manuscrito) siguen abriendo página a la derecha.
+2. **Faltaban dos botones**: **Ir al principio** (⏮) e **Ir al final** (⏭), en la
+   barra del libro, traducidos a los tres idiomas.
+3. **Los `***` del manuscrito van centrados** y salían como un párrafo pegado a
+   la izquierda. Ahora los separadores de escena (`***`, `---`, `___`, `•••`) se
+   pintan centrados, como en el original.
+4. **El libro partía palabras con guiones** que el original no lleva
+   («indivi-dualmente», «cum-plir»). Se quita la partición automática: las
+   palabras se parten solo donde las parte el documento.
+
+## v3.26.3 · El índice de capítulos ya no se inventa capítulos — 9 Dic 2026
+
+Dso fallos medidos por el propietario con su manuscrito de 1062 páginas:
+
+1. **«Y los capítulos, siguen igual.»** — el manuscrito trae, además del índice
+   de títulos, un índice de capítulos («Capítulo 110 · 238 · 364…», título y
+   número de página seguidos) y el libro se lo tomaba por capítulos: 27 falsos
+   en el índice navegable y 27 páginas nuevas. Regla definitiva: **una línea de
+   capítulo cuya siguiente línea con texto (a menos de dos, saltando blancos)
+   también tiene forma de capítulo es una entrada de índice**. Un capítulo de
+   verdad no va seguido de otro capítulo: va seguido de su título o del texto.
+   Probado con las dos formas reales: entradas seguidas y entradas con línea en
+   blanco por medio.
+2. **«Mira la palabra No. Pone N o»** — pypdf mide la posición de cada glifo y,
+   cuando el kerning deja un hueco, inserta un espacio donde no lo hay («N o»,
+   «E l»). Se cose **una mayúscula seguida de una minúscula** en el texto de los
+   PDF (nunca en lo que escribe el usuario a mano: `.txt` y `.md` no pasan por
+   ahí). «A un», «y o» y compañía se quedan como están.
+3. El **índice navegable** se veía como una fila de botones del navegador:
+   ahora es un índice de verdad (puntos de línea, número de página, cabecera y
+   altura acotada).
+
+### Detalle técnico
+
+**Corregido:** `frontend/script.js` (`libroRachasIndice` definitivo,
+`libro-ind-linea`) · `frontend/style.css` (`.libro-indice*`) ·
+`backend/app.py` (`_coser_letras`, solo en la ruta del PDF).
+
+**Pruebas:** `vista_libro.js` secciones P/Q/R (índice con blancos por medio,
+capítulos de verdad intactos, aspecto del índice, cosido de letras con sus
+casos límite) · **781 comprobaciones** de frontal en verde · Python: regresión
+90, i18n 70, formatos 26, hojas 30, maquetar 30.

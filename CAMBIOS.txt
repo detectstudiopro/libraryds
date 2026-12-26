@@ -1,0 +1,650 @@
+2026-10-28  v1.6.0  Login independiente con opciones de SkateDS, logout bajo la rueda, panel admin unificado, PWA con iconos propios y versionado
+2026-10-28  v1.7.0  Importación DOCX: python-docx en el add-on + extractor de respaldo stdlib + prueba de regresión
+2026-10-28  v1.7.x (serie 1.7.0–1.7.4; etiqueta inicial v1.8.0 retirada)  Ajustes mínimos de UI: versión visible en cabecera (fuente única version.txt), selector «Seleccionar archivo» accesible sin texto nativo redundante, botones Borrar (con confirmación, seguro) y Exportar (DOCX/PDF/RTF/TXT) en columna, eliminado «Cerrar» residual del panel Admin [Nota de reconciliación 29/10: cambios conservados en el código y entregados dentro de la serie 1.7.x; se mantiene esta línea por historial y para no duplicar etiqueta con la versión siguiente]
+2026-10-28  v1.7.1  DOCX: caer al respaldo stdlib cuando python-docx no ve texto (tablas)
+2026-10-28  v1.7.2  DOCX inválido: mensaje limpio sin rutas internas
+2026-10-28  v1.7.3  Indicador de version bajo el titulo principal (fuente unica backend/version.txt via /health)
+2026-10-28  v1.7.4  UI: nombre accesible a la X del modal, version solo en pantalla principal, estilo discreto del indicador
+2026-10-29  v1.8.0  Correcciones: cabecera Documento estable y adaptada a movil; Borrar limpia todas las pestanas (Editorial, Literario, Correccion, Traducciones, IA) sin tocar disco ni configuracion; analisis explicito via «Preparar analisis» (fin del auto-analisis al cargar y del reproceso al cambiar de pestana); informe editorial corregido (fin de [object Object] en escenas, personajes sin contaminacion por inicio de frase, contadores unificados con el backend, indices etiquetados como orientativos); iconos SVG originales de DetectStudio en indicadores y categorias
+2026-10-29  v1.8.1  Publicacion integrada: X accesible del modal, version solo en cabecera (fuerte unica /health) + tanda 11 (Documento estable, Borrar total, analisis explicito, informe editorial, iconos SVG)
+2026-10-29  v1.8.2  Traducciones fiables: deteccion de idioma cuando el origen es «auto» (por palabras funcionales, sin inventar), rechazo de respuestas de error de MyMemory que antes se mostraban como traduccion, y «Cargar origen» que no hacia nada con el selector vacio
+2026-10-29  v1.8.3  Editorial: deteccion de dialogo entrecomillado (rectas, curvas y angulares), no solo con rayas; las lineas mixtas cuentan unicamente la cita; cero falsos positivos en narracion pura
+2026-10-29  v1.8.4  Correccion segura: «Aplicar todo» pide confirmacion con el recuento real de errores y sugerencias, y anade «Deshacer correccion» que restaura el texto previo en la sesion (antes se aplicaba en silencio y sin vuelta atras)
+2026-10-29  v1.9.0  Acceso Free sin cuenta (sesion rol free «Invitado», admin/pro intactos) y logo unificado: el mismo icono del acceso directo del iPhone (apple-touch-icon img/icono-180.png) en la pantalla de login y en la cabecera de la app
+2026-10-29  v1.9.1  Carga de documentos: el nombre se acota a dos lineas y los botones Borrar/Exportar mantienen su posicion (escritorio) o se apilan ordenados (movil), sin desbordes con nombres extremos
+2026-10-30  v1.9.2  Correccion: los botones se rehabilitan siempre tras un fallo (antes quedaban muertos) con mensaje claro por modo, y la imagen del add-on instala pypdf y striprtf para cargar PDF/RTF en produccion
+2026-10-30  v1.9.3  Traducciones: cuadro de resultado visible y titulado (estaba oculto tras cargar documento), seleccion en Documento preservada entre pestanas con aviso claro, boton Borrar propio del panel y botones de accion sin duplicados
+2026-10-30  v1.10.0  Editorial: detector de personajes sin falsos positivos (exige aparicion a mitad de frase), repeticiones sin nombres propios ni encabezados, dialogo a mitad de linea, avisos con capitulo y fragmento, frases repetidas, distribucion por categorias con control funcional, dos columnas equilibradas y sin boton Analizar redundante. Literario: motor con palabras duplicadas seguidas y pleonasmos, frases y parrafos repetidos, frecuencias clasificadas, metricas explicadas, manuscrito protagonista con scroll propio, selector de capitulos, Detalle y Leyenda juntos y sin boton redundante
+2026-10-30  v1.11.0  Seguridad y estabilizacion: propiedad de documentos comprobada en el backend (un usuario no puede leer documentos de otro; admin con acceso total), subidas con nombre de disco unico (sin colisiones), limpiador RTF propio sin restos de formato, cuota ampliada opcional de MyMemory por variable de entorno, y el procedimiento oficial publica tambien el Dockerfile (pypdf en la imagen)
+2026-10-30  v1.11.1  Ribbon: controles del grupo TEXTO centrados verticalmente (vertical-align:middle en el contenedor del grupo; sin tocar alturas, margenes ni los grupos PARRAFO y ESTILOS)
+2026-10-30  v1.11.2  Ribbon grupo TEXTO: una sola fila en cualquier ancho (white-space:nowrap) y controles centrados (vertical-align:middle); en iPhone ya no se parte en filas desalineadas
+2026-10-30  v2.0.0  Aislamiento de datos por identidad: cada cuenta (Admin/Pro/Free) y la sesion anonima «Invitado» tienen su propio espacio de datos en el navegador; limpieza al cambiar de sesion; el servidor ya denegaba documentos de otro usuario
+2026-10-30  v2.1.0  Analisis IA: estado inicial limpio sin resultados precargados, boton unico «Preparar texto» que ejecuta todo el flujo, tres categorias diferenciadas por color, indicadores con explicacion, evidencias con fragmentos, limitaciones explicitas y analisis por bloques con referencia global para documentos largos
+2026-10-31  v2.2.0  Seguridad del aislamiento de datos (Puntos A y B): el administrador pierde el acceso global a documentos ajenos (ninguna funcion administrativa lo necesitaba), la ruta /archivos/<nombre> comprueba la propiedad del fichero, nombres de disco unicos en imagenes, y cada sesion anonima tiene identidad propia determinada por el servidor (una sesion anonima nueva no hereda datos de otra caducada; los datos previos quedan aislados en cuarentena). Matriz completa de aislamiento: 61/61 por API y 13/13 en rutas alternativas
+2026-10-31  v2.3.0  Auditoria profunda y consolidacion: rendimiento de los motores (recorrido lineal verificada su equivalencia; un manuscrito de 200.000 palabras pasa de inviable a unos 4 s), limite de texto con mensaje claro (2.000.000 de caracteres), validacion de entradas (400 con mensaje comprensible en lugar de 500 con errores internos), subida por encima de 48 MB devuelve 413 con mensaje claro, ficheros internos del frontend (copias y temporales) bloqueados, caracteres de control filtrados en los diez formatos de exportacion, y los flujos de analisis muestran el mensaje concreto del servidor. Exportaciones ODF, hoja de calculo, HTML, PNG y boton «Exportar datos» consolidados en esta version. Plan de despliegue documentado en PLAN-DESPLIEGUE.md (no ejecutado)
+2026-10-31  v2.3.0  Preparacion final pre-despliegue: bateria de seguridad corregida (defecto del cliente de pruebas) y ampliada a 307/307 con comprobacion manual del 404; escritor PDF minimo verificado para Raspberry (37/37, sin temporales, 11 formatos por HTTP sin weasyprint); interfaz movil auditada a 390 y 320 px sin defectos reproducibles; aislamiento y sesiones reverificados en navegador; PLAN-DESPLIEGUE.md contrastado con la realidad y corregido (ruta real de uploads, modo publicar, reversión exacta). Produccion v1.11.2 intacta; nada desplegado
+2026-10-31  v2.3.0  DESPLIEGUE A PRODUCCION ejecutado con ./despliegue/subir.sh publicar (autorizado por el usuario): produccion pasa de v1.11.2 a v2.3.0. Copias previas verificadas (app+uploads identicos byte a byte, datos en tar). Verificacion posterior: 42/42 por API, interfaz en navegador sin errores de consola, PDF con el escritor minimo, 10 formatos, aislamiento y sesiones confirmados, registros sin 5xx ni tracebacks, 28 uploads de usuarios intactos
+2026-10-31  v2.4.0  Consolidacion fase C: navegacion de Admin (pestañas aplicadas al arrancar, sin estados sucios), lectura de PDF con causas diferenciadas (pypdf, corrupto, protegido, escaneado), integracion opcional Stirling PDF (desactivada por defecto), RTF con \uNNNN y pares de sustitución, traduccion con límite avisado y motivos concretos, baterias de pruebas (140 comprobaciones: 63 fase C + 77 regresion)
+
+
+## 2026-10-31 · v2.4.0 (local, NO desplegada a produccion; produccion sigue en 2.3.0)
+
+### A. Navegacion de Admin (frontend/script.js)
+- Defecto real corregido: al desactivar una pestaña estando DENTRO de ella, el panel
+  conservaba la clase «active». Al reactivarla desde Admin se mostraban DOS paneles y
+  DOS botones de navegacion a la vez (reproducido en navegador). Ahora se limpia el
+  «active» del panel y de su boton, la vista vuelve a Documento y se persiste.
+- Defecto real corregido: las pestañas desactivadas solo se aplicaban al pulsar
+  «Guardar»; tras recargar la pagina volvia a aparecer el boton y el panel. Ahora
+  `actualizarPestanas()` se aplica al arrancar, y una config que apunte a una pestaña
+  apagada se corrige a Documento antes de restaurar la vista (evitaba pantalla en blanco).
+- Verificado en navegador real (instancia aislada puerto 5003): reactivacion con panel
+  unico, recarga con pestañas apagadas ocultas, metodo de cierre (x, Esc, clic fuera)
+  y devolucion de foco intacto.
+
+### B. Lectura de PDF (backend/app.py, _extraer_texto_archivo)
+- Unico «except» antes: ahora se distinguen pypdf ausente (problema del entorno, con
+  instruccion de instalacion), PDF corrupto («¿esta corrupto o incompleto?»), PDF sin
+  paginas, PDF con solo restricciones de permisos (se lee con contrasena vacia) y PDF
+  protegido con contrasena real (mensaje propio; comprobado contra pypdf 6.19).
+- PDF escaneado (sin capa de texto): mensaje claro; si Stirling PDF esta activo se
+  intenta OCR antes de rendirse.
+- Conservacion del original: verificada (queda en backend/uploads con nombre UUID),
+  y ahora DESCARGABLE desde la UI («⬇ Original» junto al nombre del documento);
+  aislamiento por propietario revalidado (otro usuario -> 404).
+- Backups: *.bak_faseC_20261031_1326
+
+### C. Stirling PDF (backend/stirling.py NUEVO, endpoints /api/admin/stirling*, 
+    seccion «Stirling PDF» en panel-admin)
+- Integracion OPCIONAL y DESACTIVADA por defecto: sin URL configurada, cero peticiones
+  de red. Sonda de disponibilidad (/health, /api/v1/info), fusion (/api/v1/merge u
+  ocr /api/v1/ocr con reintento en la ruta antigua compatible con versiones viejas).
+- Solo el admin configura (GET/POST /api/admin/stirling, /probar, /fusionar); solo se
+  envia el archivo de la operacion pedida; limites de tamano (48 MB) y timeouts.
+- Estrategia de comunicacion preparada para despliegue real: FALTA (decision de
+  infraestructura del usuario) desplegar Stirling y decidir su URL interna. No se
+  abrio ningun puerto ni se toco la red.
+- Probado contra servidor simulado LOCAL (multipart real, sin Internet).
+
+### D. RTF (backend/app.py _rtf_a_texto, backend/exportadores.py _rtf_escape)
+- Importacion: se interpretan las secuencias \uNNNN de Word (con signo de 16 bits y
+  negativo) y su caracter de reserva, se combinan pares de sustitucion (astrales) y los
+  bytes \'hh se leen como UTF-8 cuando el RTF declara \ansicpg65001. Antes
+  «caf\u233?» salia como «caf?»: se perdia contenido con documentos de Word reales.
+- Exportacion: los caracteres astrales (emoji) ya no se degradan a «?»; se emiten como
+  par de sustitucion \uN\uN. Ida y vuelta exportar→importar sin perdida.
+
+### E. Traduccion (backend/app.py traducir_mymemory, frontend/script.js)
+- El limite gratuito de MyMemory (4.000 caracteres) ya NUNCA se aplica en silencio:
+  nota visible en el resultado.
+- Los cortes se hacen en fronteras de palabra (antes partian palabras al unir).
+- Los fallos dejan de ser un «None» sin explicacion: motivo concreto (cuota agotada,
+  sin conexion, respuesta ilegible, HTTP concreto).
+
+### Botonera y suite de pruebas (NUEVAS, en backend/)
+- pruebas_consolidacion.py (61 comprobaciones) y pruebas_regresion.py (77: sesiones,
+  roles, aislamiento, carga multi-formato, exportacion 10 formatos, analisis local,
+  cambio de contrasena). Ejecucion: python3 backend/pruebas_consolidacion.py y
+  backend/pruebas_regresion.py (LDS_DATOS temporal: nunca tocan datos reales, ni
+  Internet salvo el simulador local de MyMemory/Stirling).
+
+### Otro defecto corregido
+- SSL: los dos «except» consecutivos dejaban el ultimo fallback como codigo muerto
+  (la app podria no arrancar sin certifi y sin bundle del sistema). Cadena real.
+- Guardado del modal Admin: doble clic concurrente cruzaba dos POST de configuracion
+  (observado en pruebas); ahora se serializa.
+2026-11-01  v2.5.0  Autenticacion: recuperacion de contrasena (tokens hasheados, un solo uso, caducidad 15 min, sin enumeracion de correos, sesiones revocadas), acceso con Google y Apple (OpenID Connect: state+nonce+PKCE, id_token validado en servidor), una cuenta interna con varios metodos de acceso (vincular/desvincular desde Mi cuenta), secciones de administracion para credenciales y SMTP (desactivado por defecto: sin simular envios), y bateria de 58 pruebas con proveedores simulados locales
+
+## 2026-11-01 · v2.5.0 (local + producción) — AUTENTICACIÓN: recuperación, Google y Apple
+
+### Auditoría previa (comprobado en código, no supuesto)
+- Recuperación de contraseña: NO existía (0 coincidencias en código/frontend).
+- OAuth/Google/Apple: NO existía (solo las etiquetas apple-* de la PWA).
+- SMTP/envío de correo: NO existía. En LibraryDS no hay nada de correo, así
+  que la recuperación se ha implementado «preparada y desactivada» hasta tener
+  configuración oficial (nada se ha tomado prestado de otros proyectos).
+- Registro: solo el administrador crea cuentas + acceso Free anónimo (sin cambios).
+- Sesiones: cookie `lds_sesion` HttpOnly, SameSite=Lax, Secure por TLS en
+  producción; bloqueo 10 fallos/120 s; sesiones en sesiones.json (inyección de
+  código la mantiene Python por tipo de contenido, no hay ejecución).
+
+### Recuperación de contraseña (nuevo)
+- `POST /api/auth/recuperar/solicitar` {email}: respuesta SIEMPRE idéntica
+  (no revela si el correo existe). Token de 256 bits (secrets), guardado SOLO
+  como hash SHA-256 (`recuperaciones.json`, 0600), un solo uso, caducidad
+  15 min, un único token activo por cuenta, límite de 3 peticiones/15 min por
+  correo. Si la cuenta no tiene contraseña (creada por Google/Apple) NO se
+  genera enlace: su acceso es el proveedor (evita que el correo se convierta
+  en credencial paralela).
+- `POST /api/auth/recuperar/confirmar` {token, nueva}: valida hash, caduca el
+  token al usarlo, cambia la contraseña, REVOCA las demás sesiones y registra
+  el evento en `eventos_seguridad.json`.
+- Sin SMTP activo: el enlace queda en `correos_pendientes.json` (visible solo
+  para el administrador en el panel) y el usuario recibe un aviso HONESTO de
+  que el envío no está activo. Nunca se afirma un envío que no ha ocurrido.
+- Interfaz: enlace «¿He olvidado mi contraseña?» en el acceso, vista de
+  solicitud y vista de cambio con enlace (acepta el enlace completo o solo el
+  código). El enlace `/?recuperar=CODIGO` abre directamente el paso final.
+
+### Google y Apple (OpenID Connect real, nuevo `backend/oauth_externo.py`)
+- Flujo: URL OFICIAL del proveedor con `state` + `nonce` + PKCE (S256),
+  canje del código en el SERVIDOR (client_secret solo en config_ia.json,
+  0600) y validación del id_token: algoritmo RS256, firma contra las JWKS
+  oficiales (con caché), `iss`, `aud` (nuestro Client ID), `exp` (tolerancia
+  de reloj 2 min) y `nonce`. Identidad por `sub` estable: los correos
+  privados de Apple o los cambios de correo en Google no rompen la cuenta.
+  Correo solo se guarda si el proveedor lo marca verificado; si no viene, no
+  se inventa.
+- Apple: `client_secret` = JWT ES256 firmado con el .p8 configurado (team_id,
+  key_id), cache de 5 min. `response_mode=query` (no form_post) porque nuestra
+  cookie es SameSite=Lax: así la cookie de sesión SÍ viaja en el retorno.
+- Sin credenciales: `GET /api/auth/oauth/estado` marca el proveedor inactivo y
+  los botones aparecen DESACTIVADOS con el motivo. No hay acceso «falso».
+
+### Una cuenta interna, varios métodos (nuevo `vinculaciones.json`)
+- `/api/auth/metodos` (sesión): métodos de la cuenta.
+- Vincular: desde «Mi cuenta» (botón) → flujo del proveedor con sesión activa
+  → el callback VINCULA a la cuenta en uso (nunca crea otra).
+- `DELETE /api/auth/vinculos/<proveedor>`: desvincula, pero impide quedarse
+  sin ningún método de acceso.
+- Con sesión nueva + identidad desconocida: si el correo verificado coincide
+  con una cuenta existente → AVISO (entra con tu contraseña y vincula); si no
+  → cuenta nueva rol free SIN contraseña (nunca se heredan privilegios por
+  OAuth, el admin no puede secuestrarse por coincidencia de correo).
+- Cuentas de Google/Apple: `sal` y `hash` nulos → no se puede entrar con
+  contraseña (verificar responde genérico).
+
+### Interfaz
+- Pantalla de acceso: «¿He olvidado mi contraseña?», «Continuar con Google» y
+  «Continuar con Apple» (desactivados si no hay credenciales, con el motivo),
+  se mantienen usuario/contraseña, «Entrar como Free» y clave Pro.
+- «Mi cuenta» (botón en la cabecera, para Free/Pro/Admin): métodos de acceso
+  con estado, vincular/desvincular y cambiar contraseña (con aviso de que las
+  demás sesiones se cierran).
+- Panel de Admin ⚙️: secciones nuevas «🔐 Acceso con Google/Apple» (Client ID
+  público + secretos que no se muestran nunca) y «✉ Correo (SMTP)» (host,
+  puerto, usuario, contraseña 0600, STARTTLS, interruptor de envío, buzón de
+  enlaces pendientes). Se ha QUITADO de ahí el cambio de contraseña para no
+  duplicar («Mi cuenta» es su sitio).
+- Sin textos nuevos sin traducir: la interfaz sigue solo en español (nota
+  honesta ya existente). Sin pantallas duplicadas ni navegación alterada.
+
+### Administración y seguridad
+- Endpoints nuevos (todos bajo `/api/admin/` → solo admin): `/api/admin/oauth`
+  (GET/POST), `/api/admin/correo` (GET/POST), `/api/admin/correos-pendientes`.
+  Nunca devuelven secretos (comprobado en pruebas).
+- `cambiar_contrasena` revoca las demás sesiones (se conserva la que cambia).
+
+### Pruebas (backup previo: versiones/snap_v240_20261031_1645)
+- `backend/pruebas_auth_oauth.py` → **58/58**: recuperación completa (token
+  válido, reutilizado, manipulado, caducado, límite de peticiones, sin
+  enumeración, sesiones revocadas), Google y Apple contra servidores
+  simulados LOCALES con id_token RS256/ES256 REALES (state, nonce, PKCE,
+  firma, iss, aud, exp, kid, algoritmo, correo no verificado, correo
+  coincidente, vínculo por callback, desvinculación, sin duplicados, sin
+  escalada de privilegios) y administración (secretos nunca expuestos).
+- Verificado además en NAVEGADOR REAL (Chromium, instancia aislada): pantalla
+  de acceso con botones honestos, alta por Google de extremo a extremo,
+  recuperación completa (enlace → cambio → login nuevo / antiguo rechazado),
+  «Mi cuenta» con métodos, vincular/desvincular y secciones de admin.
+- Regresiones: `pruebas_regresion.py` 77/77 y `pruebas_consolidacion.py` 63/63.
+- NO probado (requiere credenciales oficiales): Google y Apple REALES; Safari/
+  iPhone físico; envío real de correo (SMTP sin configurar).
+
+### Despliegue
+- DESPLEGADO a producción con `./despliegue/subir.sh publicar` (v2.3.0 →
+  v2.5.0; el add-on y el resto de servicios no han sufrido cambios de
+  infraestructura). Verificado: /health responde 2.5.0, acceso tradicional y
+  endpoints nuevos correctos.
+- Rollback: backup de producción anterior al despliegue
+  (`versiones/prod_pre_v250_*`) + `backups/app.bak_predeploy_*` que el propio
+  script deja en el Pi; instrucciones en PROGRESO.md.
+2026-11-01  v2.5.1  Admin: fijar el correo de cada cuenta (necesario para la recuperacion de contrasena), con validacion de formato y de duplicados
+
+## 2026-11-01 · v2.5.1 — Correo de cuenta para la recuperación
+- Nuevo endpoint `POST /api/admin/usuarios/<usuario>/correo` (solo admin):
+  fija o vacía el correo de una cuenta, con validación de formato y sin
+  permitir que dos cuentas compartan dirección. Sin correo no hay
+  recuperación posible, así que este paso es necesario para usarla.
+- Listado de usuarios del panel de Admin: casilla de correo por cuenta
+  (se guarda al cambiar de casilla).
+- Probado: 65/65 en pruebas_auth_oauth.py (formato inválido, duplicado,
+  usuario inexistente, no-admin → 403, vaciar correo, listado).
+- DESPLEGADO a producción (v2.5.1 verificado por /health público).
+2026-11-01  v2.5.2  Endurecimiento de autenticacion: nombre Invitado reservado, correo unico por cuenta, fin del endpoint duplicado de contrasena, definicion de contrasena para cuentas de Google/Apple, revocacion de sesiones al borrar/bloquear/cambiar rol, purga de tokens caducados
+
+## 2026-11-01 · v2.5.2 — Oleada 1: consolidación de autenticación (sin desplegar)
+
+Defectos reales encontrados (todos reproducidos antes y corregidos después,
+con prueba de regresión en `backend/pruebas_auth_oauth.py`):
+
+1. **Sesión anónima sobre cuenta real llamada «Invitado»**: las sesiones de
+   acceso Free usan ese nombre, y `/api/auth/metodos`, `/api/auth/vinculos`
+   (POST/DELETE) y `/api/auth/cambiar-contrasena` resolvían la cuenta por
+   nombre sin mirar el tipo de sesión → una sesión anónima podía ver los
+   métodos de esa cuenta y VINCULAR un proveedor a ella. Ahora el nombre
+   «Invitado» queda reservado al crear cuentas y todas las rutas de cuenta
+   rechazan sesiones anónimas (403).
+2. **Correos duplicados entre cuentas** (la recuperación acabaría cambiando la
+   contraseña de la cuenta equivocada). Ahora `crear_usuario` lo impide, con
+   mensaje claro.
+3. **Endpoint duplicado** de cambio de contraseña
+   (`/api/auth/cambiar-contrasena` y `/api/auth/contrasena`): eliminado el
+   segundo.
+4. **Cuentas creadas por Google/Apple no podían tener contraseña**: quedaban
+   encerradas en el proveedor. Ahora «Mi cuenta» ofrece «Definir contraseña»
+   cuando la cuenta no la tiene (y exigirla una vez definida).
+5. **Borrar un usuario no cerraba sus sesiones** (seguía dentro hasta 30 días).
+6. **Cambiar el rol o bloquear una cuenta no revocaba sus sesiones**: un
+   administrador degradado seguía administrando con la sesión abierta hasta
+   su caducidad. Ahora se revocan (re-login obligatorio).
+7. **Tokens de recuperación caducados** se acumulaban en disco: se purgan al
+   solicitar uno nuevo.
+
+Verificado además en navegador real (instancia aislada): alta por Google,
+«Definir contraseña» → pasa a «Cambiar contraseña», y el administrador que
+degrada a un usuario le cierra el acceso.
+
+Pruebas: `pruebas_auth_oauth.py` 84/84 · `pruebas_regresion.py` 77/77 ·
+`pruebas_consolidacion.py` 63/63.
+2026-11-01  v2.5.3  Rendimiento y robustez (Raspberry Pi): analisis editorial 1.6x, literario 1.9x, correccion 2.2x, PNG 28x mas rapido y sin agotar memoria, PDF con el motor minimo de produccion por defecto (190x mas rapido); resultados identicos verificados; nueva bateria de aislamiento (50) y medicion en despliegue/medir_rendimiento.py
+
+## 2026-11-01 · v2.5.3 (local, SIN desplegar) — Oleadas 2 y 3: aislamiento y rendimiento
+
+### Oleada 2 · Seguridad y aislamiento
+- Nueva batería `backend/pruebas_aislamiento.py` (50/50): recorre TODAS las
+  rutas de datos con dos identidades (documentos, originales, imágenes
+  generadas, análisis, consultas, traducciones, exportaciones, admin),
+  identificadores manipulados, recorrido de rutas, concurrencia y sesiones.
+  **No se han encontrado accesos cruzados** (la app ya estaba aislada desde
+  v2.2.0); la batería lo protege de ahora en adelante.
+- CORS comodín (`Access-Control-Allow-Origin: *` en cada respuesta) →
+  allowlist del origen propio (producción + localhost de desarrollo).
+- Cabeceras de seguridad nuevas: `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
+
+### Oleada 3 · Rendimiento (medido con un manuscrito de 460k caracteres)
+| camino | antes | ahora | mejora |
+|---|---|---|---|
+| `/analyze` (editorial) | 5,7 s | 2,9 s | **1,6–2,4×** |
+| `/literario` | 4,3–5,6 s | 3,0 s | **1,9×** |
+| `/correccion` | 25 s | 10 s | **2,2×** |
+| `exportar .png` | 31 s | 1,1 s | **28×** (y sin la imagen de 1,2 GB) |
+| `exportar .pdf` | 38,6 s | 0,2 s | **190×** (motor mínimo, el de producción) |
+
+- **Salidas idénticas**: cada optimización se ha comparado con el código
+  anterior (JSON) antes de aceptarse — editorial, literario y corrección dan
+  el mismo resultado exacto.
+- Cambios que las motivan: recuento de palabras por párrafo calculado una
+  vez (antes una por categoría), reutilización de las señales de escenas en
+  «Descripción» y «Otras», patrones compilados y cacheados, sílabas con memo
+  por palabra, diccionario del corrector normalizado una vez, Levenshtein con
+  corte temprano, pasadas únicas sobre la lista de tokens.
+- Robustez: la tarjeta PNG de un documento enorme se recorta a 150 líneas
+  con un aviso en la imagen (antes creaba una imagen de cientos de miles de
+  píxeles de alto ≈ 1,2 GB de RAM: en la Raspberry se quedaba sin memoria).
+  El PDF usa el escritor mínimo salvo que se pida `LDS_PDF_MOTOR=weasyprint`
+  (así local y producción se comportan igual; WeasyPrint se mantiene).
+- Medición registrable: `despliegue/medir_rendimiento.py`.
+
+### Pruebas
+`pruebas_aislamiento.py` 50/50 · `pruebas_auth_oauth.py` 84/84 ·
+`pruebas_regresion.py` 77/77 · `pruebas_consolidacion.py` 69/69
+(**280 comprobaciones**). Producción sigue en **v2.5.1**.
+2026-11-01  v2.5.4  Exportar comentarios (.md), cerrar sesion en otros dispositivos y registro de seguridad en el panel de administracion; 286 comprobaciones automaticas
+
+## 2026-11-01 · v2.5.4 (local, SIN desplegar) — Oleada 4: funcionalidades definidas
+
+Nada de esto necesita decisión de producto, coste, privacidad ni servicios
+externos (los comentarios y las sesiones son datos propios de cada cuenta, ya
+existentes en local):
+
+1. **Exportar comentarios** (.md): «Ver todos los comentarios» ahora ofrece
+   descargarlos con el nombre del documento, la fecha de generación y la cita
+   de cada comentario. Verificado en navegador real.
+2. **Cerrar sesión en los demás dispositivos** (en «Mi cuenta»): cierra todas
+   las sesiones de la cuenta salvo la actual, e informa de cuántas cerró. Se
+   registra el evento.
+3. **Registro de seguridad** en el panel de Admin: últimos 25 eventos (altas
+   por proveedor, cambios de contraseña, recuperaciones, cambios de rol,
+   bloqueos, borrados, cierres remotos). Nunca incluye hashes ni secretos.
+
+Pruebas: 91 (auth) + 77 (regresión) + 69 (consolidación) + 50 (aislamiento)
+= 286/286. Producción sigue en **v2.5.1**.
+2026-11-01  v2.5.5  Panel IA: fin del mensaje vacio, «Preparar analisis» alimenta tambien la pestana IA y anade Exportar datos (10 formatos) como el resto; corrector: «save» ya no se marca y «estava» sugiere «estaba» (no «estafa»)
+
+## 2026-11-01 · v2.5.5 (local, SIN desplegar) — Oleada 5 y ajustes pedidos
+
+### Corrección (probado en navegador, los dos botones)
+- Los dos botones funcionan y se ven: remarcan los errores, al pulsar sobre
+  una marca se ve la sugerencia concreta y «Aplicar todo» reescribe el texto
+  (con «↩️ Deshacer corrección»). Puntuación: ¿/¡ ausentes, signos
+  duplicados («!!» → «!»), espacio antes de coma, puntos suspensivos.
+- **Defecto real corregido**: el corrector marcaba «save» (imperativo válido
+  de saber) y lo «corregía» a «nave», y «estava» lo «corregía» a «estafa»
+  (cambiar el sentido de la frase). Ahora esas formas verbales faltan en
+  EXTRA_DICCIONARIO y, a igual distancia, se prefiere la candidata que solo
+  difiere en una confusión habitual del español (v/b, y/ll, c/z/s, h, acentos):
+  «estava» sugiere «estaba» primero. Verificado: «save» ya no se marca y las
+  sugerencias de un texto correcto no cambian.
+
+### Panel «Análisis IA» (lo pedido por el usuario)
+- **Eliminado** el bloque «Todavía no se ha ejecutado ningún análisis. Pulsa
+  «🧠 Preparar texto»…». Queda solo el aviso honesto (estimación estadística
+  orientativa, no veredicto) junto a los botones.
+- **«Preparar análisis» (pestaña Documento) alimenta también la pestaña IA**
+  (antes solo alimentaba Editorial y Literario; la IA había que lanzarla a
+  mano en su panel).
+- **Botón «⬇️ Exportar datos»** en el panel IA, con el mismo menú de 10
+  formatos que Editorial y Literario (informe en CSV/XLSX/ODS y documento en
+  PDF/DOCX/TXT…). Verificado en navegador: CSV y TXT con el resultado, los
+  indicadores, las evidencias y las limitaciones.
+
+Pruebas: 83 (regresión, incluidas las nuevas del corrector) + 50 + 91 + 69
+= 293/293. Producción sigue en **v2.5.1**.
+2026-11-01  v2.5.6  Accesibilidad Lighthouse 1.0 (etiquetas de selects, cabeceras de tabla, meta descripcion, contraste) y guia de pruebas de correccion/IA
+
+## 2026-11-01 · v2.5.6 (DESPLEGADA a producción el 1 Nov 2026 08:10; producción: v2.5.1 → v2.5.6) — Accesibilidad medida con Lighthouse
+- Lighthouse real sobre la app (sesión admin): accesibilidad 0,91 → **1,00**,
+  best-practices **1,00**, SEO 0,80 → **1,00**. Fallos corregidos: `select`
+  sin etiqueta (fuente/estilo del Ribbon, rol de usuario), tabla de usuarios
+  sin encabezados, falta de `meta description`, y contraste insuficiente del
+  gris secundario (#8d6e63 → #6d4c41).
+- Producción sigue en **v2.5.1**. Sin tocar: TTS, 7 días de Free, SMTP,
+  Google/Apple (esperan credenciales), políticas de retención.
+2026-11-01  v2.5.7  Oleada de correcciones funcionales: panel IA sin boton redundante, Exportar solo con resultados y anclado, exportaciones con estructura (PDF/DOCX/HTML), rendimiento de correccion
+2026-11-01  v2.5.8  Exportaciones con estructura real (PDF con titulos, negritas, listas y tablas; DOCX con tablas nativas; HTML autocontenido) y correccion 1000x mas rapida con estado visible unificado
+2026-11-01  v2.5.9  Etiqueta correcta del resultado de correccion y precarga del indice en segundo plano
+
+## 2026-11-01 · v2.5.7–v2.5.9 (local, SIN desplegar) — Correcciones funcionales
+
+### Panel «Análisis IA» (puntos 2, 3 y 4)
+- Eliminado el botón «🧠 Preparar texto» del panel: la preparación la hace
+  «Preparar análisis» de Documento (que llama a prepararAnalisisIA; la función
+  interna se mantiene). Referencias muertas eliminadas.
+- «⬇️ Exportar datos» en la esquina superior derecha del panel, visible SOLO
+  cuando hay resultados reales (documento cargado, análisis en curso,
+  análisis fallido, cambio de documento y logout lo mantienen oculto).
+- Desplegable anclado al botón: `position: fixed` (antes `absolute`: se
+  colocaba lejos del botón al haber scroll), alineado por el borde derecho
+  (no depende del ancho del menú) y limitado al espacio disponible con scroll
+  interno. Cierre por selección, clic fuera y Escape comprobado.
+
+### Exportaciones con estructura real (punto 5)
+- Antes los informes se exportaban como TEXTO PLANO: PDF/DOCX/HTML perdían
+  títulos, negritas, listas y tablas.
+- Ahora cada panel construye UNA representación HTML (la misma que ve el
+  usuario) y el backend adapta esa estructura a cada formato: PDF con
+  títulos por nivel, negritas/cursivas (4 fuentes base), listas, tablas con
+  rejilla y saltos de página; DOCX con estilos nativos de título y tablas
+  nativas (también el respaldo stdlib); HTML autocontenido con hoja de
+  estilos; RTF y ODT con tablas; TXT con la estructura en texto. CSV/XLSX/ODS
+  siguen en formato de datos y PNG sigue siendo la tarjeta de imagen.
+- Verificado abriendo los archivos generados (PDF leído con pypdf: títulos,
+  negritas, listas y tabla presentes; DOCX con `w:tbl`; HTML con rejilla).
+
+### Corrección ortográfica y de puntuación (punto 7)
+- Cuello de botella REAL: el 92 % del tiempo estaba en `_levenshtein`
+  (262.000 llamadas por texto). Prefiltro sound por índice de eliminaciones
+  (SymSpell): las mismas sugerencias con ~1.000× menos comparaciones.
+- Precalentamiento del índice en un hilo al arrancar (el servicio responde
+  en ~2,8 s y la primera corrección espera el índice en lugar de pagarlo).
+- Estado visible unificado desde el primer instante: estado en curso con
+  tamaño real del texto y tiempo transcurrido (sin porcentajes inventados),
+  resultado final con recuento y tiempo, botones deshabilitados durante la
+  ejecución (evita dobles ejecuciones) y rehabilitados siempre al terminar.
+- Medido en navegador real: 126 caracteres → 0,5 s; 93.599 caracteres → 3,6 s
+  (motor 0,2 s; el resto es serialización y pintado del navegador);
+  manuscrito de 360.000 caracteres por el motor → 0,85 s (antes 17 s para
+  23.000 caracteres).
+- Corregida la etiqueta del resultado, que siempre decía «Ortografía».
+
+### Barra de herramientas del editor (punto 6)
+- Los separadores de la fila de alineación usaban `float: left`: salían del
+  flujo y se apilaban a la izquierda del grupo, sobre los primeros botones
+  (fila descentrada). Ahora son `inline-block` y fluyen entre los controles.
+  Verificado visualmente y por geometría.
+
+Pruebas: 90 (regresión, incluidas las nuevas de rendimiento y del corrector)
++ 50 (aislamiento) + 91 (auth/OAuth) + 69 (consolidación) = 300/300.
+Producción sigue en **v2.5.6**.
+2026-11-01  v2.5.10  Unificacion del sistema de botones (lenguaje visual comun con los Exportar de Literario/IA) y Exportar de Documento con el desplegable consolidado
+2026-11-01  v2.5.11  Botones dependientes del analisis ocultos hasta «Preparar analisis» (Traducciones y Consultas IA excluidas)
+
+## 2026-11-01 · v2.5.10–v2.5.11 (local, SIN desplegar) — Botones y estado inicial
+
+### 1. Botón Exportar de la pestaña Documento
+- Sustituido su botón y menú propios (botón `btn-accion` + desplegable
+  `#menu-exportar` construido a mano) por el SISTEMA CONSOLIDADO
+  (`abrirMenuFormatos`), el mismo que usan «Exportar datos» de Editorial,
+  Literario y Análisis IA: misma clase (`btn-menu-datos`), mismo aspecto
+  (radio 8 px, peso 600, sombra), mismo desplegable anclado al botón y mismo
+  cierre (selección, clic fuera, Escape). TXT conserva la descarga directa.
+
+### 2. Sistema de botones unificado
+- Bloque CSS común para `.btn-accion`, `.btn-menu-datos`, `.accion-secundaria`,
+  `.lds-btn` y `.lds-btn2`: mismo radio, tipografía heredada, peso, transición
+  y estados hover/activo/deshabilitado. El color sigue marcando el ROL.
+- Corregido el defecto que rompía la unificación: el bloque se insertó sobre
+  el selector `.panel-content .btn-accion`, que se lo tragaba (los botones
+  quedaban con radio 0 y peso 400). Ahora `.btn-accion` mide igual que el
+  modelo de referencia (8 px / 600 / mismos estados).
+
+### 3. Botones ocultos hasta «Preparar análisis»
+- Ocultan inicialmente: Exportar (Documento), Corregir ortografía, Corregir
+  puntuación, Exportar datos y control de distribución (Editorial), Exportar
+  datos y selector de capítulos (Literario), Exportar datos (Análisis IA).
+- Aparecen SOLO cuando «Preparar análisis» termina correctamente; vuelven a
+  ocultarse al cargar un documento nuevo, al iniciar otro análisis, si el
+  análisis falla y al cerrar sesión.
+- EXCEPCIONES respetadas: Traducciones y Consultas IA conservan sus botones y
+  funcionan solas (verificado: traducción real con MyMemory y consulta con el
+  documento cargado, sin haber preparado el análisis).
+- No se ocultan los controles de documento (Seleccionar archivo, Preparar
+  análisis, Borrar) ni los del Ribbon.
+
+Pruebas de navegador reales: estado inicial (ocultos correctos, excepciones
+visibles) · tras «Preparar análisis» (todos visibles) · documento nuevo
+(ocultan de nuevo) · traducción y consulta funcionando sin preparar.
+Baterías: 90 + 50 + 91 + 69 = 300/300. Producción: v2.5.6, intacta.
+2026-11-02  v2.5.12  Consultas IA: radio documento tras cargar, reinicio de resultado al cambiar de fuente, modo mejorar_imagen corregido, etiqueta dinamica y exportacion por backend con 6 formatos
+
+## 2026-11-02 · v2.5.12 (local, SIN desplegar) — Consultas IA según DetectStudio
+
+Alcance: exclusivamente la pestaña Consultas IA. Sin despliegue: producción
+permanece en v2.5.11 durante toda la tarea. Backup previo verificado
+(584/584 hashes): `versiones/pre_cambios_consultas_20261102_093539`.
+Archivos modificados: `frontend/script.js`, `frontend/index.html`.
+Cero cambios en backend (los cinco aprovechan la arquitectura existente).
+
+### 1. Radio «documento» tras cargar (Cambio 1)
+- Nueva `seleccionarFuenteDocumento()`: con documento utilizable habilita y
+  selecciona el radio; sin documento lo deshabilita y la selección cae en
+  «sin_texto» (nunca se habilita a ciegas).
+- Se invoca al terminar `cargarArchivo()` (carga y sustitución), en
+  `borrarDocumento()` (invalidación) y al restaurar el documento de la
+  identidad activa (mismo comportamiento que un archivo recién cargado).
+
+### 2. Reinicio del resultado al cambiar de fuente (Cambio 2)
+- `sincronizarZonasFuente()` sigue la fuente activa real (`fuenteSincronizada`):
+  solo cuando CAMBIA se vacía el resultado, se limpia `ultimoResultadoExportable`
+  y `ultimoResultadoImagen` y se oculta la zona EXPORTAR.
+- El documento cargado y su contenido NUNCA se borran: comprobado cambiando de
+  fuente con un resultado visible (documento intacto, radio sigue habilitado).
+- El seguimiento por fuente evita el falso positivo de borrar un resultado
+  recién creado (cargar imagen, analizar) que produciría resetear sin más.
+
+### 3. Modo mejorar_imagen corregido (Cambio 3)
+- INSTRUCCIÓN y «Analizar» ocultos; visible el botón específico «🛠️ Mejorar
+  imagen»; zona de parámetros de mejora visible; resto de modos intactos.
+- Defecto de fondo encontrado y corregido: el botón ejecutaba
+  `consultasGenerarImagen()`, es decir el GENERADOR de Pollinations (con la
+  instrucción sobrante de otra consulta generaba una imagen por error). Ahora
+  `consultasGenerarImagen()` delega en `consultasAnalizar()` para este modo, que
+  ya contiene la rama real de `/imagen/mejorar`: misma operación y mismos
+  mensajes de error, sin lógica duplicada. Botón restaurándose tras cada mejora.
+- Mensaje de estado actualizado: ya no remite a «Analizar» (oculto).
+
+### 4. Etiqueta dinámica del cuadro (Cambio 4)
+- Etiquetas por modo: TEXTO CARGADO (documento), TEXTO SOBRE EL QUE TRABAJAR
+  (adicional), TEXTO (sin_texto), IMAGEN (imagen, imagen_a_imagen,
+  mejorar_imagen), PROMPT (texto_a_imagen). Antes quedaba fija en
+  «TEXTO ADICIONAL» para todo.
+- Eliminada la sobreescritura fija que había al final de
+  `actualizarEstadoFuente()` (dejaba la etiqueta antigua tras cada cambio).
+- El cuadro refleja el contenido real: con «documento» muestra el texto cargado
+  como vista previa de solo lectura (se edita en su propio panel); con
+  «adicional» sigue siendo editable.
+- La interfaz de LibraryDS es solo en español (sin sistema i18n de UI): las
+  etiquetas nuevas mantienen el español, como las existentes.
+
+### 5. Exportación por el backend existente (Cambio 5)
+- Consultas usa `/api/exportar` a través de `descargarBlobDelBackend()`, la misma
+  función que Editorial, Literario, Análisis IA y Documento. Sin motor paralelo.
+- Seis formatos de texto: TXT, RTF, HTML, ODT, DOCX, PDF. Se quitaron los tres
+  formatos de cliente (TXT/MD/JSON) y su función obsoleta `exportarDatos()`.
+- La zona EXPORTAR solo aparece con resultado real y los formatos ofrecidos
+  dependen del resultado actual: texto → seis formatos de documento;
+  imagen → PNG.
+- Con resultado de imagen se descargan los BYTES reales del archivo servido
+  (corregido un fallo que habría guardado la URL como texto). JPG/BMP/SVG no se
+  ofrecen a propósito: `/api/exportar` no convierte entre formatos de imagen
+  (su «png» es una tarjeta renderizada de TEXTO, no una conversión) y ofrecerlos
+  exigiría un motor de conversión paralelo, que la autorización prohíbe.
+- Formato no aplicable: error controlado (el selector no lo ofrece; el backend
+  responde 400 con mensaje claro).
+
+Pruebas reales ejecutadas (instancia aislada puerto 5003, navegador):
+- Siete modos comprobados uno a uno (fuente, controles, etiqueta, estado,
+  resultado, zona EXPORTAR, formatos).
+- Documento: arranque sin documento, carga, sustitución (contenido nuevo
+  verificado), borrado (radio inhabilitado y caída a sin_texto), restauración
+  de sesión con documento guardado.
+- Cambio de fuente con resultado visible repetido (3 ciclos + ida y vuelta
+  entre pestañas): resultado y EXPORTAR desaparecen, formatos se reinician,
+  documento conservado.
+- mejorar_imagen ejecutado con imagen real: motor PIL, dimensiones,
+  parámetros, botón restaurado. Otros modos de imagen intactos.
+- Seis formatos de texto exportados por el botón real: petición correcta con el
+  texto vigente (nunca uno anterior) y MIME/contenido válidos; Unicode (café,
+  niño, «», €) comprobado en TXT, RTF (\u233, \u8364, \u241), HTML, ODT, DOCX
+  (extracción XML), PDF (extracción con pypdf). Imagen exportada: PNG real
+  (magic 89504e47…, 9911 B) y error controlado sin formato seleccionado.
+- Regresión: 90 + 50 + 91 + 69 = 300/300. Consola del navegador sin errores;
+  registro de la instancia sin 5xx ni excepciones. Exportaciones de otros
+  paneles intactas (sin cambios en sus funciones; diff limitado a Consultas).
+
+### 6. Endurecimiento final de la exportación (misma v2.5.12)
+- El cambio de fuente reinicia también la SELECCIÓN de formato (antes la
+  conservaba), y el exportador rechaza el texto de reserva del cuadro
+  («Aquí aparecerá la respuesta.»): no se puede exportar por error un resultado
+  que ya no existe. Verificado en navegador: con formato elegido y resultado
+  visible, al cambiar de fuente la zona se oculta, la selección vuelve a
+  «Selecciona un formato...» y el intento de exportar devuelve el mensaje
+  controlado sin generar ningún archivo.
+2026-11-02  v2.5.12  DESPLIEGUE A PRODUCCION ejecutado con ./despliegue/subir.sh publicar (autorizado por el usuario, sin bump de version): produccion pasa de v2.5.11 a v2.5.12. Copias previas verificadas en el Pi (predeploy_v2512_20261102_144622: 5/5 hashes, codigo + datos + 33 uploads; y el app.bak_predeploy automatico). Verificacion: /health 2.5.12 por HTTPS publico, 9/9 ficheros identicos byte a byte (script.js, index.html, style.css, auth.js, manifest, app.py, version.txt, exportadores.py, auth.py), sello ?v=2.5.12 servido, datos intactos (5 usuarios, 13 sesiones, 33 documentos, config), endpoints controlados (401/405, sin 500), registro sin errores, contenedor 23 MB (1,19 %), estable tras 75 s. Puerto, DNS, DuckDNS, proxy y certificados sin cambios; SkateDS, PadelDS y MIDI/REA intactos. Pendiente solo del usuario: verificacion en iPhone/Safari desde fuera de casa.
+2026-11-02  v2.5.13  Administracion y roles: rueda oculta por defecto, rol efectivo derivado de la cuenta en cada sesion y sesion Free claramente identificada con acceso a identificarse
+2026-11-03  v2.5.13  Administracion y roles: la rueda arranca oculta y solo aparece con rol admin confirmado por el servidor, el rol efectivo se deriva de la cuenta en cada sesion (patron SkateDS) y la sesion Free se identifica como tal con acceso a identificarse
+2026-11-03  v2.5.14  Prueba gratuita Free real (patron SkateDS adaptado): registro propio free_prueba.json con codigo por correo hasheado y de un solo uso, 7 dias controlados por el servidor, prueba anonima atada al dispositivo, limites antiabuso, banner y aviso de caducidad, cierre de funciones conservando datos y clave Pro como salida. Sin tocar SkateDS ni compartir datos entre proyectos
+2026-11-03  v2.5.14  Prueba gratuita Free: codigo por correo hasheado de un solo uso, 7 dias en el servidor, limites antiabuso, banner y aviso de caducidad con cierre real de funciones
+2026-11-03  v2.5.15  Capa linguistica comun del documento (idiomas.py): idioma predominante e idiomas presentes con distribucion por fragmentos, muestreo para documentos grandes, deteccion sin modelo pesado. Integrada en Documento (resumen y dialogo), Correccion (aviso de varios idiomas), Traduccion (origen auto) y Lectura en voz alta (idioma real por fragmento, ca-ES para catalan, espera de voces asincronas de Safari y aviso cuando no hay voz)
+2026-11-03  v2.5.15  Capa linguistica comun: idioma predominante y presencia de varios idiomas, integrada en documento, correccion, traduccion y lectura en voz alta
+2026-11-03  v2.5.16  Internacionalizacion ES/CA/EN: diccionarios JSON planos con 360 claves por idioma y mismo orden (generador propio), cargador y gestor observador en i18n.js con _t() tolerante, persistencia ls_idioma con respaldo a es, marcas data-i18n en HTML y en la pantalla de acceso, cambio de idioma sin recargar desde Administracion, y bateira especifica de 37 comprobaciones
+2026-11-03  v2.5.16  Internacionalizacion completa de la interfaz en espanol, catalan e ingles con diccionarios, cargador observador y cambio sin recargar
+2026-11-03  v2.5.16  DESPLIEGUE A PRODUCCION ejecutado con ./despliegue/subir.sh publicar (autorizado por el usuario): produccion pasa de v2.5.12 a v2.5.16. Copias previas verificadas en el Pi (predeploy_v2516_20261103_082452: 5/5 hashes, codigo + datos + 34 uploads; y el app.bak automatico). Defecto concreto corregido en el procedimiento: el paquete no incluia frontend/i18n.js ni frontend/idiomas/ (ficheros nuevos del Bloque D); corregido con el cambio minimo y republicado. Verificacion: /health 2.5.16 por HTTPS publico, 12/12 ficheros identicos byte a byte con los locales, add-on started (23 MB, 1,24 %), datos intactos (5 usuarios, 13 sesiones, 34 uploads), registro sin errores, acceso Free real verificado (badge, banner de 7 dias, rueda oculta, Identificarme), cambio ES/CA/EN sin recargar y persistencia tras recarga, administracion protegida (403 con sesion Free). Puerto, DNS, DuckDNS, proxy y certificados sin cambios; SkateDS y demas proyectos intactos. Pendiente solo del usuario: iPhone/Safari.
+2026-11-03  v2.5.18  Selector de idioma en la pantalla principal (visible para Invitado, Free, Pro y Admin, tambien en la pantalla de acceso), cambio inmediato de idioma sin recargar desde cualquier selector incluido el de Administracion, y lectura con la voz correcta de cada fragmento (ca-ES/es-ES/en-US reales) con espera de las voces asincronas de Safari y omision con aviso cuando no hay voz, en lugar de sustituirla por otra. Corregido ademas un error de carga de i18n.js (lang_tts sin definir) que dejaba todo el sistema de traduccion inutilizado
+2026-11-03  v2.5.19  Iconos del selector de idiomas: se sustituyen los emojis (el de Català se renderizaba como tres cuadrados) por los ficheros ORIGINALES de DetectStudio (recursos/iconos/{espana,senyera,inglaterra}.png), copiados sin modificar a frontend/img/banderas/ y servidos por /img/. Como un <option> nativo no admite imagenes, la lista se renderiza con markup propio conservando la misma logica de cambio de idioma
+2026-11-03  v2.5.19  Iconos originales de DetectStudio en el selector de idiomas, sustituyendo los emojis que se renderizaban mal
+2026-11-04  v2.5.20  Auditoria sobre el documento de referencia (sintetico, 20 capitulos): «Borrar documento» ya no deja visible la deteccion de idioma; el manuscrito del panel literario no pierde ni duplica caracteres al insertar las anclas de capitulo (11 909 -> 11 909 identicos); la deteccion de idioma mide la proporcion real de palabras del documento (referencia: es 100 % en lugar de es 74,4 / ca 9,8 / fr 6,2); el resumen literario y el analisis final usan el mismo criterio de recuento (apariciones) y se muestran las 6 frases repetidas; el analisis de autoria separa narracion, dialogo y encabezados (87 inicios en lugar de 129, sin «capitulo» ni «—si»); el documento se divide en 7 bloques proporcionados en lugar de 2; y las escenas de dialogo son parrafos (9 escenas, 83 intervenciones) en lugar de lineas (81 «escenas»)
+2026-11-04  v2.6.0  Auditoria sobre documento de referencia: borrado completo, integral del manuscrito, deteccion de idioma por proporcion real, recuentos coherentes, autoria sin encabezados y escenas por parrafo
+2026-11-04  v2.6.1  Correccion de una carrera detectada en la verificacion en produccion: la linea de idioma del panel Documento podia aparecer DESPUES de «Borrar documento» si la peticion de deteccion ya estaba en vuelo (clearTimeout no cancela una respuesta en curso). Se anade un token que invalida las respuestas obsoletas
+2026-11-04  v2.6.1  Correccion de carrera: la linea de idioma ya no aparece tras borrar el documento si la deteccion estaba en vuelo
+2026-11-06  v2.7.0  Plan integral v2.7.0: tipografia Libre Baskerville autoalojada (OFL); contraste WCAG AA corregido (10/10 pares); escala de espaciado en contenedores; estados vacios por panel y progreso por etapas reales; accesibilidad global (focus-visible, aria-current, form real en acceso, autocomplete); paleta de acciones Cmd/Ctrl+K con permisos; correccion categorizada por regla; glosario del documento por identidad (i18n es/ca/en); vista de impresion @media print; modo lectura sin distracciones
+2026-11-06  v2.8.0  Manual de usuario integrado: página propia con índice, buscador, 19 capítulos, esquemas SVG y es/ca/en; botón Manual en el ribbon (AYUDA); rutas /manual/ y /fonts/ públicas
+2026-11-06  v2.8.1  Consolidacion de las dos lineas de trabajo: se recuperan 10 claves de diccionario perdidas al regenerar los JSON (ribbon_manual_btn y las 8 del glosario + ribbon_lectura), se traducen los 12 tooltips (title) de los controles del ribbon y la paleta que quedaban sin marca data-i18n-title, y se corrige la opcion marcador del selector de exportacion de Consultas, que perdia su marca de traduccion al reconstruirse dinamicamente. Un solo servidor local (5002) y una sola base de datos principal
+2026-11-06  v2.8.1  Consolidacion: claves de glosario y manual recuperadas, 12 tooltips traducidos, selector de exportacion accesible y un unico servidor local
+2026-11-06  v2.8.2  Traduccion de los textos que genera el frontend (modales del ribbon, glosario, cuenta, etiquetas de autoría IA y paleta de acciones), nombres de idioma localizados, anticache en los diccionarios y correccion de la rueda de administracion que se perdía al repintar la cabecera
+2026-11-06  v2.8.3  repintado del glosario y del estado de fuente al cambiar de idioma
+2026-11-06  v2.8.4  etiquetas de los indicadores de coherencia en la interfaz
+2026-11-06  v2.8.5  etiquetas de personajes, repeticiones y descripcion
+2026-11-06  v2.8.6  etiquetas de indicadores IA y buscador de la paleta traducidos
+2026-11-06  v2.8.7  etiquetas de los indicadores de autoria IA y buscador de la paleta de acciones traducidos
+2026-11-06  v2.8.8  nombres de idioma localizados en el backend y mensaje de progreso de la correccion
+2026-11-06  v2.8.9  metodos de acceso y contrasena de la ventana Mi cuenta traducidos
+2026-11-06  v2.8.10  estado de los metodos de acceso en la ventana Mi cuenta
+
+2026-11-06  v2.8.2…v2.8.10  Traduccion completa de los textos que GENERA la aplicacion. Nueva capa de idioma en el servidor (backend/i18n.py) para las narraciones de analisis: el frontend manda el idioma de la interfaz en la cabecera X-LDS-Idioma y el backend compone los informes de Editorial, Literario y Autoria IA en es/ca/en. Traducidos los textos que antes quedaban en espanol: estados vacios de cada panel, recuentos del documento, modales del ribbon (pegar, ortografia, idioma, comentario, recuento, ayuda y modo lectura), glosario del panel Traducciones, ventana «Mi cuenta», etiquetas de los indicadores y paleta de acciones (lupa Cmd/Ctrl+K). Los nombres de idioma se localizan (en catalan «Espanyol», en ingles «Spanish»). Corregido: la rueda de administracion desaparecia al repintar la cabecera tras un cambio de idioma; los diccionarios de interfaz se servian con 12 h de cache y las claves nuevas no se veian traducidas. Diccionarios: 382 → 565 claves × 3 idiomas. Bateria nueva: pruebas_i18n_backend.py (6 comprobaciones).
+2026-11-06  v2.9.0  i18n de los textos generados por el servidor y el frontend: informes de analisis, modales, glosario, cuenta y paleta de acciones en es/ca/en; corregida la rueda de administracion y la cache de diccionarios
+
+2026-11-06  v2.9.0  Version final del bloque de internacionalizacion de los textos generados. Nota de coherencia: durante este mismo bloque se ejecuto por error una subida «base» que dejo la version en 3.0.0; no se publico ni se desplego nada con ese numero, y se ha corregido a 2.9.0 (incremento funcional, sin salto de rama) para que el historial siga la linea 2.x del proyecto.
+2026-11-06  v2.9.1  internacionalizacion de la ventana de Servidor (usuarios, claves Pro, Groq, Google/Apple, SMTP y registro de seguridad) y de los textos sueltos que quedaban en espanol
+2026-11-06  v2.9.2  comentarios del ribbon, estado de Stirling y placeholders traducidos; 648 claves x 3 idiomas
+2026-11-06  v2.9.3  el panel de administracion se reconstruye al cambiar de idioma (bloques de Servidor, correo y registro)
+2026-11-06  v2.9.4  reconstruccion selectiva de los bloques de Servidor al cambiar de idioma
+2026-11-06  v2.9.5  ficha de palabras del informe, aviso de autoria IA y texto de reserva de consultas traducidos y sincronizados con el idioma activo
+2026-11-06  v2.9.6  corregido el error que impedia cambiar de idioma cuando la sesion era de administrador (variable inexistente al reconstruir el panel)
+2026-11-06  v2.9.7  corregido el fallo que impedia cambiar de idioma con sesion de administrador: la etiqueta style se insertaba antes de crearse
+2026-11-06  v2.9.8  corregido el fallo que impedia cambiar de idioma con sesion de administrador
+2026-11-06  v2.9.9  el resultado vacio de Consultas conserva su marca de traduccion al reconstruirse
+2026-11-06  v2.9.1…v2.9.9  Internacionalizacion de la ventana de Servidor (usuarios, claves Pro, IA/Groq, acceso con Google/Apple, correo SMTP y registro de seguridad) y de los textos que quedaban sueltos: pie de la paleta de acciones, ficha de palabras del informe, aviso de autoria IA, vacio de Consultas, placeholders de comentarios y estado de Stirling. El panel de administracion se reconstruye al cambiar de idioma. Corregidos tres defectos reales encontrados por el camino: la rueda de administracion se perdia al repintar la cabecera; una etiqueta <style> se insertaba antes de crearse y rompia el cambio de idioma con sesion de administrador (la interfaz volvia sola a espanol); y el resultado vacio de Consultas no llevaba marca de traduccion al reconstruirse. Diccionarios: 565 → 649 claves × 3 idiomas.
+2026-11-06  v2.9.10  arreglados los botones de Correccion: una llamada usaba una variable que aun no existia y el boton no hacia nada
+2026-11-06  v2.9.11  corregidos los botones de Correccion, anadidas las descripciones de cabecera de los tres paneles de analisis y traducidas la categoria de la paleta y el marcador de traduccion
+2026-11-06  v2.9.12  los avisos de estado vacio de Editorial y Literario se retiran al tener resultados
+2026-11-06  v2.9.13  traducidos los textos del flujo de Correccion (progreso, aplicar, deshacer y confirmacion) con el locale segun el idioma de la interfaz
+2026-11-06  v2.9.14  cita del ribbon visiblemente traducida al catalan y revisadas las 35 claves cuyo texto coincide en es y ca
+2026-11-06  v2.9.10…v2.9.14  Arreglados los botones de Correccion, que no hacian nada: la funcion usaba una variable que todavia no existia y moria con un ReferenceError antes de enviar la peticion (el contador por categorias se recoloco donde corresponde). Anadidas las descripciones de cabecera de los tres paneles de analisis (Editorial, Literario y Autoria IA), en es/ca/en, y retirados los avisos de «aun no has preparado el analisis» cuando ya hay resultados. Traducidos la categoria de la paleta de acciones, el marcador de «La traduccion aparecera aqui» que se reconstruia sin marca, y todos los textos del flujo de Correccion (progreso, aplicar, deshacer y confirmacion), con el locale de numeros segun el idioma de la interfaz. Revisadas las 35 claves cuyo texto coincide en espanol y catalan: todas menos una son palabras genuinamente iguales en ambos idiomas; la excepcion («Cita seleccionada») se ajusto a «Fragment seleccionat». Diccionarios: 649 → 656 claves × 3 idiomas.
+2026-11-07  v3.0.0  OCR local completo con Tesseract.js y PDF.js en el navegador: deteccion de documentos escaneados, consentimiento, progreso, cancelacion e integracion con los modulos existentes en es/ca/en
+2026-11-07  v3.0.1  creacion del worker de tesseract compatible con v4 y v5
+2026-11-07  v3.0.2  PDF.js en build clasica v3: la build como modulo dejaba colgado el render de paginas
+2026-11-07  v3.0.3  tiempo de espera en el render del PDF con mensaje traducido, en lugar de progreso congelado
+2026-11-07  v3.0.0…v3.0.3  OCR LOCAL EN EL NAVEGADOR (Tesseract.js + PDF.js autoalojados, 22 MB en /frontend/vendor/). Un PDF escaneado o una imagen ya no se rechazan con error: se admiten y la interfaz ofrece reconocerlos en el dispositivo del usuario, con aviso de consentimiento explicito (no se envia nada fuera, consume recursos, se descarga el motor y el idioma), selector de idioma (es/ca/en/fr/de/it/pt con su peso aproximado), progreso real por pagina, cancelacion, mensajes de exito, error, sin texto y reintento. El texto reconocido entra por el flujo normal: se guarda en el documento con el endpoint /api/documents/<id>/ocr (mismo aislamiento por identidad, fichero original intacto) y lo usan Correccion, Traduccion, Literario y Editorial sin cambios. Corregidos por el camino: la subida de escaneados fallaba con 400; el worker de Tesseract.js v5 (createWorker devuelve una promesa); el worker de PDF.js como modulo (v4) colgaba el render; se pasa a la build clasica v3. Pruebas nuevas: backend/pruebas_ocr_backend.py (18) y backend/pruebas_ocr.js (34, logica pura en Node). Diccionarios: 656 → 684 claves × 3 idiomas.
+2026-11-07  v3.0.4  OCR: eliminado el OCR del servidor para imagenes (siempre navegador), HEIC con conversion interna autoalojada, reescalado de imagenes y paginas, idioma del documento independiente del de la interfaz con deteccion posterior, Borrar limpia tambien las cargas fallidas, errores con causa real
+2026-11-07  v3.0.4  Reparacion integral del OCR (solo local). Eliminado el OCR del servidor para imagenes: era la causa de los dos defectos observados (donde no habia tesseract la carga fallaba con «instala tesseract», y donde si lo habia la subida se quedaba 30-90 s). Ahora las imagenes van SIEMPRE al motor del navegador. Anadida compatibilidad HEIC autoalojada (heic2any en /frontend/vendor): se usa la decodificacion nativa si el navegador puede (Safari/Chrome-macOS) y la conversion interna si no (Chrome-Windows), sin modificar el original ni enviarlo fuera. Reescalado de imagenes y paginas PDF a 2200 px de lado mayor: una foto de 4000x3000 hacia inviable el reconocimiento en un movil; ahora la memoria y el tiempo quedan acotados. Idioma del documento independiente del de la interfaz: ya no se usa el idioma de la interfaz para elegir el modelo; se parte del idioma fijado para el documento y, tras reconocer, se mide el idioma real del texto (/api/idiomas) y se ofrece volver a hacerlo con el modelo correcto mostrando la confianza. Boton Borrar: limpia tambien el mensaje de error de una carga fallida (antes `if (docIsEmpty()) return;` lo impedia) y su texto de confirmacion esta traducido. Errores con causa real en lugar de «no se pudo completar» generico; tiempo de espera del render PDF subido a 120 s con reloj visible. Diccionarios: 684 → 693 claves x 3 idiomas.
+
+2026-11-07  v3.0.6  Migracion a OuiHeberg, correccion de arranque. La aplicacion se sirve ahora con gunicorn (servidor WSGI de produccion) sobre wsgi:application en lugar del servidor de desarrollo de Flask, con --workers 1 --threads 4 --timeout 180: un solo worker porque el registro de documentos cargados vive en memoria y con varios workers cada uno tendria su propia copia. El puerto se lee siempre de PORT (OuiHeberg) antes de LIBRARYDS_PORT, y si falta PORT se avisa por la salida de error en lugar de aplicar 5002 en silencio: ese valor por defecto era la causa real de que el servicio apareciera activo pero inaccesible, con el proxy enviando el trafico al puerto asignado por el panel y Flask escuchando en el 5002. Ademas, UPLOAD_FOLDER pasa a respetar LDS_DATOS (antes apuntaba junto al codigo, de modo que un redespliegue habria borrado los documentos subidos). Comprobado en Python 3.13 con gunicorn 26.2.0; 315/315 pruebas.
+2026-11-07  v3.0.6  arranque con gunicorn y puerto desde PORT para OuiHeberg; uploads persistentes en LDS_DATOS
+
+2026-11-07  v3.0.8  Comando de arranque definitivo para OuiHeberg. El puerto se pasa explicito en --bind (0.0.0.0:3276) ademas de en la variable PORT, porque en una asignacion de prefijo el shell expande los argumentos antes de aplicarla y $PORT llegaba vacio a gunicorn. Se usa python3.13 -m gunicorn en lugar del binario gunicorn, que no esta en el PATH del panel (fallaba con command not found). El comando incluye cd a la carpeta del paquete y define PORT y LDS_DATOS en linea, ya que OuiPanel no permite editar las variables de entorno estándar. gunicorn se mantiene en 26.2.0: la version 26.2.2 solicitada no existe en PyPI (verificado por dos vias); 26.2.0 declara compatibilidad explicita con Python 3.10-3.13. Se conserva un unico worker con cuatro hilos por el registro de documentos en memoria. Comprobado: escucha en el puerto indicado, /health, login, rutas principales, documentos en LDS_DATOS y exportaciones; 178/178 pruebas.
+2026-11-07  v3.0.8  comando de arranque explícito para OuiHeberg: puerto, python -m gunicorn y variables en línea
+
+2026-11-07  v3.0.8  Correccion de arranque en OuiHeberg (solo paquete de despliegue, la aplicacion no cambia). El servidor se detenia inmediatamente por dos causas comprobadas y reproducidas: (1) wsgi.py no tenia bloque __main__, de modo que al ejecutarlo directamente con python salia con codigo 0 sin escuchar en ningun puerto; (2) el comando de instalacion del panel busca requirements.txt en la raiz del servicio, pero el fichero vive dentro de LibraryDS-OuiHeberg/, por lo que gunicorn y el resto de dependencias nunca se instalaban. Se corrige wsgi.py para funcionar ejecutado directamente (levanta Flask, sin dependencias extra) y con gunicorn (expone application), resolviendo sus rutas desde su propia ubicacion. Verificado en los tres modos de arranque posibles y con prueba funcional completa: /health, login, rutas principales, estaticos, documentos en LDS_DATOS y exportaciones; 178/178 pruebas en verde. La version de la aplicacion sigue siendo 3.0.8.2026-11-08  v3.1.0  OCR local en el servidor sin binarios del sistema: pypdfium2 renderiza los PDF (PDFium dentro de la rueda, sin poppler) y RapidOCR (ONNX Runtime, modelos incluidos en la rueda, sin red ni servicios externos) reconoce SOLO las paginas que pypdf no extrae, complementando sin duplicar; el original no se modifica nunca; limites configurables y clampeados (paginas, ppp, tiempo, tamano, simultaneidad) con degradacion elegante; siete idiomas latin validados (aleman pendiente)
+2026-11-08  v3.1.0  OCR local en el servidor, sin binarios del sistema ni servicios externos: pypdfium2 renderiza los PDF (PDFium compilado dentro de la rueda, sin poppler) y RapidOCR sobre ONNX Runtime reconoce el texto (modelos incluidos en la rueda, cero descargas en caliente); se aplica SOLO a las paginas que pypdf no extrae, de modo que complementa la extraccion convencional y nunca duplica texto; el fichero original no se modifica ni se renombra jamas; limites configurables y clampeados (paginas, resolucion, tiempo, tamano y simultaneidad) para no agotar los 5 GB del plan; degradacion elegante si el motor falla o no esta instalado (la Raspberry arranca igual); la subida informa del motor y del coste; siete idiomas latin validados por encima del 85% de palabras (alemán pendiente: el modelo por defecto no reconoce ä/ö/ü/ß); bateria propia de 53 comprobaciones mas las 251 existentes, todas en verde.
+2026-11-08  v3.2.0  Correccion con motores linguisticos propios: lexico de 300.000 palabras espanolas con frecuencias (mas 120.000 catalanas) y cinco motores contextuales (ortografia, tildes, gramatica y concordancia, puntuacion y repeticiones) en backend/correccion.py; adios al diccionario incompleto y a la lista de excepciones a mano; precision medida sobre corpus de referencia: 51 aciertos, 0 falsos positivos, 0 falsos negativos y 1 caso pendiente conocido (tildes verbales); bateria propia de 113 comprobaciones; separacion estricta entre ortografia/gramatica y puntuacion
+2026-11-08  v3.2.0  Correccion con motores linguisticos propios: lexico de 300.000 palabras espanolas con frecuencias (mas 120.000 catalanas) y cinco motores contextuales (ortografia, tildes, gramatica y concordancia, puntuacion y repeticiones) en backend/correccion.py; adios al diccionario incompleto y a la lista de excepciones a mano; precision medida sobre corpus de referencia: 51 aciertos, 0 falsos positivos, 0 falsos negativos y 1 caso pendiente conocido (tildes verbales como actua→actua); bateria propia de 113 comprobaciones; separacion estricta entre ortografia/gramatica y puntuacion
+2026-11-08  v3.2.0  Segunda opinion con IA para la correccion (opcional y desactivada por defecto): backend/correccion_ia.py pide a Vireonix (endpoint OpenAI-compatible, sin clave) o a Groq (con User-Agent de navegador, que su API exige) que confirme o descarte cada propuesta de los motores locales; timeout corto, un solo intento por proveedor y validacion estricta de la respuesta (solo se acepta si los fragmentos propuestos existen literalmente en el texto); si la IA falla, los motores locales quedan intactos; Groq ademas usaba un modelo retirado (llama-3.1-8b-instant) y hoy usa openai/gpt-oss-20b
+2026-11-08  v3.3.0  Motor sintactico para la correccion: nuevo backend/sintaxis.py con limites reales de oracion, encabezados, clausulas (subordinadas vs principal) y sujeto expreso vs tacito; la concordancia ya no deduce el numero de una ventana de tokens sino del sujeto real en su propia oracion; las repeticiones no cruzan oraciones ni títulos; se excluyen las formas verbales de la concordancia de determinante singular; morfologia: la gemela acentuada debe ser mas frecuente que la forma sin tilde (adios a «bien»→«bién»)
+2026-11-08  v3.3.0  Motor sintactico para la correccion (backend/sintaxis.py): limites reales de oracion (la raya del dialogo no los crea), deteccion de encabezados y titulos, division en clausulas (subordinada frente a principal) y sujeto expreso frente a tacito. La concordancia sujeto-verbo ya no deduce el numero de «determinante + palabra siguiente»: exige sujeto nominal en la MISMA oracion y clausula, sin coma de por medio. Las repeticiones accidentales no cruzan de oracion ni salen de un titulo («Clara sonrio. Sonrio muy…» ya no se marca; «muy muy» si). La concordancia de determinante + nombre excluye las formas verbales solo cuando el determinante es singular («No la abras» ya no se marca). Morfologia: la gemela acentuada debe ser mas frecuente que la forma sin tilde. Documento de 20 capitulos del usuario: las 8 incidencias resueltas, 1,2 s para 1.893 palabras y 135 hallazgos reales; corpus de referencia 61 aciertos, 0 falsos positivos, 1 falso negativo, 3 correcciones mejorables
+2026-11-08  v3.4.0  Capa linguistica previa al motor de correccion (backend/capa_linguistica.py): segmentacion documental multimodal (titulos, encabezados, dialogos, epigrafes, listas y parrafos) que combina senales —marcado explicito, ausencia de cierre puntual, longitud, proporcion de mayusculas, linea siguiente en blanco y ausencia de verbos conjugados— en lugar de una sola expresion regular; analisis morfologico general (forma_valida) que valida conjugaciones, participios, gerundios y encliticos, y sujeto expreso frente a tacito por clausula. El motor consume el contexto: las repeticiones no cruzan de unidad estructural y ninguna palabra que sea forma flexionada valida se «corrige» por parecido ortografico
+2026-11-08  v3.4.0  Capa linguistica previa al motor de correccion (backend/capa_linguistica.py). Segmentacion documental multimodal (titulo, encabezado, dialogo, epigrafe, lista, parrafo) combinando multiples senales, no una sola expresion regular; analisis morfologico general con forma_valida() que cubre conjugacion generada, participios, gerundios y pronombres encliticos; sujeto expreso frente a tacito por clausula. Integracion desacoplada: el motor v3.3.0 consume el contexto y las repeticiones ya no cruzan unidades estructurales, mientras que ninguna palabra que sea forma flexionada valida se corrige por semejanza ortografica (fin estructural del falso positivo «olia» -> «hola»). Las ocho incidencias historicas siguen resueltas, el documento de 20 capitulos se procesa en 0,9 s con 135 hallazgos reales y el corpus de referencia queda en 61 aciertos, 0 falsos positivos, 1 falso negativo y 3 correcciones mejorables. Herramientas externas evaluadas (spaCy, Stanza, UDPipe, FreeLing): se descartan por exigir ruedas compiladas o descarga de modelos de 50-100 MB sin mejora demostrable frente a la capa propia
+2026-11-08  v3.5.0  Motor multilingue: deteccion de idioma propia (perfil de palabras funcionales + cobertura lexica + margen) y enrutamiento de reglas por idioma, de modo que las reglas del español nunca se aplican a un texto en catalán, inglés, francés, portugués, italiano o alemán; cuando el idioma no tiene cobertura se aplican solo las comprobaciones universales y se avisa. Cableado real del contexto entre la capa y el motor (antes no se pasaba y las reglas que lo usaban eran codigo muerto)
+2026-11-08  v3.5.0  Motor multilingüe (backend/capa_linguistica.py + correccion.py). La detección de idioma combina tres señales —perfil de palabras funcionales, cobertura léxica con umbral y margen, y acuerdo mínimo de dos palabras funcionales— y acierta 9 de 10 idiomas en las pruebas (es, ca, en, fr, pt, it, de; el gallego se confunde con el portugués por compartir las palabras funcionales, limitación documentada). El enrutamiento por idioma impide aplicar reglas del español a otros idiomas: sin cobertura solo actúan las universales (puntuación, espacios, repeticiones, estructura) y se devuelve un aviso explícito. Fallo de integración corregido: el contexto no se pasaba de revisar() a corregir(), así que el filtro por unidad estructural y la validación morfológica eran código muerto; ahora se cablea y los dos falsos positivos históricos (repetición entre título y párrafo, «olía» → «hola») quedan resueltos por arquitectura, no por excepción. Baterías: regresión 90/0, corrección 118/0, multilingüe 34/0; corpus de 133 casos en 61 aciertos, 0 falsos positivos, 1 falso negativo y 3 correcciones mejorables; documento de 20 capítulos en 1,1 s y 135 hallazgos
+2026-11-08  v3.6.0  OCR integrado en el flujo real + validacion de cierre
+2026-11-08  v3.6.0  Validacion de cierre de la Correccion v3.5.0: bateria nueva backend/pruebas_cierre_correccion.py (42 comprobaciones: las tres rutas de ejecucion, los dos modos de /correccion, los diez idiomas probados con resultado explicito, ausencia de invencion de errores sin cobertura, variantes CRLF/markdown/titulos sin puntuacion y corpus completo). Corregido el gallego, que se identificaba como portugues porque el perfil tenia «moito» en ambos idiomas: ahora el portugues usa «muito» y el gallego anade sus marcadores propios (libro, neno, pequeno, biblioteca, cidade), con lo que la deteccion acierta 10 de 10 idiomas. OCR integrado y validado en el flujo real mediante backend/pruebas_ocr_flujo.py (23 comprobaciones): PDF convencional no pasa por OCR, PDF escaneado se reconoce en 14 s por pagina (746 MB de pico, dentro de los 5 GB del plan Alpha), PDF mixto combina sin duplicar, varias paginas en orden, texto en espanol y catalan, original intacto por SHA-256 y entrega a los cuatro modulos. Compatibilidad de las dependencias con OuiHeberg verificada contra PyPI: onnxruntime 1.23.2, numpy 2.5.4 y pypdfium2 5.15.1 publican ruedas cp313 manylinux x86_64 y rapidocr-onnxruntime es puro Python; los tres modelos ONNX (13,1 MB) viajan dentro de la rueda, asi que no se descargan en cada arranque
+2026-11-10  v3.12.0  Análisis Literario: detalle enriquecido, rejilla rediseñada e IA literaria en segundo plano
+2026-11-11  v3.13.0  Clave NVIDIA desde fichero privado externo al codigo (secrets/lds_nvidia_key)
+2026-11-11  v3.14.0  IA en segundo plano con sondeo (proxy 90s) y correcciones de coherencia del Literario
+2026-11-12  v3.15.4  Administracion OAuth: estado de credenciales, secreto conservado y version inyectada
+2026-11-12  v3.15.5  Cuentas, identidad, recuperacion por codigo, correo y Free/Pro
+2026-11-13  v3.16.0  Escritor: seccion integrada (bloque 1 de 6)
+2026-11-23  v3.21.0  No AI Slop en Escritor: señales literarias en el panel
+2026-11-24  v3.21.1  No AI Slop: hallazgos sin duplicados y payload degradado completo
+2026-11-24  v3.21.2  No AI Slop: cambios cuenta solo ediciones reales
+2026-11-24  v3.22.0  Correo automatico de Novedades configurable (hora y frecuencia)
+2026-11-24  v3.22.1  Correo automatico: la hora del programa es la de Barcelona
+2026-11-25  v3.23.0  Correo: cabeceras de entregabilidad (List-Unsubscribe, Auto-Submitted, Reply-To)
+2026-11-25  v3.23.1  Correo: el envio individual tambien lleva las cabeceras (prueba incluida)
+2026-11-25  v3.23.2  Tabla de usuarios: no se desborda + esc tambien escapa el apostrofe
+2026-11-25  v3.23.3  Paneles: el texto largo envuelve (URI de callback de OAuth)
+2026-11-26  v3.23.4  robots.txt sin 'Disallow: /': Google ya puede leer el sitemap
+2026-12-08  v3.24.0  Documentos nuevos: EPUB, PPTX, ODP y ODT por parrafos
+2026-12-08  v3.24.1  EPUB: los parrafos con <div> salen en su linea
+2026-12-08  v3.24.2  Vista Libro: lector de dos paginas con paso de hoja
+2026-12-08  v3.25.0  Vista Libro: lector de dos paginas con paso de hoja
+2026-12-08  v3.25.1  Avisos de sesion traducidos: se espera al diccionario
+2026-12-09  v3.26.0  Vista Original: el documento tal como es; firma, dibujo e imagenes
+2026-12-09  v3.26.1  Ribbon INSERTAR, libro en movil, subida con progreso y error concreto
+2026-12-09  v3.26.2  Indice del documento, separadores, fin de guiones, ir al principio/final
+2026-12-09  v3.26.3  Indice de capitulos y letras sueltas del PDF
+2026-12-09  v3.26.4  Restauracion de fotos: flujo ClipSnap 2 pasos + mezcla LAB; nota_motor en la respuesta y en el frontal; fix ClipSnap devuelve URL (no bytes)
+2026-12-09  v3.26.5  Mejora imagen: rediseño por pasos, lightbox a tamano real, exportacion en todos los formatos, fix ClipSnap URL
+2026-12-16  v3.27.0  Vista de cuadricula para hojas (XLSX/ODS/CSV)

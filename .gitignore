@@ -5,9 +5,12 @@ backend/uploads/
 backend/uploads.cuarentena/
 backend/modelos_argos/
 backend/secrets/
+backend/clave_nvidia.py
 backend/*.json
 backend/*.log
 backend/*.key
+.env
+.env.*
 
 # En backend/datos solo van los léxicos (.gz); el resto es estado de ejecución
 backend/datos/*
@@ -16,6 +19,8 @@ backend/datos/*
 # Copias antiguas y temporales
 versiones/
 .backups/
+COPIA-*/
+resultados-ocr/
 __pycache__/
 *.pyc
 *.bak*
@@ -24,9 +29,13 @@ __pycache__/
 *.log
 .DS_Store
 
-# Dependencias que se descargan
+# Dependencias que se descargan / entornos
 node_modules/
 .venv/
+venv/
+
+# Fuente de terceros presente solo en la VPS (44 MB, con binarios .o/.a)
+morpheus_src/
 
 # Nota: frontend/vendor/ SÍ se publica (pdf.js, tesseract con sus idiomas,
 # heic): la app lo necesita para funcionar sin instalaciones adicionales.

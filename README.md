@@ -6,22 +6,16 @@ Traducciones, IA y Consultas IA— sobre un backend Flask, con análisis **local
 primero**: las comprobaciones básicas funcionan sin depender de ningún servicio
 externo.
 
-Versión del código en este repositorio: **3.23.4** · Versión en producción: **4.5.0** (prueba controlada, 23/12/2026)
+Versión: **4.5.0** — código y producción sincronizados el 26/12/2026 (prueba controlada desde el 23/12/2026)
 
-> ## ⚠️ HUECO CRÍTICO DE SINCRONIZACIÓN (26/12/2026)
->
-> **Producción está en 4.5.0, pero el código de este repositorio sigue en
-> 3.23.4** (`version.txt` = `3.23.4`, último commit de código el 2/12/2026).
-> Las versiones 4.1.0–4.5.0 se desplegaron por `scp` directamente a la VPS y
-> **su código NO está en GitHub**. Este commit solo actualiza documentación;
-> no sube código de producción.
->
-> **Si se pierde la VPS, GitHub no tiene la aplicación actual.** Pendiente
-> crítico: sincronizar el código 4.x limpio —sin secretos ni datos de
-> usuarios— verificando antes el árbol de producción. Hasta entonces,
-> `version.txt` se deja en 3.23.4 a propósito: subirlo a 4.5.0 mentiría
-> sobre el código que hay aquí. Detalle en [PENDIENTES.md](PENDIENTES.md).
-
+> **Sincronización 26/12/2026:** el código 4.5.0 de producción (antes
+> desplegado por `scp`, con el repo en 3.23.4) quedó sincronizado en este
+> repositorio, sin secretos ni datos de usuarios. Excluidos a propósito:
+> `venv/`, modelos Argos, subidas y estado de usuarios (`backend/*.json`,
+> `backend/secrets/`, `backend/clave_nvidia.py`), copias `.bak*` y
+> `morpheus_src/` (fuente de terceros, 44 MB, no estaba en el repo).
+> Los binarios de `frontend/vendor/`, `frontend/img/`, fuentes y léxicos
+> `.gz` ya estaban en el repo y no cambiaron en 4.x.
 
 ## Qué hace
 
