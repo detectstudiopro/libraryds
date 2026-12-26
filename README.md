@@ -6,7 +6,22 @@ Traducciones, IA y Consultas IA— sobre un backend Flask, con análisis **local
 primero**: las comprobaciones básicas funcionan sin depender de ningún servicio
 externo.
 
-Versión actual: **3.23.4**
+Versión del código en este repositorio: **3.23.4** · Versión en producción: **4.5.0** (prueba controlada, 23/12/2026)
+
+> ## ⚠️ HUECO CRÍTICO DE SINCRONIZACIÓN (26/12/2026)
+>
+> **Producción está en 4.5.0, pero el código de este repositorio sigue en
+> 3.23.4** (`version.txt` = `3.23.4`, último commit de código el 2/12/2026).
+> Las versiones 4.1.0–4.5.0 se desplegaron por `scp` directamente a la VPS y
+> **su código NO está en GitHub**. Este commit solo actualiza documentación;
+> no sube código de producción.
+>
+> **Si se pierde la VPS, GitHub no tiene la aplicación actual.** Pendiente
+> crítico: sincronizar el código 4.x limpio —sin secretos ni datos de
+> usuarios— verificando antes el árbol de producción. Hasta entonces,
+> `version.txt` se deja en 3.23.4 a propósito: subirlo a 4.5.0 mentiría
+> sobre el código que hay aquí. Detalle en [PENDIENTES.md](PENDIENTES.md).
+
 
 ## Qué hace
 
@@ -29,6 +44,37 @@ Versión actual: **3.23.4**
   autenticación por cookie y panel de administración.
 - **Acceso con Google, Apple o Microsoft** (`oauth_externo.py`), opcional.
 - **Multiidioma**: castellano, catalán e inglés.
+
+## Producción 4.1.0–4.5.0 (documentado, código aún no en este repo)
+
+Desplegado en producción entre el 22 y el 23/12/2026; ver el detalle y los
+límites honestos en [CHANGELOG.md](CHANGELOG.md) y [PENDIENTES.md](PENDIENTES.md):
+
+- **4.1.0 · Verdad de análisis**: corregidos los datos falsos que el análisis
+  daba con un epub real; verificado con ese epub y textos sintéticos es/ca/en.
+  La exigencia es que funcione con cualquier texto, no solo con un documento.
+- **4.2.0–4.3.0 · Escritor que se auto-rellena**: desde el manuscrito se
+  proponen personajes, lugares y escenas con la evidencia exacta (cita del
+  texto); todo es editable y nada se crea sin aceptación del autor. Libro
+  entero con progreso real, universo completo editable.
+- **4.3.0 · Asesor de incoherencias**: lista las incoherencias del libro con
+  la corrección exacta propuesta; ayuda creativa con diff, nada se inserta
+  sin aprobación. Salida editorial (papel/EPUB/portada/prólogo), análisis de
+  texto, detector de género.
+- **4.4.0 · Semáforo visual, iconos propios y mapa de universo**: verde/
+  naranja/rojo **nunca solo color** (icono + etiqueta de texto + forma/borde
+  distintos, `aria-label`, contraste medido); iconografía propia de LibraryDS;
+  mapa visual del universo editable.
+- **4.5.0 · PDF en la interfaz y recomendaciones opt-in**: panel «Editar PDF»
+  (operaciones estructurales de páginas; **no** edita el texto dentro de la
+  página y lo dice claro) y recomendaciones semanales solo para quien se
+  apunta dentro de la app (**opt-in, desactivado por defecto**, baja fácil).
+
+**Sin verificar / conocido flojo** (no se presenta como hecho): la traducción
+es→ca **falla en la muestra** probada (error real detectado) y no está
+verificada con un libro entero; el ribbon móvil queda cortado a la derecha
+(scroll lateral); LanguageTool y el OCR en vivo en producción están sin
+verificar.
 
 ## Requisitos
 

@@ -2,6 +2,20 @@
 
 Registro de versiones desplegada en producción (mi proveedor de alojamiento).
 Documentación ampliada en `MEJORAS-vX.Y.Z.md` (qué se cambió y por qué) y
+
+> ## ⚠️ HUECO CRÍTICO DE SINCRONIZACIÓN (26/12/2026)
+>
+> **Producción está en 4.5.0, pero el código de este repositorio sigue en
+> 3.23.4** (`version.txt` = `3.23.4`, último commit de código el 2/12/2026).
+> Las versiones 4.1.0–4.5.0 se desplegaron por `scp` directamente a la VPS y
+> **su código NO está en GitHub**. Este commit solo actualiza documentación;
+> no sube código de producción.
+>
+> **Si se pierde la VPS, GitHub no tiene la aplicación actual.** Pendiente
+> crítico: sincronizar el código 4.x limpio —sin secretos ni datos de
+> usuarios— verificando antes el árbol de producción. Hasta entonces,
+> `version.txt` se deja en 3.23.4 a propósito: subirlo a 4.5.0 mentiría
+> sobre el código que hay aquí. Detalle en [PENDIENTES.md](PENDIENTES.md).
 `REGISTRO-DESPLIEGUE-vX.Y.Z.md` (despliegue y validación).
 
 ## v3.15.3 — Acceso con Microsoft y correcciones OAuth — DESPLEGADA el 12/11/2026
@@ -2144,3 +2158,84 @@ las 2 URLs lleven `<lastmod>`).
 calidad_ia 36/36 · i18n 70/70 · novedades 130/130 · correo_envio 161/161.
 
 **No desplegado.** Producción sigue en v3.23.3.
+
+
+## v4.1.0 · Verdad de análisis con epub real — DESPLEGADA EN PRODUCCIÓN el 22/12/2026 — CÓDIGO NO EN GITHUB
+
+**Motivo:** el análisis daba datos falsos con un epub real. Corregido por
+gravedad y verificado con ese epub real y con textos sintéticos es/ca/en:
+la exigencia es que los datos sean verdad **con cualquier texto**, no solo
+con un documento concreto.
+
+**Pruebas:** baterías nuevas 120+34+52+12 en verde. Datos de usuarios no
+tocados; ningún manuscrito enviado a servicios externos. Despliegue por
+`scp`; este repositorio sigue en 3.23.4 (ver hueco crítico arriba).
+
+## v4.2.0 · Escritor se auto-rellena desde el manuscrito (rebanada 1) — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 22/12/2026 — CÓDIGO NO EN GITHUB
+
+**Implementado en producción:** importar un capítulo a Escritor → Asistente
+→ Análisis; propuestas locales de personajes/lugares/escenas **con la
+evidencia exacta** del texto; todo editable, aceptar/rechazar, y **nada se
+crea sin aceptación** (rechazar un personaje y aceptar una escena no lo hace
+reaparecer). Motor local, modo privado respetado.
+
+**Pruebas locales:** importación 36/36, Escritor 66/66, paridad i18n 1.446
+claves ca/es/en. Despliegue por `scp`.
+
+## v4.3.0 · El «huevo» entero: libro completo, asesor y salida editorial — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+
+**Implementado en producción:** importación del libro entero con progreso
+real; universo completo editable con evidencia exacta; **asesor de
+incoherencias** que lista cada incoherencia con su corrección exacta;
+ayuda creativa con diff (nada se inserta sin aprobación); salida editorial
+(papel/EPUB/portada/prólogo-carta-sinopsis); análisis de texto estilo
+examen; detector de género; gancho para coautores; recomendaciones
+semanales preparadas sin enviar.
+
+**Pruebas locales:** integración 21/21, importación 36/36, Escritor 66/66,
+paridad i18n 1.455 claves ca/es/en.
+
+**Pendiente:** prueba con un libro real entero a juicio del autor, calidad
+de traducción con motor real. Despliegue por `scp`.
+
+## v4.4.0 · Semáforo visual, iconos propios, mapa de universo y auditoría forense — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+
+**Implementado en producción:** semáforo visual verde/naranja/rojo con un
+único componente y criterios únicos, **nunca solo color**: cada estado lleva
+icono propio + etiqueta de texto + forma y borde distintos + `aria-label`
+(accesibilidad/daltonismo), contraste medido ≥ 4,5:1; **iconografía propia**
+de LibraryDS (SVG de trazo fino, motivos de taller de libros, no símbolos de
+stock); **mapa visual del universo editable**; motor semántico gratuito con
+privacidad explícita y evidencia obligatoria; gramática catalana y
+legibilidad por idioma; auditoría forense de UI/exportación/PDF/OCR/admin.
+
+**Pruebas locales:** semáforo 91/91, mapa 60/60, motor semántico 64/64,
+lengua/recomendaciones 49/49, integración 21/21, paridad i18n 1.606 claves
+ca/es/en. Verificación en producción: servicio activo, portada 200,
+endpoints nuevos sin sesión 401, `version.txt` = 4.4.0 en la VPS.
+
+**Pendiente:** juicio visual (semáforo, iconos, mapa, ribbon —el ribbon
+móvil queda cortado a la derecha, con scroll lateral—), traducción con motor
+real, LanguageTool/OCR en vivo sin verificar. Despliegue por `scp`.
+
+## v4.5.0 · Comparación de relaciones, PDF en la interfaz y recomendaciones opt-in — DESPLEGADA EN PRODUCCIÓN (prueba controlada) el 23/12/2026 — CÓDIGO NO EN GITHUB
+
+**Implementado en producción:** combinación de relaciones (coaparición
+inferida como base; la semántica se ofrece como propuesta etiquetada que no
+sustituye); panel «Editar PDF · prueba» en Escritor → Asistente → Herramientas
+(ca/es/en, semáforo visual; operaciones estructurales de páginas —extraer,
+borrar, rotar, reordenar, dividir, fusionar, metadatos, contraseña,
+comprimir—; **no edita el texto de dentro de la página** y el panel lo dice
+claro); recomendaciones semanales solo para usuarios que se apuntan dentro
+de la app (**opt-in explícito, desactivado por defecto**, baja fácil, un
+correo por semana y usuario, fail-closed ante cualquier duda).
+
+**Pruebas locales antes de desplegar:** comparación de relaciones 31/31,
+PDF UI 19/19, recomendaciones opt-in 17/17, recomendaciones 42/42,
+integración 21/21, importación 36/36, Escritor 66/66, paridad i18n 1.638
+claves ca/es/en. Verificación en producción: servicio activo, portada 200,
+endpoints nuevos sin sesión 401, `version.txt` = 4.5.0 en la VPS.
+
+**Pendiente:** juicio visual en producción y calidad de traducción con motor
+real (ver «Sin verificar» en PENDIENTES.md). Despliegue por `scp` a la VPS;
+este repositorio sigue en 3.23.4.
