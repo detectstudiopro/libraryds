@@ -1177,9 +1177,16 @@ def gramatica(texto, idioma="es"):
         # título, un encabezado), no es el sujeto de este verbo.
         if lds_sintaxis and not _misma_oracion(ini, ini3):
             continue
+        _pred_plural = False
+        if w3l in ("es", "era", "fue"):
+            _sig = [t[2].lower() for t in toks[k + 3:k + 6]]
+            _pred_plural = bool(_sig) and (
+                _sig[0].endswith("s") and len(_sig[0]) > 3
+                or (_sig[0] in ("muy", "más", "tan")
+                    and len(_sig) > 1 and _sig[1].endswith("s")))
         if (wl in _PRONOMBRES_PLURAL or wl in _DET_PLURAL) \
                 and w3l in _VERB_SING_A_PLURAL \
-                and w3l not in ("es", "era", "fue"):
+                and (w3l not in ("es", "era", "fue") or _pred_plural):
             suger = _VERB_SING_A_PLURAL[w3l]
             anadir(errores, texto, "gramática", "conc_sujeto_verbo", ini3,
                    fin3 - ini3, w3,
@@ -1307,6 +1314,23 @@ def gramatica(texto, idioma="es"):
                "Forma pronominal: «conmigo», en una sola palabra.",
                "La preposición «con» y el pronombre «migo» se escriben unidos.",
                reemplazo="conmigo", sugerencias=["conmigo"])
+
+    # ── «el publico» sustantivo → «público» (verbo sería «yo publico») ──
+    for m in re.finditer(r"\b(el|la|un|una|del|al)\s+(publico)\b",
+                         texto, re.IGNORECASE):
+        anadir(errores, texto, "ortografía", "tilde_faltante",
+               m.start(2), len(m.group(2)), m.group(2),
+               "Sustantivo: «público» lleva tilde.",
+               "Tras artículo es sustantivo/adjetivo esdrújulo, no la "
+               "forma verbal «publico».",
+               reemplazo="público", sugerencias=["público"])
+    # ── «aver si» → «a ver si» ──
+    for m in re.finditer(r"\b(aver)\s+(si)\b", texto, re.IGNORECASE):
+        anadir(errores, texto, "ortografía", "a_ver",
+               m.start(1), len(m.group(1)), m.group(1),
+               "«A ver si…»: preposición y verbo separados.",
+               "«Aver» no existe; la locución es «a ver».",
+               reemplazo="a ver", sugerencias=["a ver"])
 
     # ── debía de + infinitivo (obligación: «debía hacer») ──
     for m in re.finditer(r"\b(debía|debías|debíamos|debían)\s+(de)\s+"
@@ -1887,7 +1911,7 @@ def puntuacion(texto, idioma="es"):
                % (m.group(1), m.group(1)),
                "Los conectores adversativos de una oración independiente se "
                "unen con punto y coma, no con coma.",
-               reemplazo=None,
+               reemplazo="; " + m.group(1) + ",",
                sugerencias=["; " + m.group(1) + ","])
 
     # ── comillas latinas sin cierre ──
@@ -1903,6 +1927,21 @@ def puntuacion(texto, idioma="es"):
             elif pila:
                 pila.pop()
         for apertura in pila:
+            # «Vuelvo pronto,dijo…»: el cierre va antes de la coma
+            # de atribución, no al final del párrafo.
+            m_atr = re.search(
+                r",\s*(dijo|preguntó|respondió|contestó|añadió|"
+                r"exclamó|murmuró|gritó)\b",
+                texto[apertura:parrafo.end()])
+            if m_atr:
+                pos = apertura + m_atr.start()
+                anadir(errores, texto, "puntuación",
+                       "comilla_sin_cierre", pos, 1, ",",
+                       "Faltan las comillas de cierre («») antes de "
+                       "la atribución.",
+                       "El fragmento entre comillas nunca se cerró.",
+                       reemplazo="», ", sugerencias=["», "])
+                continue
             fin = parrafo.end()
             while fin > apertura and texto[fin - 1] in " \t":
                 fin -= 1
@@ -2056,7 +2095,7 @@ def repeticiones(texto, idioma="es", contexto=None):
                    "La misma palabra repetida a menos de tres tokens, sin más "
                    "que palabras funcionales en medio, suele ser un error de "
                    "tecleo; la anáfora (tres o más) no se toca.",
-                   reemplazo=None, sugerencias=["(suprimir una)"])
+                   reemplazo=w, sugerencias=["(suprimir una)"])
             break
     return errores
 
@@ -2310,12 +2349,19 @@ def _errores_languagetool(texto, idioma, errores_propios):
     # segundos hasta que la JVM escucha: reintentar antes de
     # declarar no disponible (26/12/2026, prueba en frío).
     import time as _time
+    # Solo se espera/reintenta si la última sonda es vieja (>300 s) o
+    # no hay ninguna: si acabamos de comprobar que no responde, cada
+    # revisar() no debe pagar otros 10 s (en CI, sin LanguageTool,
+    # eso convertía la suite en >1 h: 26/12/2026).
+    _cache_vieja = (_LT_ESTADO_CACHE["estado"] is None
+                    or _time.time() - _LT_ESTADO_CACHE["cuando"] >= 300)
     sonda = estado_languagetool()
-    for _ in range(5):
-        if sonda.get("disponible"):
-            break
-        _time.sleep(2)
-        sonda = estado_languagetool(forzar=True)
+    if _cache_vieja:
+        for _ in range(5):
+            if sonda.get("disponible"):
+                break
+            _time.sleep(2)
+            sonda = estado_languagetool(forzar=True)
     estado["disponible"] = bool(sonda.get("disponible"))
     if not estado["disponible"]:
         estado["motivo"] = sonda.get("motivo") or "sin_respuesta"

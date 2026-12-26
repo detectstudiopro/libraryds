@@ -3904,6 +3904,11 @@ def _extraer_texto_archivo(filepath, filename):
         texto_paginas = _leer_paginas_por_engine("pdfium")
         if texto_paginas is None:
             texto_paginas = _leer_paginas_por_engine("pypdf")
+        if texto_paginas == []:
+            # Un motor lo abrió y contó cero páginas: no es corrupto.
+            raise ValueError(
+                "El PDF no tiene páginas: no hay nada que analizar. "
+                "Sube una copia con contenido.")
         if not texto_paginas:
             # Distinguir protegido de corrupto si pypdf puede decirlo.
             protegido = False

@@ -70,3 +70,23 @@ Nota: `backend/clave_nvidia.py` SÍ está en el repo (versionado desde
 antes; es el cargador, lee la clave de `secrets/`/entorno y no contiene
 ninguna). La entrada de sincronización del CHANGELOG decía que quedó
 excluido: lo excluido fue no volver a subirlo, no borrarlo.
+
+## 26/12/2026 (nit) — CI de 1 h 26 min por push
+
+Los runs de los push 4.5.1–4.5.6 tardaban ~1 h 26 min y fallaban:
+un correo por run. Causa: el reintento en frío de LanguageTool
+introducido en 4.5.3 dormía 10 s en cada `revisar()` si el servicio
+no respondía; en producción responde, en CI no existe, y la suite
+hace cientos de revisiones. Arreglo: la espera/reintento solo se
+paga si la última sonda tiene más de 300 s; la sonda normal sigue
+cada 60 s. La suite local completa pasa a ~9 min (con PaddleOCR,
+que en CI se omite) y solo fallan las frágiles declaradas
+(`pruebas_auth_oauth.py`, `pruebas_ocr_local.py`,
+`pruebas_v3141.py`, esta última por tiempo). Regresiones sin
+LanguageTool destapadas y arregladas en el mismo push: ver
+CHANGELOG. No se pudieron cancelar los runs antiguos en cola:
+la API de Actions sin token da 403/rate-limit y el conector de
+GitHub no expone Actions; cada run viejo que termine enviará su
+correo. Para que no se repita: `concurrency` con
+`cancel-in-progress` en el workflow (solo Albert puede tocarlo)
+y no hacer varios push seguidos sin esperar la CI del primero.

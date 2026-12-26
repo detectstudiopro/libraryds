@@ -34,7 +34,7 @@ _PERFILES = {
            "le","ya","o","este","si","porque","esta","entre","cuando","muy",
            "sin","embargo","tambien","hasta","hay","donde","quien","desde",
            "todo","ella","ellos","eso","esa","casa","veces","mucho","aire",
-           "ha","han","he","has","hemos"},
+           "ha","han","he","has","hemos","muchas","muchos","había","habían","nadie"},
     "ca": {"de","la","que","el","en","i","a","els","es","del","les","un","per",
            "amb","no","una","se","sa","al","com","més","però","els","les",
            "hi","ha","fet","tot","aquesta","això","on","qui","des","amb",
@@ -460,6 +460,16 @@ def detectar_idioma(texto):
         return None, 0.0, "desconocido"
     puntos = _puntuar_idioma(palabras)
     if not puntos:
+        # Frase corta sin palabras funcionales («Habían muchas
+        # personas.»): si el léxico de un idioma cubre casi todo y
+        # con margen claro, eso también es señal real. Groenlandés/
+        # finés no llegan (cobertura baja) y siguen desconocidos.
+        cob = {l: _bonus_lexico(palabras, l) / 10.0
+               for l in ("es", "ca", "gl")}
+        orden = sorted(cob, key=cob.get, reverse=True)
+        if cob[orden[0]] >= 0.65 and cob[orden[0]] - cob[orden[1]] >= 0.15:
+            return (orden[0], round(cob[orden[0]], 2),
+                    _COBERTURA.get(orden[0], "ninguna"))
         return None, 0.0, "desconocido"
     # Señal débil (p. ej. finés/groenlandés con una coincidencia):
     # sin palabras funcionales claras ni cobertura léxica, es

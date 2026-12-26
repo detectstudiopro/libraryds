@@ -1,5 +1,32 @@
 # CHANGELOG — LibraryDS
 
+## CI — suite d'1 h 26 min arreglada · 26/12/2026
+
+Cada push 4.5.1–4.5.6 disparava una CI que trigava ~1 h 26 min i
+fallava, amb un correu per run. Causa: el reintent en fred de
+LanguageTool (4.5.3) dormia 10 s a CADA `revisar()` quan el servei
+no responia — en producció respon, en CI no existeix — i la suite
+fa centenars de revisions. Ara l'espera/reintent només es paga si
+l'última sonda és vella (>300 s); la sonda normal segueix cada
+60 s i detecta el servei quan torna. Regressions de 4.5.3–4.5.5
+que la suite va destapar sense LanguageTool, arreglades:
+repeticions i «sin embargo» tornen a autoaplicar-se (l'aposició
+amb coma segueix exclosa), concordança «Mis amigas es…» → «son»
+sense tocar «historias es mejor», «el publico» → «público»,
+«aver si» → «a ver si», comilla de diàleg tancada abans de la coma
+d'atribució, frase curta sense paraules funcionals («Habían
+muchas personas.») ja no cau a desconegut, PDF de zero pàgines
+diu «no tiene páginas» (no «corrupto») i font OCR de la prova de
+traducció restaurada a mida 34. Verificat en local abans de pujar:
+suite sencera ~9 min amb només les fràgils declarades
+(auth_oauth, ocr_local, v3141) fallant; cierre 41/41, corrección
+118/118, fiabilidad 25/25, consolidación 70/70, traducción,
+idiomas i gramàtica àrab verds; groenlandès segueix 0 dany.
+Pendent: desplegar aquests canvis a producció (no tocada) i
+cancel·lar els runs antics en cua — l'API sense token no ho
+permet i el connector no exposa Actions; cada run vell que acabi
+encara enviarà el seu correu.
+
 ## v4.5.6 — Traducció es↔ca local amb Apertium, sense quota · 26/12/2026
 
 Albert: «Però ho podem fer, no?» després de la prova es→ca que

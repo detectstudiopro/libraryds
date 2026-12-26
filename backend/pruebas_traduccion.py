@@ -790,7 +790,7 @@ else:
         fuente = ImageFont.truetype(
             '/System/Library/Fonts/Supplemental/Georgia.ttf', 34)
     except Exception:
-        fuente = ImageFont.load_default()
+        fuente = ImageFont.load_default(size=34)  # en CI no hay Georgia
     for i, linea in enumerate(['Capitulo 1', '',
                                'La biblioteca del monasterio guardaba',
                                'tres mil volumenes encuadernados a mano.',
