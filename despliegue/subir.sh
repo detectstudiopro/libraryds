@@ -18,12 +18,12 @@
 # Uso:  ./despliegue/subir.sh [pequeno|mediano|base|publicar] "descripción"
 #       «publicar» = SIN bump: republica la versión vigente (p. ej. publicar
 #       exactamente una versión ya auditada/autorizada sin crear la siguiente).
-#       LDS_PI=IP-DE-TU-SERVIDOR  LDS_KEY=~/.ssh/mds_rpi  (por defecto)
+#       LDS_PI=192.168.0.58  LDS_KEY=~/.ssh/mds_rpi  (por defecto)
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-PI="${LDS_PI:-IP-DE-TU-SERVIDOR}"
+PI="${LDS_PI:-192.168.0.58}"
 KEY="${LDS_KEY:-$HOME/.ssh/mds_rpi}"
 NIVEL="${1:-pequeno}"
 DESCRIPCION="${2:-}"

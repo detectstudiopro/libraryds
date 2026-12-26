@@ -547,10 +547,10 @@ T = {
                         "Use Groq (real LLM)"),
     "admin_groq_modelo": ("Modelo Groq:", "Model Groq:", "Groq model:"),
     "admin_stirling_url": ("URL del servicio (p. ej. "
-                           "http://IP-DEL-SERVICIO:PUERTO):",
+                           "http://192.168.1.10:8080):",
                            "URL del servei (p. ex. "
-                           "http://IP-DEL-SERVICIO:PUERTO):",
-                           "Service URL (e.g. http://IP-DEL-SERVICIO:PUERTO):"),
+                           "http://192.168.1.10:8080):",
+                           "Service URL (e.g. http://192.168.1.10:8080):"),
     "admin_stirling_activar": ("Activar Stirling PDF (OCR de PDF escaneados "
                                "y fusión)",
                                "Activar Stirling PDF (OCR de PDF escanejats "
