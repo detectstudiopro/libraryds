@@ -74,11 +74,16 @@ def _hash(sal_hex, contrasena):
 
 def crear_usuario(usuario, contrasena, rol="free", email=""):
     usuario = str(usuario).strip()
-    if not usuario or len(usuario) > 40:
-        return None, "usuario no válido"
+    # Auditoria admin 2026-12-23: mateixa validació que el canvi de nom.
+    # Sense això l'admin podia crear «x/y<script>» (trenca rutes i
+    # confon la identitat) i un duplicat amb majúscules («VICTIMA» admin
+    # al costat de «victima»).
+    usuario, _motivo_nombre = nombre_valido(usuario)
+    if _motivo_nombre:
+        return None, _motivo_nombre
     if rol not in ROLES:
         return None, "rol no válido"
-    if usuario == "Invitado":
+    if usuario.lower() == "invitado":
         # Reserva: las sesiones anónimas usan ese nombre. Sin esta reserva, una
         # cuenta real llamada «Invitado» recibiría las operaciones de cuenta
         # (métodos, vincular proveedor) de cualquier sesión de acceso Free.
@@ -86,26 +91,33 @@ def crear_usuario(usuario, contrasena, rol="free", email=""):
     if len(contrasena) < 8:
         return None, "la contraseña debe tener al menos 8 caracteres"
     correo = str(email or "").strip().lower()
-    if correo and usuario_por_email(correo):
-        # Un correo por cuenta: con dos cuentas compartiendo dirección, la
-        # recuperación de contraseña acabaría reseteando la cuenta equivocada.
-        return None, "ya existe una cuenta con ese correo"
+    if correo and not email_valido(correo):
+        return None, "correo no válido"
     with _lock:
         datos = _leer_json("usuarios.json", {"usuarios": []})
-        if any(u.get("usuario") == usuario for u in datos["usuarios"]):
+        if any(str(u.get("usuario") or "").lower() == usuario.lower()
+               for u in datos["usuarios"]):
             return None, "ya existe ese usuario"
+        if correo and any(str(u.get("email") or "").strip().lower() == correo
+                          for u in datos["usuarios"]):
+            # Un correo por cuenta: con dos cuentas compartiendo dirección, la
+            # recuperación de contraseña acabaría reseteando la cuenta equivocada.
+            return None, "ya existe una cuenta con ese correo"
         sal = secrets.token_hex(16)
         registro = {
             "id": "u_" + secrets.token_hex(8),
             "usuario": usuario,
-            "email": str(email or ""),
+            "email": correo,
             "sal": sal,
             "hash": _hash(sal, contrasena),
             "rol": rol,
             "estado": "activo",
             "creado": time.strftime("%Y-%m-%d"),
             "creado_ts": time.time(),
-            "pro_hasta": None,
+            # Pro creat per l'admin: 365 dies com la resta de vies Pro.
+            # Abans pro_hasta=None = Pro permanent en rol_real però
+            # «caducat» en pro_estado (incoherent).
+            "pro_hasta": (time.time() + 365 * 86400) if rol == "pro" else None,
         }
         datos["usuarios"].append(registro)
         _guardar_json("usuarios.json", datos)
@@ -122,14 +134,15 @@ def verificar(usuario, contrasena):
         datos = _leer_json("usuarios.json", {"usuarios": []})
         u = next((x for x in datos["usuarios"]
                   if x.get("usuario") == usuario), None)
-        if not u or u.get("estado") != "activo":
+        if not u or u.get("estado") != "activo" \
+                or not u.get("hash") or not u.get("sal"):
+            # Coste PBKDF2 también cuando la cuenta no existe / no tiene
+            # contraseña: sin esto, el tiempo de respuesta delata qué
+            # nombres existen (enumeración). Comparación en tiempo constante.
+            _hash("00" * 16, contrasena)
             _anotar_fallo(usuario, ahora)
             return None, "usuario o contraseña incorrectos"
-        if not u.get("hash") or not u.get("sal"):
-            # Cuentas creadas por Google/Apple: no tienen contraseña.
-            _anotar_fallo(usuario, ahora)
-            return None, "usuario o contraseña incorrectos"
-        if _hash(u["sal"], contrasena) != u["hash"]:
+        if not hmac.compare_digest(_hash(u["sal"], contrasena), u["hash"]):
             _anotar_fallo(usuario, ahora)
             return None, "usuario o contraseña incorrectos"
         _fallos.pop(usuario, None)
@@ -271,6 +284,14 @@ def _rol_efectivo(ses):
         return ses.get("rol", "free"), True
     u = usuario_por_id(uid)
     if u is None:
+        # Auditoria 2026-12-23: si el fichero de cuentas SÍ se puede leer
+        # y la cuenta no está, la cuenta fue borrada: la sesión muere.
+        # Antes conservaba el rol guardado (una sesión admin de una
+        # cuenta borrada por una vía sin revocación seguía siendo admin).
+        # Solo un fichero ilegible conserva el rol (disponibilidad).
+        datos = _leer_json("usuarios.json", None)
+        if isinstance(datos, dict) and isinstance(datos.get("usuarios"), list):
+            return None, False
         return ses.get("rol", "free"), True
     if u.get("estado") == "bloqueado":
         return None, False
@@ -956,6 +977,14 @@ def nombre_valido(nombre):
     return n, None
 
 
+def email_valido(correo):
+    """Formato básico de correo (sin espacios ni saltos: también protege
+    las cabeceras de los correos que se construyen con él)."""
+    c = str(correo or "").strip()
+    return bool(re.fullmatch(r"[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+", c)) \
+        and len(c) <= 254
+
+
 def nombre_disponible(nombre):
     """True si ninguna cuenta usa ese nombre (insensible a mayúsculas)."""
     n = str(nombre or "").strip().lower()
@@ -1073,6 +1102,12 @@ def pro_solicitar(usuario):
     u = usuario_por_nombre(usuario)
     if not u:
         return False, "la cuenta ya no existe"
+    if u.get("rol") == "admin":
+        # Aprobarla degradaría al admin a pro (auditoria 2026-12-23:
+        # si era el único, lockout administrativo total).
+        return False, "la cuenta administradora no necesita Pro"
+    # Un Pro vigente SÍ puede pedir renovación anticipada (la aprobación
+    # suma 365 días a la vigencia que quede).
     with _lock:
         d = _solicitudes()
         if any(s.get("usuario") == usuario and s.get("estado") == "pendiente"
@@ -1114,6 +1149,19 @@ def pro_resolver(usuario, aprobar, admin, motivo=""):
                     and s.get("estado") == "pendiente"), None)
         if not sol:
             return False, "no hay una solicitud pendiente para esa cuenta"
+        if aprobar:
+            # Comprobar la cuenta ANTES de marcar aprobada: antes una
+            # cuenta borrada quedaba «aprobada» sin Pro, y un admin
+            # quedaba degradado a pro.
+            datos_prev = _leer_json("usuarios.json", {"usuarios": []})
+            reg_prev = next((u for u in datos_prev["usuarios"]
+                             if u.get("usuario") == usuario), None)
+            if not reg_prev:
+                falta_cuenta = True
+            elif reg_prev.get("rol") == "admin":
+                return False, "la cuenta administradora no se degrada a Pro"
+            if falta_cuenta:
+                return False, "la cuenta ya no existe"
         sol["estado"] = "aprobada" if aprobar else "rechazada"
         sol["resuelta"] = time.time()
         sol["admin"] = admin
@@ -1215,12 +1263,18 @@ def pro_aviso_registrar(usuario, enviado):
 # Revocación de sesiones (v2.5.0)
 # ──────────────────────────────────────────────────────────────
 
-def revocar_sesiones(usuario, excepto=None):
-    """Deja sin valor todas las sesiones de la cuenta (`excepto` se conserva)."""
+def revocar_sesiones(usuario, excepto=None, usuario_id=None):
+    """Deja sin valor todas las sesiones de la cuenta (`excepto` se conserva).
+
+    Casa por nombre O por id interno: tras un renombrado, una sesión con el
+    nombre viejo también muere."""
     with _lock:
         sesiones = _leer_json("sesiones.json", {})
         restantes = {t: s for t, s in sesiones.items()
-                     if s.get("usuario") != usuario or t == excepto}
+                     if (s.get("usuario") != usuario
+                         and not (usuario_id
+                                  and s.get("usuario_id") == usuario_id))
+                     or t == excepto}
         if len(restantes) != len(sesiones):
             _guardar_json("sesiones.json", restantes)
 
@@ -1427,36 +1481,59 @@ def crear_usuario_externo(email, proveedor, sub, nombre=None):
 # ──────────────────────────────────────────────────────────────
 
 def generar_claves_pro(n=1, dias=365):
-    claves = _leer_json("claves_pro.json", {"claves": []})
-    nuevas = []
-    for _ in range(max(1, min(50, int(n)))):
-        clave = "LDS-" + secrets.token_hex(10).upper()
-        registro = {"clave": clave, "creada": time.strftime("%Y-%m-%d"),
-                    "usada_por": None, "usada_ts": None, "activa": True,
-                    "dias": int(dias)}
-        claves["claves"].append(registro)
-        nuevas.append(clave)
-    _guardar_json("claves_pro.json", claves)
-    return nuevas
+    with _lock:
+        claves = _leer_json("claves_pro.json", {"claves": []})
+        nuevas = []
+        for _ in range(max(1, min(50, int(n)))):
+            clave = "LDS-" + secrets.token_hex(10).upper()
+            registro = {"clave": clave, "creada": time.strftime("%Y-%m-%d"),
+                        "usada_por": None, "usada_ts": None, "activa": True,
+                        "dias": int(dias)}
+            claves["claves"].append(registro)
+            nuevas.append(clave)
+        _guardar_json("claves_pro.json", claves)
+        return nuevas
 
 
 def activar_pro(usuario, clave):
-    claves = _leer_json("claves_pro.json", {"claves": []})
-    reg = next((c for c in claves["claves"]
-                if c.get("clave") == clave and c.get("activa")), None)
-    if not reg:
-        return "clave no válida o ya usada"
-    reg["activa"] = False
-    reg["usada_por"] = usuario
-    reg["usada_ts"] = time.time()
-    _guardar_json("claves_pro.json", claves)
+    """Activa una clave Pro. Devuelve motivo de error o None.
+
+    Auditoria 2026-12-23: todo bajo el mismo candado y la clave solo se
+    consume si la cuenta existe, está activa y no es admin. Antes un
+    invitado quemaba la clave y la ruta petaba con 500, y un admin que
+    activaba una clave quedaba degradado a pro. La vigencia se SUMA a la
+    que quede (renovar no pierde días)."""
     with _lock:
         datos = _leer_json("usuarios.json", {"usuarios": []})
-        for u in datos["usuarios"]:
-            if u.get("usuario") == usuario:
-                u["rol"] = "pro"
-                u["pro_hasta"] = time.time() + 86400 * int(reg.get("dias", 365))
-                break
+        u = next((x for x in datos["usuarios"]
+                  if x.get("usuario") == usuario), None)
+        if not u:
+            return "la cuenta ya no existe"
+        if u.get("rol") == "admin":
+            return "la cuenta administradora no necesita Pro"
+        if u.get("estado") != "activo":
+            return "la cuenta está bloqueada"
+        claves = _leer_json("claves_pro.json", {"claves": []})
+        reg = next((c for c in claves["claves"]
+                    if hmac.compare_digest(str(c.get("clave") or ""),
+                                           str(clave or ""))
+                    and c.get("activa")), None)
+        if not reg:
+            return "clave no válida o ya usada"
+        reg["activa"] = False
+        reg["usada_por"] = usuario
+        reg["usada_ts"] = time.time()
+        _guardar_json("claves_pro.json", claves)
+        ahora = time.time()
+        try:
+            hasta = float(u.get("pro_hasta") or 0)
+        except (TypeError, ValueError):
+            hasta = 0.0
+        if hasta < ahora:
+            hasta = ahora
+            u["pro_desde"] = ahora
+        u["rol"] = "pro"
+        u["pro_hasta"] = hasta + 86400 * int(reg.get("dias", 365))
         _guardar_json("usuarios.json", datos)
     return None
 
@@ -1479,6 +1556,58 @@ def fijar_groq_clave(clave):
     else:
         cfg.pop("groq_api_key", None)
     _guardar_json("config_ia.json", cfg, modo=0o600)
+
+
+def purgar_datos_cuenta(usuario):
+    """Borra los datos de cuenta que van por NOMBRE (auditoria 2026-12-23).
+
+    Sin esto, borrar una cuenta y recrear el mismo nombre heredaba
+    solicitudes Pro, avisos, vinculaciones OAuth y recuperaciones del
+    anterior. Los eventos de seguridad se conservan (son el registro del
+    admin, no datos del usuario)."""
+    with _lock:
+        d = _solicitudes()
+        d["solicitudes"] = [s for s in d["solicitudes"]
+                            if s.get("usuario") != usuario]
+        _guardar_solicitudes(d)
+        a = _avisos_pro()
+        a["avisos"] = [x for x in a["avisos"] if x.get("usuario") != usuario]
+        _guardar_json("avisos_pro.json", a)
+        v = _vinculaciones()
+        for proveedor in v:
+            v[proveedor] = {sub: u for sub, u in v[proveedor].items()
+                            if u != usuario}
+        _guardar_json("vinculaciones.json", v)
+        rec = _recuperaciones()
+        rec = {h: r for h, r in rec.items() if r.get("usuario") != usuario}
+        _guardar_recuperaciones(rec)
+
+
+def migrar_nombre_datos(viejo, nuevo):
+    """Apunta al nombre nuevo los datos de cuenta que van por nombre."""
+    if not viejo or viejo == nuevo:
+        return
+    with _lock:
+        d = _solicitudes()
+        for s in d["solicitudes"]:
+            if s.get("usuario") == viejo:
+                s["usuario"] = nuevo
+        _guardar_solicitudes(d)
+        a = _avisos_pro()
+        for x in a["avisos"]:
+            if x.get("usuario") == viejo:
+                x["usuario"] = nuevo
+        _guardar_json("avisos_pro.json", a)
+        rec = _recuperaciones()
+        for r in rec.values():
+            if r.get("usuario") == viejo:
+                r["usuario"] = nuevo
+        _guardar_recuperaciones(rec)
+        claves = _leer_json("claves_pro.json", {"claves": []})
+        for c in claves.get("claves", []):
+            if c.get("usada_por") == viejo:
+                c["usada_por"] = nuevo
+        _guardar_json("claves_pro.json", claves)
 
 
 def resumen_usuarios():

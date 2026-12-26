@@ -33,12 +33,14 @@ _PERFILES = {
            "con","no","una","su","para","es","al","lo","como","mas","pero","sus",
            "le","ya","o","este","si","porque","esta","entre","cuando","muy",
            "sin","embargo","tambien","hasta","hay","donde","quien","desde",
-           "todo","ella","ellos","eso","esa","casa","veces","mucho","aire"},
+           "todo","ella","ellos","eso","esa","casa","veces","mucho","aire",
+           "ha","han","he","has","hemos"},
     "ca": {"de","la","que","el","en","i","a","els","es","del","les","un","per",
            "amb","no","una","se","sa","al","com","més","però","els","les",
            "hi","ha","fet","tot","aquesta","això","on","qui","des","amb",
            "molt","cada","sense","també","fins","hi","era","són","està",
-           "pareix","gran","recordava","molts","seu","seva","finestres","eren"},
+           "pareix","gran","recordava","molts","seu","seva","finestres","eren",
+           "va","van","vaig","vas","vam","vau","demà","llavors","després"},
     "en": {"the","of","and","a","to","in","is","you","that","it","he","was",
            "for","on","are","as","with","his","they","I","at","be","this",
            "have","from","or","one","had","by","word","but","not","what","all",
@@ -94,7 +96,10 @@ _COBERTURA = {
     "de": "ninguna", "eu": "ninguna",
 }
 
-_PALABRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+")
+# Incluye las vocales graves y la ç del catalán: sin ellas «demà» se
+# partía en «dem» y «gràcies» en «gr»+«cies» (mismo defecto ya corregido
+# en correccion._palabras).
+_PALABRA = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]+")
 
 # ── Unidades estructurales ─────────────────────────────────────────────────
 # El orden importa: se prueba de más específico a más general.

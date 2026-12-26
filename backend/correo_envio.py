@@ -25,9 +25,10 @@ Decisiones que aquí se cumplen, todas del encargo o pedidas por el propietario:
     el motivo y la cuenta real de enviados.
 
 Coste 0: usa el SMTP que el propietario ya tiene configurado
-(`pruebas@example.test`), sin servicios de pago.
+(`detect.studio.pro@gmail.com`), sin servicios de pago.
 """
 
+import hmac
 import os
 import re
 import secrets
@@ -370,7 +371,7 @@ def baja_por_token(token, idioma_pagina="es"):
     with lds_auth._lock:
         datos = _leer_bajas()
         for usuario, entrada in datos.items():
-            if entrada.get("token") == token:
+            if entrada.get("token") and hmac.compare_digest(str(entrada["token"]), str(token)):
                 entrada["baja"] = True
                 _guardar_bajas(datos)
                 marcado = usuario
@@ -391,7 +392,7 @@ def alta_por_token(token, idioma_pagina="es"):
     with lds_auth._lock:
         datos = _leer_bajas()
         for usuario, entrada in datos.items():
-            if entrada.get("token") == token:
+            if entrada.get("token") and hmac.compare_digest(str(entrada["token"]), str(token)):
                 entrada["baja"] = False
                 _guardar_bajas(datos)
                 marcado = usuario
@@ -418,6 +419,26 @@ def reactivar(usuario):
     return False
 
 
+def quitar_usuario(usuario):
+    """Borra la entrada de baja (cuenta eliminada: el nombre recreado no
+    debe heredar ni la baja ni el token del anterior)."""
+    import auth as lds_auth
+    with lds_auth._lock:
+        datos = _leer_bajas()
+        if datos.pop(str(usuario or ""), None) is not None:
+            _guardar_bajas(datos)
+
+
+def migrar_usuario(viejo, nuevo):
+    """La baja y su token siguen a la cuenta renombrada."""
+    import auth as lds_auth
+    with lds_auth._lock:
+        datos = _leer_bajas()
+        if viejo in datos and nuevo not in datos:
+            datos[nuevo] = datos.pop(viejo)
+            _guardar_bajas(datos)
+
+
 def listar_bajas():
     """Usuarios que han pedido no recibir avisos."""
     return sorted(u for u, e in _leer_bajas().items() if e.get("baja"))
@@ -425,7 +446,7 @@ def listar_bajas():
 
 def usuario_por_token(token):
     for usuario, entrada in _leer_bajas().items():
-        if entrada.get("token") and entrada["token"] == str(token or ""):
+        if entrada.get("token") and hmac.compare_digest(str(entrada["token"]), str(token or "")):
             return usuario
     return None
 
@@ -477,8 +498,12 @@ def pendientes(plantilla, usuario="", hora_inicio="", hora_fin="", zona=""):
 def _escapar(t):
     """HTML escapado: el cuerpo lo escribe el administrador, pero un correo
     con una etiqueta colada no debe ejecutarse en el cliente de nadie."""
+    # Cometes incloses: el text va també dins d'atributs href/src
+    # (auditoria 2026-12-23: sense escapar-les, un enllaç amb cometes
+    # injectava onclick/onerror a la prèvia de l'admin).
     return (str(t or "").replace("&", "&amp;").replace("<", "&lt;")
-            .replace(">", "&gt;"))
+            .replace(">", "&gt;").replace('"', "&quot;")
+            .replace("'", "&#39;"))
 def html_correo(cuerpo, idioma="es", enlace_baja="", logo_url="", asunto=""):
     """HTML del correo: formato profesional con los colores de la app.
 
@@ -548,13 +573,23 @@ def html_correo(cuerpo, idioma="es", enlace_baja="", logo_url="", asunto=""):
 # ──────────────────────────────────────────────────────────────────────────────
 #  Envío (SMTP del propietario; nunca se inventa un envío)
 # ──────────────────────────────────────────────────────────────────────────────
+def _puerto_seguro(valor):
+    """Puerto SMTP o 587: un valor corrupto en disco no debe tumbar con
+    500 todas las rutas que leen la config (auditoria 2026-12-23)."""
+    try:
+        p = int(valor)
+    except (TypeError, ValueError):
+        return 587
+    return p if 1 <= p <= 65535 else 587
+
+
 def _smtp_config():
     import auth as lds_auth
     c = lds_auth._leer_json("config_ia.json", {})
     return {
         "activo": bool(c.get("smtp_activo")),
         "host": str(c.get("smtp_host") or ""),
-        "puerto": int(c.get("smtp_puerto") or 587),
+        "puerto": _puerto_seguro(c.get("smtp_puerto")),
         "usuario": str(c.get("smtp_usuario") or ""),
         "contrasena": str(c.get("smtp_contrasena") or ""),
         "desde": str(c.get("smtp_desde") or ""),
@@ -638,7 +673,7 @@ def enviar_a(destinatarios, asunto, cuerpo, idioma="es", base="",
             msg = EmailMessage(policy=_POLITICA_SIN_ENVOLTORIO)
             msg["From"] = _remitente_visible(cfg)
             # v3.20.20 · el remitente NO debe recibir copia (medido: el RCPT TO
-            # entregaba también a pruebas@example.test, así que con 100
+            # entregaba también a detect.studio.pro@gmail.com, así que con 100
             # usuarios esa cuenta recibía 100 correos). Se manda SOLO al
             # destinatario, en CCO; el «Para» que ve el lector es su propia
             # dirección, no la de nadie más.
@@ -666,7 +701,9 @@ def enviar_a(destinatarios, asunto, cuerpo, idioma="es", base="",
             msg.set_content(texto)
             msg.add_alternative(html, subtype="html")
             try:
-                conex.send_message(msg)
+                # to_addrs explícito: To+Bcc a la misma dirección generaba
+                # dos RCPT TO (entrega duplicada según servidor).
+                conex.send_message(msg, to_addrs=[correo])
                 resumen["enviados"] += 1
                 import auth as lds_auth
                 lds_auth._evento("correo_admin_enviado", usuario)

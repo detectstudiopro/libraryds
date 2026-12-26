@@ -24,16 +24,102 @@ Este módulo NO hace peticiones de red: resuelve qué intentar y en qué orden.
 La ejecución vive en `/consultar` (app.py), que ya conoce a sus motores.
 """
 
-PROVEEDORES_CONOCIDOS = ("freellmapi", "groq", "local")
-CADENA_POR_OMISION = ("freellmapi", "groq", "local")
+import os
+
+PROVEEDORES_CONOCIDOS = (
+    "freeinference",
+    "runcomputer",
+    "freellmapi",
+    "groq",
+    "local",
+)
+CADENA_POR_OMISION = (
+    "freeinference",
+    "runcomputer",
+    "freellmapi",
+    "groq",
+    "local",
+)
 
 
 def _cfg():
     try:
         import auth as lds_auth
+
         return lds_auth._leer_json("config_ia.json", {}) or {}
     except Exception:
         return {}
+
+
+def _clave_freeinference():
+    """Clave de FreeInference: fichero de secretos del servidor (0600) o la
+    guardada en config_ia.json. Ruta configurable con `freeinference_key_path`."""
+    cfg = _cfg()
+    ruta = str(cfg.get("freeinference_key_path") or "secrets/freeinference-api-key")
+    try:
+        import flm_admin
+
+        base = flm_admin.dir_datos()
+        with open(os.path.join(base, ruta), "r", encoding="utf-8") as f:
+            k = f.read().strip()
+            if k:
+                return k
+    except Exception:
+        pass
+    return str(cfg.get("freeinference_api_key") or "") or None
+
+
+def _url_freeinference():
+    cfg = _cfg()
+    return (
+        str(cfg.get("freeinference_url") or "") or "https://freeinference.org/v1"
+    ).rstrip("/")
+
+
+def _modelo_freeinference():
+    cfg = _cfg()
+    return str(cfg.get("freeinference_modelo") or "").strip() or "glm-5.3-flash"
+
+
+def _clave_runcomputer():
+    """Clave de Runcomputer: fichero de secretos del servidor (0600) o la
+    guardada en config_ia.json. Ruta configurable con `runcomputer_key_path`."""
+    cfg = _cfg()
+    ruta = str(cfg.get("runcomputer_key_path") or "secrets/runcomputer-api-key")
+    try:
+        import flm_admin
+
+        base = flm_admin.dir_datos()
+        with open(os.path.join(base, ruta), "r", encoding="utf-8") as f:
+            k = f.read().strip()
+            if k:
+                return k
+    except Exception:
+        pass
+    return str(cfg.get("runcomputer_api_key") or "") or None
+
+
+def _url_runcomputer():
+    cfg = _cfg()
+    return (
+        str(cfg.get("runcomputer_url") or "") or "https://api.runcomputer.id/v1"
+    ).rstrip("/")
+
+
+def _modelo_runcomputer():
+    """Modelo gratuito por omisión (medido: 0 $, visión y tools)."""
+    cfg = _cfg()
+    return (
+        str(cfg.get("runcomputer_modelo") or "").strip() or "deepseek-v4.1-flash-1017"
+    )
+
+
+def _modelo_runcomputer_largo():
+    """Modelo para contextos enormes: SubQ Savant (4M de tokens, 0 $)."""
+    cfg = _cfg()
+    return (
+        str(cfg.get("runcomputer_modelo_largo") or "").strip() or "subq-savant-1.4-free"
+    )
 
 
 def cadena_configurada():
@@ -57,6 +143,7 @@ def fijar_cadena(orden):
         # lista vacía (o basura): es un error de cliente, no una decisión de
         # administración; se vuelve a la cadena por omisión.
         import auth as lds_auth
+
         cfg = lds_auth._leer_json("config_ia.json", {}) or {}
         cfg["ia_cadena"] = list(CADENA_POR_OMISION)
         lds_auth._guardar_json("config_ia.json", cfg)
@@ -71,6 +158,7 @@ def fijar_cadena(orden):
     if "local" not in sin_duplicados:
         sin_duplicados.append("local")
     import auth as lds_auth
+
     cfg = lds_auth._leer_json("config_ia.json", {}) or {}
     cfg["ia_cadena"] = sin_duplicados
     lds_auth._guardar_json("config_ia.json", cfg)
@@ -81,8 +169,15 @@ def activos():
     """Qué miembros de la cadena pueden intentarse HOY (sin hacer red)."""
     cfg = _cfg()
     import flm_admin
+
     flm_habilitado = bool(cfg.get("flm_activo", True))
+    fi_activo = bool(cfg.get("freeinference_activo", True)) and bool(
+        _clave_freeinference()
+    )
+    rc_activo = bool(cfg.get("runcomputer_activo", True)) and bool(_clave_runcomputer())
     return {
+        "freeinference": fi_activo,
+        "runcomputer": rc_activo,
         "freellmapi": flm_habilitado and bool(flm_admin.token_unificado()),
         "groq": bool(cfg.get("groq_activo", True)),
         "local": True,
@@ -112,10 +207,25 @@ def resumen():
     """Estado de la cadena para «Control de IA» (sin secretos)."""
     cfg = _cfg()
     import flm_admin
+
     asig = cfg.get("flm_asignacion")
     return {
         "orden": cadena_configurada(),
         "intenta": a_intentar(usar_groq=True),
+        "freeinference": {
+            "activo": bool(cfg.get("freeinference_activo", True)),
+            "clave": bool(_clave_freeinference()),
+            "url": _url_freeinference(),
+            "modelo": _modelo_freeinference(),
+        },
+        "runcomputer": {
+            "activo": bool(cfg.get("runcomputer_activo", True)),
+            "clave": bool(_clave_runcomputer()),
+            "url": _url_runcomputer(),
+            "modelo": _modelo_runcomputer(),
+            "modelo_largo": _modelo_runcomputer_largo(),
+            "coste": 0,
+        },
         "freellmapi": {
             "activo": bool(cfg.get("flm_activo", True)),
             "url": flm_admin.base_url(),
@@ -136,6 +246,7 @@ def resumen():
 def _groq_clave():
     try:
         import auth as lds_auth
+
         return lds_auth.groq_clave()
     except Exception:
         return None

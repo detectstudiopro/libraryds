@@ -392,12 +392,15 @@ T = {
         "{n} segments appear more than once. It may be intentional (a "
         "leitmotif) or an oversight: review them."),
     "lit_legibilidad": (
-        "Legibilidad (Fernández-Huerta): {n}/100 ({nivel}). Mide sílabas "
-        "por palabra y frases por palabra; no valora la calidad literaria.",
-        "Llegibilitat (Fernández-Huerta): {n}/100 ({nivel}). Mesura síl·labes "
-        "per paraula i frases per paraula; no valora la qualitat literària.",
-        "Readability (Fernández-Huerta): {n}/100 ({nivel}). It measures "
-        "syllables per word and sentences per word; it does not judge literary "
+        "Legibilidad: {n}/100 ({nivel}). Fórmula según el idioma del "
+        "texto (Fernández-Huerta en español, Szigriszt-Pazos adaptada "
+        "en catalán, Flesch en inglés); no valora la calidad literaria.",
+        "Llegibilitat: {n}/100 ({nivel}). Fórmula segons l'idioma del "
+        "text (Fernández-Huerta en castellà, Szigriszt-Pazos adaptada "
+        "en català, Flesch en anglès); no valora la qualitat literària.",
+        "Readability: {n}/100 ({nivel}). Formula by text language "
+        "(Fernández-Huerta for Spanish, adapted Szigriszt-Pazos for "
+        "Catalan, Flesch for English); it does not judge literary "
         "quality."),
     "lit_mattr": (
         "Riqueza léxica (MATTR): {n}. Proporción de palabras distintas en "
@@ -646,9 +649,8 @@ T = {
     "lit_frecuencia_lbl": ("Frecuencia especialmente alta",
                            "Freqüència especialment alta",
                            "Especially high frequency"),
-    "lit_legibilidad_lbl": ("Legibilidad (Fernández-Huerta)",
-                            "Llegibilitat (Fernández-Huerta)",
-                            "Readability (Fernández-Huerta)"),
+    "lit_legibilidad_lbl": ("Legibilidad", "Llegibilitat",
+                            "Readability"),
     "lit_legibilidad_txt": (
         "Mide sílabas por palabra y frases por palabra; no valora la calidad "
         "literaria.",

@@ -227,7 +227,8 @@ def _puntos_actuales(idioma):
     except OSError:
         return []
     version = _version_actual()
-    puntos = _nov.puntos_version(changelog, version)
+    # solo_usuario: los puntos internos 🔧 no salen por correo a free/pro.
+    puntos = _nov.puntos_version(changelog, version, solo_usuario=True)
     if not puntos:
         return []
     if idioma in ("ca", "en"):
@@ -258,7 +259,7 @@ def destinatarios():
             if _ce.esta_en_baja(usuario):
                 continue
         except Exception:
-            pass                      # sin poder leer bajas: no se excluye
+            continue                  # fail-closed: sin leer bajas, no se escribe
         vistos.add(correo)
         salida.append({"usuario": usuario, "email": correo})
     return salida
@@ -356,6 +357,9 @@ def proximo(cfg, ahora=None):
     cand = (local + datetime.timedelta(
         days=max(int(cfg.get("cada", 7)), MIN_DIAS))).replace(
         hour=h, minute=m, second=0, microsecond=0, tzinfo=None)
+    # Puede quedar en el pasado si el servidor estuvo parado: entonces
+    # debe_enviar hace catch-up en la siguiente ronda (semántica de la
+    # batería pruebas_correo_auto).
     return _epoch(_utc_de_local(cand, u))
 
 
@@ -481,6 +485,18 @@ def ciclo(forzar=False):
         if not cfg.get("activo"):
             return {"envio": False,
                     "motivo": "está desactivado: actívalo antes de enviar"}
+        # «Enviar ahora» salta el calendario, NUNCA el suelo anti-spam ni
+        # reenvía la misma versión (auditoria 2026-12-23: antes se podía
+        # pulsar repetidamente y spamear a todos).
+        ultimo = float(cfg.get("ultimo_ts") or 0)
+        if ultimo and (ahora - ultimo) < MIN_ENTRE_ENVIOS:
+            return {"envio": False,
+                    "motivo": "suelo anti-spam: menos de un día desde el "
+                              "último envío"}
+        if cfg.get("version_enviada") \
+                and cfg.get("version_enviada") == _version_actual():
+            return {"envio": False,
+                    "motivo": "esta versión ya se envió por correo"}
 
     cand = _candado()
     if cand is None:

@@ -41,10 +41,27 @@ _MARCAS = {
 }
 
 # Palabras que no cuentan como repetición de contenido.
+# Incluye las clases cerradas ca/en: sin «va/van/els/per» un texto catalán
+# limpio salía con «repetición cercana» por el pasado perifrástico, y sin
+# «was/she/her» pasaba igual en inglés (medido 22/12/2026).
 _STOP = {"de", "la", "el", "y", "en", "los", "las", "un", "una", "que", "the",
          "and", "of", "to", "in", "is", "it", "a", "for", "on", "i", "és",
          "para", "con", "por", "su", "sus", "al", "del", "lo", "se", "le",
-         "les", "es", "son", "fue", "era", "han", "hay", "the", "with"}
+         "les", "es", "son", "fue", "era", "han", "hay", "with",
+         # català
+         "va", "van", "vaig", "vas", "vam", "vau", "els", "per", "amb",
+         "no", "si", "com", "quan", "què", "qui", "on", "hi", "ho", "en",
+         "ne", "em", "et", "ens", "us", "li", "són", "era", "eren",
+         "està", "estan", "ha", "he", "has", "hem", "heu", "molt",
+         "però", "també", "ja", "més", "tot", "tota", "tots", "totes",
+         # english
+         "was", "were", "she", "her", "he", "his", "they", "them",
+         "their", "at", "by", "not", "but", "had", "have", "has",
+         "will", "would", "could", "should", "an", "as", "be", "been",
+         "are", "am", "you", "we", "my", "me", "him", "us", "our",
+         "your", "this", "that", "there", "here", "when", "where",
+         "which", "who", "what", "how", "all", "any", "some", "into",
+         "from", "over", "under", "about", "after", "before"}
 
 _MIN_ADJETIVOS = 4        # adjetivos en una frase antes de señalar
 _VENTANA_REPETICION = 25  # palabras entre dos apariciones de la misma palabra
@@ -270,9 +287,10 @@ def _analizar_capitulo(texto, cid, titulo, idioma, hallazgos):
                                     texto, pos, idioma, tipo="revisar",
                                     gravedad="media"))
 
-    # 8) «dijo» muy repetido en un párrafo
+    # 8) «dijo» muy repetido en un párrafo (ca: «va dir»; en: «said»)
     for p, pos in _parrafos(texto):
-        if len(re.findall(r"\b(?:dijo|digué|deía)\b", p, re.I)) >= _MAX_DIJOS:
+        if len(re.findall(r"\b(?:dijo|digué|deía|said)\b|\bva dir\b",
+                          p, re.I)) >= _MAX_DIJOS:
             hallazgos.append(_nuevo("dijo_repetido", cid, titulo, texto, pos,
                                     idioma, tipo="revisar", gravedad="baja"))
 

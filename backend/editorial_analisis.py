@@ -78,112 +78,953 @@ def _cita(texto, inicio, largo=110):
 # ═══════════════════════════════════════════════════════════════════════
 #  CAPA 2 · LINGÜÍSTICA
 # ═══════════════════════════════════════════════════════════════════════
-# Morfología verbal del español (y de los idiomas latinos que comparten estas
-# terminaciones) para saber QUÉ hace el texto sin depender de listas de
-# palabras: tiempo verbal, modalidad, tipo de oración, densidad verbal.
+# Morfología verbal es/ca/en SIN listas de formas conjugadas exhaustivas:
+# raíz verbal conocida + desinencia válida para su conjugación. La comparación
+# CONSERVA los acentos (miró ≠ miro, cantà ≠ canta, cantaría ≠ cantaria):
+# normalizar sin acentos antes de buscar sufijos acentuados dejaba el
+# pretérito y el condicional a 0 en una novela en pasado (medido 22/12/2026).
+# Una raíz corta solo cuenta si lo que sigue es una desinencia verbal real:
+# «ca-» en cae/cayó sí, en casa/calle no; «v-» en vio/veía sí, en valor no;
+# «le-» en lee/leía sí, en letra/lejos no. Así se eliminan las raíces de
+# 1-2 letras que inflaban percepción/cognición/comunicación.
+#
+# Criterio de tiempos (honesto y declarado en los totales): solo se cuentan
+# formas IDENTIFICABLES (raíz+desinencia o forma irregular del lexicon).
+# El presente NO es el residual de los demás tiempos (antes participios e
+# infinitivos se publicaban como presente). Las desinencias ambiguas
+# es -amos/-imos (presente o pretérito: «hablamos», «vivimos») no se cuentan
+# en ningún tiempo. Un sustantivo acabado en -ó/-é/-í (dominó, café, maní)
+# no es un pretérito: exclusiones explícitas abajo.
 
-_TERMINACIONES = (
-    # (sufijo, tiempo/modo, peso)
-    ("arían", "condicional", 6), ("erían", "condicional", 6),
-    ("irían", "condicional", 6),
-    ("aría", "condicional", 5), ("ería", "condicional", 5),
-    ("iría", "condicional", 5),
-    ("aremos", "futuro", 6), ("eremos", "futuro", 6), ("iremos", "futuro", 6),
-    ("arán", "futuro", 5), ("erán", "futuro", 5), ("irán", "futuro", 5),
-    ("aré", "futuro", 4), ("eré", "futuro", 4), ("iré", "futuro", 4),
-    ("aba", "imperfecto", 4), ("ías", "imperfecto", 4),
-    ("ían", "imperfecto", 4), ("ábamos", "imperfecto", 6),
-    ("abais", "imperfecto", 5), ("aban", "imperfecto", 5),
-    ("ía", "imperfecto", 3), ("íamos", "imperfecto", 6),
-    ("íais", "imperfecto", 5), ("ían", "imperfecto", 5),
-    ("ste", "preterito", 4), ("imos", "preterito", 4),
-    ("ó", "preterito", 2), ("é", "preterito", 2),
-    ("aron", "preterito", 4), ("ieron", "preterito", 5),
-    ("ando", "gerundio", 5), ("iendo", "gerundio", 5),
-    ("ado", "participio", 4), ("ido", "participio", 3),
-    ("ar", "infinitivo", 3), ("er", "infinitivo", 3),
-    ("ir", "infinitivo", 3),
-)
+def _raices(conj, texto):
+    return {r: conj for r in texto.split()}
 
-# Verbos de MOVIMIENTO y CAMBIO reconocidos por su raíz, no por una lista de
-# formas conjugadas: la raíz es estable (corr-, lleg-, sal-, entr-, volv-…).
-_RAICES_MOVIMIENTO = (
-    "corr", "lleg", "sal", "entr", "volv", "sub", "baj", "ca", "cru",
-    "salt", "tir", "empuj", "golp", "luch", "persig", "escap", "ata",
-    "dispar", "hu", "march", "vuel", "desplaz", "acerc", "alej",
-    "levant", "sent", "tumb", "ech", "arranc", "deten", "avanz",
-    "retroced", "meters", "sacar", "pon", "quit", "alz", "gir",
-)
-_RAICES_CAMBIO = (
-    "cambi", "transform", "convert", "volv", "dej", "abandon", "romp",
-    "destru", "cre", "nac", "mor", "mat", "perd", "gan", "descubr",
-    "revel", "decid", "eleg", "acept", "rechaz", "entreg", "recib",
-)
-_RAICES_PERCEPCION = (
-    "mir", "v", "o", "observ", "contempl", "escuch", "o", "sent",
-    "toc", "olisq", "not", "percib", "distingu", "advert",
-)
-_RAICES_COGNICION = (
-    "pens", "sab", "cre", "record", "imagin", "comprend", "entend",
-    "dud", "pregunt", "reflexion", "supon", "consider", "analiz",
-    "calcul", "estudi", "investig",
-)
-_RAICES_AFECTO = (
-    "quer", "am", "odi", "tem", "sufr", "disfrut", "dese", "esper",
-    "alegr", "entristec", "enfad", "preocup", "sorprend", "conf",
-)
-_RAICES_COMUNICACION = (
-    "dij", "dic", "habl", "pregunt", "respond", "contest", "explic",
-    "cont", "narr", "susurr", "grit", "llam", "escrib", "le", "ped",
-    "orden", "prohib", "promet", "asegur", "neg",
-)
 
-# Modalidad de la oración (por marcas, no por palabras sueltas)
+# Raíces por clase semántica y conjugación (es: ar/er/ir · ca: ar/er/ir,
+# donde er cubre -er/-re: perdre, respondre, beure, escriure…).
+_RAICES_POR_CLASE = {
+    "movimiento": {
+        **_raices("ar", "camin lleg entr baj salt tir empuj escap atac "
+                        "dispar march acerc alej levant tumb ech arranc "
+                        "avanz sac alz gir regres arrib sort camin acost "
+                        "baix salt tir empent escap atac dispar marx "
+                        "acost alluny aixec tomb llanç arrenc avanç "
+                        "gir torn qued pass creu travess puj"),
+        **_raices("er", "volv corr mov cog met romp"),  # volv-: vuelve/volvía
+        **_raices("ir", "sub sal segu persig escap fug sort"),
+    },
+    "cambio": {
+        **_raices("ar", "cambi transform abandon dej quit tom llev port "
+                        "agaf deix tanc començ acab continu torn qued trenc canvi guany "
+                        "pass sembl falt import agrad gener caus provoc "
+                        "determin form constitu"),
+        **_raices("er", "volv perd gan nac romp destru convert"),
+        **_raices("ir", "convert destru mor decid eleg accept rebutj "
+                        "entreg recib sort"),
+    },
+    "percepcion": {
+        **_raices("ar", "mir observ contempl escolt toc not advert "
+                        "assenyal indic mostr"),
+        **_raices("er", "percib distingu advert"),
+        **_raices("ir", "sent percib distingu advert"),
+    },
+    "cognicion": {
+        **_raices("ar", "pens imagin dud pregunt reflexion consider "
+                        "analiz calcul estudi investig record oblid "
+                        "somi argument plante present interpret represent "
+                        "signific destac subratll subray observ"),
+        **_raices("er", "sab comprend entend supon conoc coneix"),
+        **_raices("ir", "sent decid"),
+    },
+    "afecto": {
+        **_raices("ar", "am odi disfrut dese esper alegr entristec "
+                        "enfad preocup estim desitj agrad dol"),
+        **_raices("er", "quer tem"),
+        **_raices("ir", "sent sufr"),
+    },
+    "comunicacion": {
+        **_raices("ar", "habl pregunt contest explic cont narr susurr "
+                        "grit llam orden promet asegur neg afirm anunci "
+                        "parl contest explic cont narr xiuxiuej crid "
+                        "deman orden promet assegur neg afirm anunci "
+                        "confess"),
+        **_raices("er", "respond promet"),
+        **_raices("ir", "escrib ped"),
+    },
+}
+# Correcciones de conjugación que el agrupamiento anterior simplifica:
+# la raíz compartida es/ca no siempre conjuga igual; se guarda por idioma
+# cuando difiere (sort- es ir en ca «sortir» y no existe en es, etc.).
+_RAICES_POR_CLASE["movimiento"].update(
+    {"volv": "er", "corr": "er", "sub": "ir", "sal": "ir", "segu": "ir",
+     "persig": "ir", "cog": "er", "met": "er", "romp": "er"})
+_RAICES_POR_CLASE["cambio"].update(
+    {"perd": "er", "gan": "ar", "nac": "er", "romp": "er",
+     "destru": "ir", "convert": "ir", "mor": "ir", "decid": "ir",
+     "eleg": "ir", "recib": "ir", "entreg": "ar", "accept": "ar",
+     "rebutj": "ar", "abandon": "ar", "dej": "ar", "quit": "ar",
+     "tom": "ar", "llev": "ar", "port": "ar", "agaf": "ar",
+     "deix": "ar", "tanc": "ar", "comenc": "ar", "acab": "ar",
+     "continu": "ar", "torn": "ar", "qued": "ar", "pass": "ar",
+     "sembl": "ar", "falt": "ar", "import": "ar", "agrad": "ar"})
+_RAICES_POR_CLASE["percepcion"].update(
+    {"sent": "ir", "percib": "ir", "distingu": "ir", "advert": "ir",
+     "escolt": "ar", "toc": "ar", "not": "ar"})
+_RAICES_POR_CLASE["cognicion"].update(
+    {"sab": "er", "comprend": "er", "entend": "er", "supon": "er",
+     "conoc": "er", "sent": "ir", "decid": "ir"})
+_RAICES_POR_CLASE["afecto"].update(
+    {"quer": "er", "tem": "er", "sent": "ir", "sufr": "ir",
+     "estim": "ar", "desitj": "ar"})
+_RAICES_POR_CLASE["comunicacion"].update(
+    {"respond": "er", "promet": "er", "escrib": "ir", "ped": "ir",
+     "escriv": "ir",
+     "compt": "ar", "confes": "ar", "confies": "ar", "truc": "ar"})
+_RAICES_POR_CLASE["movimiento"].update(
+    {"acost": "ar", "despert": "ar", "persigu": "ir", "atravess": "ar",
+     "travess": "ar", "llanç": "ar", "avanç": "ar"})
+_RAICES_POR_CLASE["cambio"].update(
+    {"cerr": "ar", "trenc": "ar", "canvi": "ar", "guany": "ar",
+     "naix": "ir", "pren": "er", "reb": "er", "tri": "ar",
+     "acept": "ar", "rechaz": "ar", "pas": "ar", "començ": "ar"})
+_RAICES_POR_CLASE["percepcion"].update(
+    {"escuch": "ar", "señal": "ar", "perceb": "er", "disting": "ir",
+     "sient": "ir",
+     "adviert": "ir"})
+_RAICES_POR_CLASE["cognicion"].update(
+    {"dubt": "ar", "analitz": "ar", "olvid": "ar", "soñ": "ar",
+     "sosten": "ir",
+     "plantej": "ar", "compren": "er", "supos": "ar"})
+_RAICES_POR_CLASE["afecto"].update(
+    {"bes": "ar", "abraz": "ar", "acarici": "ar", "gaud": "ir",
+     "sonrí": "ir",
+     "entrist": "ir", "sonre": "ir", "re": "ir", "dol": "er"})
+
+# Raíces generales (sin clase semántica) para reconocer tiempos: verbos
+# frecuentes de narración y de ensayo en es/ca. Sin esto, el presente de
+# «analiza/sostiene/muestra» o de «treballa/menja» quedaría a 0.
+_RAICES_GENERALES = {
+    **_raices("ar", "trabaj estudi busc encontr esper record olvid "
+                    "imagin llor bes abraz toc dej tom llev quit cerr "
+                    "empez termin continu regres qued pas result "
+                    "necesit intent trat logr permit evit acept rechaz "
+                    "entreg señal indic mostr enseñ aprend bail cant "
+                    "jug compr vend mir camin habl pens sent llev "
+                    "treball estudi busc trob esper record oblid "
+                    "imagin plor abraç toc agaf deix port pos tanc "
+                    "començ acab continu torn qued pass sembl falt "
+                    "import agrad necessit intent aconsegu evit "
+                    "accept rebutj entreg assenyal indic mostr enseny "
+                    "menj llev busc trob esper somi tri crid deman "
+                    "argument plante present demostr prov destac "
+                    "subratll subray observ interpret represent "
+                    "signific implic facilit dificult gener caus "
+                    "provoc afect determin defin caracteriz consist "
+                    "form proporcion aport compr ven ball cant jug "
+                    "mir parl pens sent port"),
+    **_raices("er", "com beb ten ven pon tra hac dec pod quer sab "
+                    "conoc parec exist sosten propon ofrec conten "
+                    "depend pertenec volv corr cog met romp perd "
+                    "comprend entend supon respond promet"),
+    **_raices("ir", "viv escrib dorm sent sal ven segu ped serv vest "
+                    "re sonre o le recib decid eleg descubr convert "
+                    "destru mor exist influ constitu contribu sort "
+                    "lleg segu decid advert aconsegu serv vest repet "
+                    "prefer ofer pat"),
+}
+_RAICES_GENERALES.update(
+    {"encontr": "ar", "cerr": "ar", "empez": "ar", "señal": "ar",
+     "enseñ": "ar", "aprend": "er", "vend": "er", "com": "er",
+     "beb": "er", "ten": "er", "ven": "ir", "pon": "er", "tra": "er",
+     "hac": "er", "dec": "ir", "pod": "er", "quer": "er", "sab": "er",
+     "conoc": "er", "parec": "er", "exist": "ir", "sosten": "er",
+     "propon": "er", "ofrec": "er", "conten": "er", "depend": "er",
+     "pertenec": "er", "viv": "ir", "escrib": "ir", "dorm": "ir",
+     "sent": "ir", "sal": "ir", "segu": "ir", "ped": "ir",
+     "serv": "ir", "vest": "ir", "recib": "ir", "decid": "ir",
+     "eleg": "ir", "descubr": "ir", "convert": "ir", "destru": "ir",
+     "mor": "ir", "influ": "ir", "constitu": "ir", "contribu": "ir",
+     "lleg": "ir", "advert": "ir", "aconsegu": "ir", "repet": "ir",
+     "prefer": "ir", "ofer": "ir", "pat": "ir", "sort": "ir",
+     "menj": "ar", "abraç": "ar", "agaf": "ar", "deix": "ar",
+     "pos": "ar", "tanc": "ar", "comenc": "ar", "necessit": "ar",
+     "rebutj": "ar", "assenyal": "ar", "enseny": "ar", "somi": "ar",
+     "tri": "ar", "crid": "ar", "deman": "ar", "subratll": "ar",
+     "caracteriz": "ar", "proporcion": "ar", "compr": "ar",
+     "ven": "ir", "ball": "ar", "cant": "ar", "jug": "ar"})
+
+# Todas las raíces conocidas: raíz -> conjugación. Las de clase mandan.
+_RAICES_TODAS = dict(_RAICES_GENERALES)
+for _clase, _d in _RAICES_POR_CLASE.items():
+    _RAICES_TODAS.update(_d)
+# Raíces con cambio vocálico (piensa, vuelve, duerme, quiere…): la raíz
+# de presente no es la de infinitivo, pero la desinencia sí es regular.
+_RAICES_TODAS.update({
+    "piens": "ar", "cuent": "ar", "encuentr": "ar", "recuerd": "ar",
+    "sueñ": "ar", "cier": "ar", "cierr": "ar", "empiez": "ar",
+    "despiert": "ar", "acuest": "ar", "sient": "ar", "vuelv": "er",
+    "pued": "er", "quier": "er", "tien": "er", "vien": "ir",
+    "duerm": "ir", "sigu": "ir", "pid": "ir", "elig": "ir",
+    "sirv": "ir", "vist": "ir", "repit": "ir", "prefier": "ir",
+    "sostien": "er", "propon": "er", "contien": "er", "detien": "er",
+    "permit": "ir", "defin": "ir", "consist": "ir", "sient": "ir",
+    "mur": "ir", "adviert": "ir", "caracteritz": "ar", "descobr": "ir",
+    "persigu": "ir", "consigu": "ir", "distingu": "ir",
+    "conviert": "ir", "muer": "ir", "pierd": "er", "entiend": "er",
+    "nieg": "ar", "jueg": "ar", "muestr": "ar", "demuestr": "ar",
+    "prueb": "ar", "comprueb": "ar", "suel": "er", "muev": "er",
+    "duele": "er", "duel": "er", "sonrí": "ir", "rí": "ir",
+    "confí": "ar", "continu": "ar", "enví": "ar", "varí": "ar",
+    "golpe": "ar", "dese": "ar", "emple": "ar", "pase": "ar",
+    "cre": "ar", "le": "er", "ve": "er", "ca": "er", "tra": "er",
+    "o": "ir", "hu": "ir", "am": "ar", "bes": "ar", "cont": "ar",
+    "pens": "ar", "mir": "ar", "habl": "ar", "camin": "ar",
+    "lleg": "ar", "entr": "ar", "parl": "ar", "arrib": "ar",
+    "treball": "ar", "menj": "ar", "estim": "ar", "lleg": "ir",
+})
+# «lleg-» es ar en es (llega) e ir en ca (llegeix): se resuelve por la
+# desinencia (-a/-aba/-ó es · -eix/-ia/-í ca) en _tiempo_por_raiz.
+
+# Desinencia -> tiempo, por idioma y conjugación. Solo desinencias que
+# identifican el tiempo sin ambigüedad grave.
+_DESINENCIAS = {
+    ("es", "ar"): {
+        "o": "presente", "as": "presente", "a": "presente",
+        "áis": "presente", "an": "presente",
+        "é": "preterito", "aste": "preterito", "ó": "preterito",
+        "asteis": "preterito", "aron": "preterito",
+        "aba": "imperfecto", "abas": "imperfecto",
+        "ábamos": "imperfecto", "abais": "imperfecto",
+        "aban": "imperfecto",
+        "aré": "futuro", "arás": "futuro", "ará": "futuro",
+        "aremos": "futuro", "aréis": "futuro", "arán": "futuro",
+        "aría": "condicional", "arías": "condicional",
+        "aríamos": "condicional", "aríais": "condicional",
+        "arían": "condicional",
+        "ando": "gerundio", "ado": "participio", "ada": "participio",
+        "ados": "participio", "adas": "participio", "ar": "infinitivo",
+        "e": "subjuntivo", "es": "subjuntivo", "emos": "subjuntivo",
+        "éis": "subjuntivo", "en": "subjuntivo",
+        "ara": "subjuntivo", "aras": "subjuntivo",
+        "áramos": "subjuntivo", "arais": "subjuntivo",
+        "aran": "subjuntivo", "ase": "subjuntivo",
+        "ases": "subjuntivo", "ásemos": "subjuntivo",
+        "aseis": "subjuntivo", "asen": "subjuntivo",
+    },
+    ("es", "er"): {
+        "o": "presente", "es": "presente", "e": "presente",
+        "emos": "presente", "éis": "presente", "en": "presente",
+        "í": "preterito", "iste": "preterito", "ió": "preterito",
+        "isteis": "preterito", "ieron": "preterito",
+        "ía": "imperfecto", "ías": "imperfecto",
+        "íamos": "imperfecto", "íais": "imperfecto",
+        "ían": "imperfecto",
+        "eré": "futuro", "erás": "futuro", "erá": "futuro",
+        "eremos": "futuro", "eréis": "futuro", "erán": "futuro",
+        "ería": "condicional", "erías": "condicional",
+        "eríamos": "condicional", "eríais": "condicional",
+        "erían": "condicional",
+        "iendo": "gerundio", "ido": "participio", "ida": "participio",
+        "idos": "participio", "idas": "participio", "er": "infinitivo",
+        "a": "subjuntivo", "as": "subjuntivo", "amos": "subjuntivo",
+        "áis": "subjuntivo", "an": "subjuntivo",
+        "iera": "subjuntivo", "ieras": "subjuntivo",
+        "iéramos": "subjuntivo", "ierais": "subjuntivo",
+        "ieran": "subjuntivo", "iese": "subjuntivo",
+        "ieses": "subjuntivo", "iésemos": "subjuntivo",
+        "ieseis": "subjuntivo", "iesen": "subjuntivo",
+    },
+    ("es", "ir"): {
+        "o": "presente", "es": "presente", "e": "presente",
+        "ís": "presente", "en": "presente",
+        "í": "preterito", "iste": "preterito", "ió": "preterito",
+        "isteis": "preterito", "ieron": "preterito",
+        "ía": "imperfecto", "ías": "imperfecto",
+        "íamos": "imperfecto", "íais": "imperfecto",
+        "ían": "imperfecto",
+        "iré": "futuro", "irás": "futuro", "irá": "futuro",
+        "iremos": "futuro", "iréis": "futuro", "irán": "futuro",
+        "iría": "condicional", "irías": "condicional",
+        "iríamos": "condicional", "iríais": "condicional",
+        "irían": "condicional",
+        "iendo": "gerundio", "ido": "participio", "ida": "participio",
+        "idos": "participio", "idas": "participio", "ir": "infinitivo",
+        "a": "subjuntivo", "as": "subjuntivo", "amos": "subjuntivo",
+        "áis": "subjuntivo", "an": "subjuntivo",
+        "iera": "subjuntivo", "ieras": "subjuntivo",
+        "iéramos": "subjuntivo", "ierais": "subjuntivo",
+        "ieran": "subjuntivo", "iese": "subjuntivo",
+        "ieses": "subjuntivo", "iésemos": "subjuntivo",
+        "ieseis": "subjuntivo", "iesen": "subjuntivo",
+    },
+    ("ca", "ar"): {
+        "o": "presente", "es": "presente", "a": "presente",
+        "em": "presente", "eu": "presente", "en": "presente",
+        "í": "preterito", "ares": "preterito", "à": "preterito",
+        "àrem": "preterito", "àreu": "preterito",
+        "aren": "preterito",
+        "ava": "imperfecto", "aves": "imperfecto",
+        "àvem": "imperfecto", "àveu": "imperfecto",
+        "aven": "imperfecto",
+        "aré": "futuro", "aràs": "futuro", "arà": "futuro",
+        "arem": "futuro", "areu": "futuro", "aran": "futuro",
+        "aria": "condicional", "aries": "condicional",
+        "aríem": "condicional", "aríeu": "condicional",
+        "arien": "condicional",
+        "ant": "gerundio", "at": "participio", "ada": "participio",
+        "ats": "participio", "ades": "participio", "ar": "infinitivo",
+        "i": "subjuntivo", "is": "subjuntivo", "in": "subjuntivo",
+        "és": "subjuntivo", "essis": "subjuntivo",
+        "éssim": "subjuntivo", "éssiu": "subjuntivo",
+        "essin": "subjuntivo",
+    },
+    ("ca", "er"): {
+        "o": "presente", "s": "presente", "em": "presente",
+        "eu": "presente", "en": "presente",
+        "í": "preterito", "eres": "preterito", "é": "preterito",
+        "érem": "preterito", "éreu": "preterito",
+        "eren": "preterito",
+        "ia": "imperfecto", "ies": "imperfecto",
+        "íem": "imperfecto", "íeu": "imperfecto",
+        "ien": "imperfecto",
+        "ré": "futuro", "ràs": "futuro", "rà": "futuro",
+        "rem": "futuro", "reu": "futuro", "ran": "futuro",
+        "ria": "condicional", "ries": "condicional",
+        "ríem": "condicional", "ríeu": "condicional",
+        "rien": "condicional",
+        "ent": "gerundio", "ut": "participio", "uda": "participio",
+        "uts": "participio", "udes": "participio", "re": "infinitivo",
+        "i": "subjuntivo", "is": "subjuntivo", "in": "subjuntivo",
+        "és": "subjuntivo", "essis": "subjuntivo",
+        "éssim": "subjuntivo", "éssiu": "subjuntivo",
+        "essin": "subjuntivo",
+    },
+    ("ca", "ir"): {
+        "o": "presente", "es": "presente", "e": "presente",
+        "im": "presente", "iu": "presente", "en": "presente",
+        "eixo": "presente", "eixes": "presente", "eix": "presente",
+        "eixem": "presente", "eixeu": "presente",
+        "eixen": "presente",
+        "í": "preterito", "ires": "preterito",
+        "írem": "preterito", "íreu": "preterito",
+        "iren": "preterito",
+        "ia": "imperfecto", "ies": "imperfecto",
+        "íem": "imperfecto", "íeu": "imperfecto",
+        "ien": "imperfecto",
+        "iré": "futuro", "iràs": "futuro", "irà": "futuro",
+        "irem": "futuro", "ireu": "futuro", "iran": "futuro",
+        "iria": "condicional", "iries": "condicional",
+        "iríem": "condicional", "iríeu": "condicional",
+        "irien": "condicional",
+        "int": "gerundio", "it": "participio", "ida": "participio",
+        "its": "participio", "ides": "participio", "ir": "infinitivo",
+        "i": "subjuntivo", "is": "subjuntivo", "in": "subjuntivo",
+        "ís": "subjuntivo", "issis": "subjuntivo",
+        "íssim": "subjuntivo", "íssiu": "subjuntivo",
+        "issin": "subjuntivo",
+    },
+}
+# Desinencias válidas para reconocer la CLASE verbal (incluye ambiguas
+# -amos/-imos y subjuntivo): raíz + una de estas = forma verbal de esa raíz.
+_DESINENCIAS_CLASE = {}
+for (_idi, _conj), _mapa in _DESINENCIAS.items():
+    _DESINENCIAS_CLASE.setdefault((_idi, _conj), set()).update(_mapa)
+_DESINENCIAS_CLASE[("es", "ar")].add("amos")
+_DESINENCIAS_CLASE[("es", "ir")].add("imos")
+_DESINENCIAS_CLASE[("es", "er")].add("imos")
+# Formas con yod / cambio de raíz que la desinencia regular no cubre:
+# cayó, leyó, oyó, huyó, construyó, incluyó, cayó… (raíz + yó/yendo/ye).
+for _idi in ("es",):
+    for _conj in ("ar", "er", "ir"):
+        _DESINENCIAS_CLASE[(_idi, _conj)].update(
+            {"yó", "yeron", "yendo", "ye", "yen", "yera", "yeran"})
+
+# Palabras que parecen verbos por la terminación y no lo son (o no en ese
+# tiempo): sustantivos en -ó/-é/-í/-á/-ú, -ía, participios sustantivados.
+_NO_VERBO = {
+    "café", "canapé", "puré", "bebé", "corsé", "paté", "quinqué", "té",
+    "dominó", "buró", "maní", "colibrí", "rubí", "bisturí", "frenesí",
+    "ají", "esquí", "sofá", "papá", "mamá", "champú", "menú", "corazón",
+    "canción", "camión", "avión", "inglés", "interés", "después",
+    "también", "además", "quizás", "jamás", "maría", "policía",
+    "alegría", "compañía", "filosofía", "panadería", "librería",
+    "galería", "joyería", "carnicería", "zapatería", "enfermería",
+    "ingeniería", "secretaría", "notaría", "entrada", "salida",
+    "mirada", "llegada", "llamada", "jornada", "temporada", "casa",
+    "calle", "cama", "campo", "sala", "tema", "amor", "amigo",
+    "valor", "ojo", "oreja", "puerta", "ventana", "verdad", "verano",
+    "vez", "deseo", "sueño", "trabajo", "estudio", "cambio", "paso",
+    "caso", "punto", "momento", "tiempo", "cuerpo", "mano", "cara",
+    "piel", "miedo", "dolor", "color", "calor", "honor", "error",
+    "terror", "horror", "favor", "mayor", "menor", "mejor", "peor",
+    "señor", "doctor", "autor", "lector", "director", "actor",
+    "motor", "sector", "factor", "historia", "memoria", "familia",
+    "persona", "semana", "mañana", "tarde", "noche", "mesa", "silla",
+    "venta", "carta", "cosa", "vida", "feina", "taula", "porta",
+    "ciutat", "veritat", "universitat", "societat", "activitat",
+    "important", "durant", "mitjançant", "interessant", "presente",
+    "present", "thing",
+    "king", "ring", "spring", "morning", "evening", "ceiling",
+    "red", "bed", "this", "his", "yes", "always", "books",
+}
+
+
+def _formas(texto, tiempo):
+    return {f: tiempo for f in texto.split()}
+
+
+# Formas irregulares frecuentes (lexicon cerrado, no listas de conjugadas
+# regulares): ser/estar/haber/ir/tener/hacer/decir/poder/querer/saber…
+_FORMAS_ES = {}
+_FORMAS_ES.update(_formas(
+    "soy eres es somos sois son estoy estás está estamos estáis están "
+    "hay tengo tienes tiene tenemos tenéis tienen voy vas va vamos "
+    "vais van doy das da damos dais dan veo ves ve vemos veis ven "
+    "digo dices dice decimos decís dicen hago haces hace hacemos "
+    "hacéis hacen puedo puedes puede podemos podéis pueden quiero "
+    "quieres quiere queremos queréis quieren sé sabes sabe sabemos "
+    "sabéis saben vengo vienes viene venimos venís vienen salgo "
+    "sales sale salimos salís salen pongo pones pone ponemos ponéis "
+    "ponen traigo traes trae traemos traéis traen oigo oyes oye "
+    "oímos oís oyen conozco parezco ofrezco merezco pertenezco "
+    "he has ha hemos habéis han creo crees cree creemos creéis "
+    "creen siento sientes siente sentimos sentís sienten sienta "
+    "sientas sienten río ríes ríe reímos reís ríen sonrío sonríes "
+    "sonríe sonreímos sonreís sonríen continúo continúas continúa "
+    "continuamos continuáis continúan", "presente"))
+_FORMAS_ES.update(_formas(
+    "fui fuiste fue fuimos fuisteis fueron estuve estuviste estuvo "
+    "estuvimos estuvisteis estuvieron tuve tuviste tuvo tuvimos "
+    "tuvisteis tuvieron hice hiciste hizo hicimos hicisteis hicieron "
+    "dije dijiste dijo dijimos dijisteis dijeron vi viste vio vimos "
+    "visteis vieron di diste dio dimos disteis dieron vine viniste "
+    "vino vinimos vinisteis vinieron pude pudiste pudo pudimos "
+    "pudisteis pudieron quise quisiste quiso quisimos quisisteis "
+    "quisieron supe supiste supo supimos supisteis supieron puse "
+    "pusiste puso pusimos pusisteis pusieron traje trajiste trajo "
+    "trajimos trajisteis trajeron anduve anduviste anduvo anduvimos "
+    "anduvisteis anduvieron hubo cupo leí leíste leyó leímos "
+    "leísteis leyeron oí oíste oyó oímos oísteis oyeron caí caíste "
+    "cayó caímos caísteis cayeron reí reíste rió reímos reísteis "
+    "rieron sonreí sonreíste sonrió sonreímos sonreísteis sonrieron "
+    "durmió durmieron murió murieron pidió pidieron siguió "
+    "siguieron sintió sintieron prefirió prefirieron repitió "
+    "repitieron sirvió sirvieron vistió vistieron eligió eligieron "
+    "construyó construyeron incluyó incluyeron huyó huyeron supuso "
+    "senté sentaste sentó sentasteis sentaron persiguió persiguieron",
+    "preterito"))
+_FORMAS_ES.update(_formas(
+    "estaba estabas estábamos estabais estaban sentaba sentabas "
+    "sentábamos sentabais sentaban creía creías creíamos creíais "
+    "creían era eras éramos erais eran iba ibas íbamos ibais iban veía veías "
+    "veíamos veíais veían había habías habíamos habíais habían",
+    "imperfecto"))
+_FORMAS_ES.update(_formas(
+    "haré harás hará haremos haréis harán diré dirás dirá diremos "
+    "diréis dirán podré podrás podrá podremos podréis podrán querré "
+    "querrás querrá querremos querréis querrán sabré sabrás sabrá "
+    "sabremos sabréis sabrán vendré vendrás vendrá vendremos vendréis "
+    "vendrán tendré tendrás tendrá tendremos tendréis tendrán saldré "
+    "saldrás saldrá saldremos saldréis saldrán pondré pondrás pondrá "
+    "pondremos pondréis pondrán valdré valdrás valdrá valdremos "
+    "valdréis valdrán cabré cabrás cabrá cabremos cabréis cabrán "
+    "habré habrás habrá habremos habréis habrán seré serás será "
+    "seremos seréis serán estaré estarás estará estaremos estaréis "
+    "estarán iré irás irá iremos iréis irán", "futuro"))
+_FORMAS_ES.update(_formas(
+    "haría harías haríamos haríais harían diría dirías diríamos "
+    "diríais dirían podría podrías podríamos podríais podrían "
+    "querría querrías querríamos querríais querrían sabría sabrías "
+    "sabríamos sabríais sabrían vendría vendrías vendríamos "
+    "vendríais vendrían tendría tendrías tendríamos tendríais "
+    "tendrían saldría saldrías saldríamos saldríais saldrían "
+    "pondría pondrías pondríamos pondríais pondrían valdría "
+    "valdrías valdríamos valdríais valdrían cabría cabrías "
+    "cabríamos cabríais cabrían habría habrías habríamos habríais "
+    "habrían sería serías seríamos seríais serían estaría estarías "
+    "estaríamos estaríais estarían iría irías iríamos iríais irían",
+    "condicional"))
+_FORMAS_ES.update(_formas(
+    "siendo estando habiendo yendo viendo diciendo haciendo pudiendo "
+    "queriendo sabiendo viniendo saliendo poniendo trayendo oyendo "
+    "leyendo cayendo riendo sonriendo durmiendo muriendo pidiendo "
+    "sentando creyendo persiguiendo "
+    "siguiendo sintiendo", "gerundio"))
+_FORMAS_ES.update(_formas(
+    "sido estado habido ido visto dicho hecho puesto vuelto abierto "
+    "escrito roto muerto resuelto cubierto descubierto frito "
+    "impreso satisfecho sentado creído perseguido supuesto venido",
+    "participio"))
+_FORMAS_ES.update(_formas("ser estar haber ir ver dar oír leer caer "
+                          "reír sonreír huir construir incluir creer "
+                          "sentarse perseguir",
+                          "infinitivo"))
+
+_FORMAS_CA = {}
+_FORMAS_CA.update(_formas(
+    "sóc ets és som sou són estic estàs està estem esteu estan tinc "
+    "tens té tenim teniu tenen vaig vas va anem aneu van faig fas fa "
+    "fem feu fan dic dius diu diem dieu diuen puc pots pot podem "
+    "podeu poden vull vols vol volem voleu volen sé saps sap sabem "
+    "sabeu saben vinc véns ve venim veniu vénen surto surts surt "
+    "sortim sortiu surten poso poses posa posem poseu posen porto "
+    "portes porta portem porteu porten sento sents sent sentim "
+    "sentiu senten veig veus veu veiem veieu veuen dormo dorms dorm "
+    "dormim dormiu dormen escric escrius escriu escrivim escriviu "
+    "escriuen visc vius viu vivim viviu viuen conec coneixes coneix "
+    "coneixem coneixeu coneixen moc mous mou movem moveu mouen "
+    "responc respons respon responem responeu responen aprenc "
+    "aprens aprèn aprenem apreneu aprenen entenc entens entén "
+    "entenem enteneu entenen prometo promets promet prometem "
+    "prometeu prometen perdo perds perd perdem perdeu perden bec "
+    "beus beu bevem beveu beuen ric rius riu riem rieu riuen "
+    "somric somrius somriu somriem somrieu somriuen trec treus treu "
+    "treiem treieu treuen llegeixo llegeixes llegeix llegim llegiu "
+    "llegeixen segueixo segueixes segueix seguim seguiu segueixen "
+    "existeixo existeixes existeix existim existiu existeixen "
+    "decideixo decideixes decideix decidim decidiu decideixen "
+    "adverteixo adverteixes adverteix advertim advertiu "
+    "adverteixen aconsegueixo aconsegueixes aconsegueix aconseguim "
+    "aconseguiu aconsegueixen serveixo serveixes serveix servim "
+    "serviu serveixen vesteixo vesteixes vesteix vestim vestiu "
+    "vesteixen repeteixo repeteixes repeteix repetim repetiu "
+    "repeteixen prefereixo prefereixes prefereix preferim preferiu "
+    "prefereixen ofereixo ofereixes ofereix oferim oferiu "
+    "ofereixen pateixo pateixes pateix patim patiu pateixen "
+    "he has ha hem heu han crec creus creu creiem creieu creuen "
+    "temo tems tem temem temeu temen moro mors mor morim moriu "
+    "moren fujo fuges fuig fugim fugiu fugen prenc prens pren "
+    "prenem preneu prenen corro corres corre correm correu corren "
+    "neixo neixes neix neixem neixeu neixen percebo percebs percep "
+    "percebem percebeu perceben comprenc comprens comprèn comprenem "
+    "compreneu comprenen rebo rebs reb rebem rebeu reben dol "
+    "sostinc sostens sosté sostenim sosteniu sostenen",
+    "presente"))
+_FORMAS_CA.update(_formas(
+    "fou foren féu feren digué digueren tingué tingueren pogué "
+    "pogueren volgué volgueren vingué vingueren viu veren hagué "
+    "hagueren estigué estigueren sabé saberen tragué tragueren "
+    "respongué respongueren aprengué aprengueren entengué "
+    "entengueren prometé prometeren perdé perderen begué begueren "
+    "rigué rigueren somrigué somrigueren visqué visqueren escriví "
+    "escriviren conegué conegueren mogué mogueren cregué cregueren "
+    "dolgué dolgueren prengué prengueren corregué corregueren "
+    "nasqué nasqueren percebé perceberen comprengué comprengueren "
+    "rebé reberen sostingué sostingueren", "preterito"))
+_FORMAS_CA.update(_formas(
+    "era eres érem éreu eren anava anaves anàvem anàveu anaven veia "
+    "veies vèiem vèieu veien deia deies dèiem dèieu deien feia feies "
+    "fèiem fèieu feien havia havies havíem havíeu havien estava "
+    "estaves estàvem estàveu estaven", "imperfecto"))
+_FORMAS_CA.update(_formas(
+    "faré faràs farà farem fareu faran diré diràs dirà direm direu "
+    "diran podré podràs podrà podrem podreu podran voldré voldràs "
+    "voldrà voldrem voldreu voldran sabré sabràs sabrà sabrem "
+    "sabreu sabran vindré vindràs vindrà vindrem vindreu vindran "
+    "tindré tindràs tindrà tindrem tindreu tindran hauré hauràs "
+    "haurà haurem haureu hauran seré seràs serà serem sereu seran "
+    "estaré estaràs estarà estarem estareu estaran aniré aniràs "
+    "anirà anirem anireu aniran escriuré escriuràs escriurà "
+    "escriurem escriureu escriuran viuré viuràs viurà viurem viureu "
+    "viuran coneixeré coneixeràs coneixerà coneixerem coneixereu "
+    "coneixeran mouré mouràs mourà mourem moureu mouran respondré "
+    "respondràs respondrà respondrem respondreu respondran "
+    "aprendré aprendràs aprendrà aprendrem aprendreu aprendran "
+    "entendré entendràs entendrà entendrem entendreu entendran "
+    "prometré prometràs prometrà prometrem prometreu prometran "
+    "perdré perdràs perdrà perdrem perdreu perdran beuré beuràs "
+    "beurà beurem beureu beuran veuré veuràs veurà veurem veureu "
+    "veuran riuré riuràs riurà riurem riureu riuran trauré trauràs "
+    "traurà traurem traureu trauran sortiré sortiràs sortirà "
+    "sortirem sortireu sortiran creuré creuràs creurà creurem "
+    "creureu creuran temeré temeràs temerà temerem temereu temeran "
+    "doldré doldràs doldrà doldrem doldreu doldran prendré "
+    "prendràs prendrà prendrem prendreu prendran correré correràs "
+    "correrà correrem correreu correran naixeré naixeràs naixerà "
+    "naixerem naixereu naixeran percebré percebràs percebrà "
+    "percebrem percebreu percebran comprendré comprendràs "
+    "comprendrà comprendrem comprendreu comprendran rebré rebràs "
+    "rebrà rebrem rebreu rebran", "futuro"))
+_FORMAS_CA.update(_formas(
+    "faria faries faríem faríeu farien diria diries diríem diríeu "
+    "dirien podria podries podríem podríeu podrien voldria voldries "
+    "voldríem voldríeu voldrien sabria sabries sabríem sabríeu "
+    "sabrien vindria vindries vindríem vindríeu vindrien tindria "
+    "tindries tindríem tindríeu tindrien hauria hauries hauríem "
+    "hauríeu haurien seria series seríem seríeu serien estaria "
+    "estaries estaríem estaríeu estarien aniria aniries aniríem "
+    "aniríeu anirien escriuria escriuries escriuríem escriuríeu "
+    "escriurien viuria viuries viuríem viuríeu viurien coneixeria "
+    "coneixeries coneixeríem coneixeríeu coneixerien mouria "
+    "mouries mouríem mouríeu mourien respondria respondries "
+    "respondríem respondríeu respondrien aprendria aprendries "
+    "aprendríem aprendríeu aprendrien entendria entendries "
+    "entendríem entendríeu entendrien prometria prometries "
+    "prometríem prometríeu prometrien perdria perdries perdríem "
+    "perdríeu perdrien beuria beuries beuríem beuríeu beurien "
+    "veuria veuries veuríem veuríeu veurien riuria riuries riuríem "
+    "riuríeu riurien trauria trauries trauríem trauríeu traurien "
+    "sortiria sortiries sortiríem sortiríeu sortirien creuria "
+    "creuries creuríem creuríeu creurien temeria temeries temeríem "
+    "temeríeu temerien doldria doldries doldríem doldríeu doldrien "
+    "prendria prendries prendríem prendríeu prendrien correria "
+    "correries correríem correríeu correrien naixeria naixeries "
+    "naixeríem naixeríeu naixerien percebria percebries percebríem "
+    "percebríeu percebrien comprendria comprendries comprendríem "
+    "comprendríeu comprendrien rebria rebries rebríem rebríeu "
+    "rebrien", "condicional"))
+_FORMAS_CA.update(_formas(
+    "essent estant havent anant veient dient fent podent volent "
+    "sabent venint sortint posant portant sentint dormint escrivint "
+    "vivint coneixent movent responent aprenent entenent prometent "
+    "perdent bevent rient somrient traient llegint seguint "
+    "existint decidint advertint aconseguint servint vestint "
+    "repetint preferint oferint patint creient tement dolent "
+    "morint fugint prenent corrent naixent percebent comprenent "
+    "rebent sostenint", "gerundio"))
+_FORMAS_CA.update(_formas(
+    "estat hagut anat vist dit fet pogut volgut sabut vingut sortit "
+    "posat portat sentit dormit escrit viscut conegut mogut respost "
+    "après entès promès perdut begut rigut somrigut tret llegit "
+    "seguit existit decidit advertit aconseguit servit vestit "
+    "repetit preferit ofert patit obert cobert descobert resolt "
+    "mort cregut temut dolgut pres corregut nascut percebut comprès "
+    "rebut influït destruït constituït sostingut", "participio"))
+_FORMAS_CA.update(_formas(
+    "ser estar haver anar veure dir fer poder voler saber venir "
+    "tenir sortir posar portar sentir dormir escriure viure "
+    "conèixer moure respondre aprendre entendre prometre perdre "
+    "beure riure somriure treure llegir seguir existir decidir "
+    "advertir aconseguir servir vestir repetir preferir oferir "
+    "patir creure témer doldre morir fugir prendre córrer néixer "
+    "percebre comprendre rebre sostenir", "infinitivo"))
+
+_FORMAS_EN = {}
+_FORMAS_EN.update(_formas(
+    "am is are has have does do goes will shall", "presente"))
+_FORMAS_EN["will"] = "futuro"
+_FORMAS_EN["shall"] = "futuro"
+_FORMAS_EN["would"] = "condicional"
+_FORMAS_EN.update(_formas(
+    "was were had did went saw said took came gave thought felt knew "
+    "spoke wrote ran sat stood found told became left brought began "
+    "drank sang swam drove rode broke chose forgot grew wore tore "
+    "bore woke slept kept met paid sent built spent lost won heard "
+    "held understood ate fell grew threw caught taught bought "
+    "fought sought drew flew hid bit blew shook stole swore",
+    "preterito"))
+_RAICES_EN = {
+    "movimiento": "walk run arrive leave enter cross climb fall jump "
+                  "push pull escape march approach lift sit stand "
+                  "go come get put".split(),
+    "cambio": "change become break destroy leave abandon take bring "
+              "make build open close start finish begin".split(),
+    "percepcion": "look watch listen hear see feel touch notice "
+                  "observe".split(),
+    "cognicion": "think know remember imagine understand decide "
+                 "choose consider analyse analyze study read".split(),
+    "afecto": "love hate fear suffer enjoy desire hope worry "
+              "surprise want".split(),
+    "comunicacion": "speak talk ask answer explain tell shout "
+                    "whisper call order promise deny affirm admit "
+                    "confess announce warn show teach write say".split(),
+}
+_RAICES_EN_TODAS = {r for v in _RAICES_EN.values() for r in v} | {
+    "work", "live", "wait", "need", "try", "help", "eat", "drink",
+    "sleep", "wake", "find", "keep", "feel", "know", "think",
+    "speak", "write", "read", "study", "watch", "listen", "look",
+}
+
+# Formas exactas con clase (raíces ambiguas: sal-, ve-, o-, ca-, hu-, le-,
+# am-, sent-, cont-…): solo estas formas cuentan, no cualquier palabra que
+# empiece igual («sala», «valor», «ojo», «casa», «humano», «letra», «amor»).
+_FORMAS_CLASE = {}
+for _clase, _texto in (
+        ("movimiento",
+         "sentaba sentó sentando sentado sentarse sienta sientan "
+         "sale salen salía salió saliendo salir salido salimos salís "
+         "salgo sales sube suben subía subió subiendo subir caí caíste "
+         "cayó caímos caísteis cayeron cae caen caía cayendo caer "
+         "huye huyen huía huyó huyendo huir surt surten sortia sortí "
+         "sortint sortir vaig vas va anem aneu van anava anà anant "
+         "anar vinc véns ve venim veniu vénen venia vingué venint "
+         "venir"),
+        ("percepcion",
+         "veo ves ve vemos veis ven veía veías veíamos veíais veían "
+         "vi viste vio vimos visteis vieron viendo ver oigo oyes oye "
+         "oímos oís oyen oía oí oíste oyó oyeron oyendo oír veig "
+         "veus veu veiem veieu veuen veia veies vèiem vèieu veien "
+         "viu veren veient veure sento sents sent sentim sentiu "
+         "senten sentia sentí sentint sentir"),
+        ("cognicion",
+         "sé sabes sabe sabemos sabéis saben sabía supo saber sé "
+         "saps sap sabem sabeu saben sabia sabé sabent saber creo "
+         "crees cree creemos creéis creen creía creyó creer crea "
+         "creas crean creaba creó crear crec creus creu creiem creieu "
+         "creuen creia cregué creient creure"),
+        ("afecto",
+         "amo amas ama amamos amáis aman amaba amó amando amado amar "
+         "estimo estimes estima estimem estimeu estimen estimava "
+         "estimà estimant estimat estimar quiero quieres quiere "
+         "queremos queréis quieren quería quiso querer vull vols vol "
+         "volem voleu volen volia volgué volent voler"),
+        ("comunicacion",
+         "leo lees lee leemos leéis leen leía leí leíste leyó leyeron "
+         "leyendo leer digo dices dice decimos decís dicen decía "
+         "dije dijiste dijo dijeron diciendo decir llegeixo "
+         "llegeixes llegeix llegim llegiu llegeixen llegia llegí "
+         "llegint llegir dic dius diu diem dieu diuen deia digué "
+         "dient dir cuento cuentas cuenta contamos contáis cuentan "
+         "contaba contó contando contado contar conto contes conta "
+         "contem conteu conten contava contà contant contat contar "
+         "compto compta comptem compteu compten comptava comptà "
+         "comptant comptat comptar")):
+    for _f in _texto.split():
+        _FORMAS_CLASE[_f] = _clase
+
 _MARCA_PREGUNTA = ("¿", "?")
 _MARCA_EXCLAMACION = ("!", "¡")
 _MARCA_NEGACION = (" no ", " ni ", " nunca ", " jamás ", " nada ", " nadie ",
-                   " tampoco ", "pero no", "sin ")
+                   " tampoco ", "pero no", "sin ", " mai ", " res ",
+                   " ningú ", " tampoc ", " not ", " never ", " nothing ",
+                   " nobody ")
 _MARCA_HEDGE = ("quizá", "quizás", "tal vez", "acaso", "parec", "deb",
-                "podr", "deber", "quizá", "seguramente", "probable")
+                "podr", "deber", "seguramente", "probable", "potser",
+                "tal vegada", "sembl", "maybe", "perhaps", "probably",
+                "seem")
 _MARCA_MODAL_FUERTE = ("tenemos que", "hay que", "debo", "debes", "debe",
-                       "tiene que", "es necesario", "no puedo", "no podemos")
+                       "tiene que", "es necesario", "no puedo",
+                       "no podemos", "hem de", "cal que", "haig de",
+                       "has de", "ha de", "és necessari", "no puc",
+                       "no podem", "have to", "has to", "must",
+                       "need to", "cannot", "can't")
+
+# Palabras funcionales distintivas para detectar el idioma del texto.
+_FUNCIONALES = {
+    "es": {"los", "las", "unos", "unas", "y", "por", "para", "con",
+           "sin", "también", "muy", "más", "este", "esta", "estos",
+           "estas", "ese", "esa", "eso", "su", "sus", "yo", "tú",
+           "él", "ella", "nosotros", "vosotros", "ellos", "ellas",
+           "cuando", "donde", "como", "porque", "pero", "también",
+           "había", "estaba", "era", "fue", "dijo", "hacia", "desde",
+           "hasta", "entre", "sobre", "también", "ya", "muy"},
+    "ca": {"els", "les", "uns", "unes", "i", "per", "amb", "sense",
+           "també", "molt", "més", "aquest", "aquesta", "aquests",
+           "aquestes", "aquell", "aquella", "això", "seu", "seva",
+           "seus", "seves", "meu", "meva", "teu", "teva", "jo", "tu",
+           "ell", "ella", "nosaltres", "vosaltres", "ells", "elles",
+           "quan", "on", "com", "perquè", "però", "és", "hi", "havia",
+           "estava", "era", "fou", "digué", "cap", "des", "fins",
+           "entre", "sobre", "ja", "molt", "també"},
+    "en": {"the", "a", "an", "and", "or", "but", "if", "when",
+           "where", "how", "because", "also", "very", "more",
+           "already", "this", "that", "these", "those", "his", "her",
+           "its", "their", "my", "your", "our", "him", "them", "me",
+           "you", "us", "is", "are", "was", "were", "be", "been",
+           "have", "has", "had", "do", "does", "did", "will", "would",
+           "can", "could", "should", "not", "in", "on", "at", "to",
+           "from", "with", "without", "about", "between", "until",
+           "since", "he", "she", "it", "we", "they", "i"},
+}
 
 
-def tiempo_verbal(palabra):
-    """Tiempo/modo aproximado de una forma verbal (None si no parece verbo)."""
-    p = _norm(palabra)
-    if len(p) < 3 or not p.isalpha():
+def _detectar_idioma(texto):
+    """es/ca/en por palabras funcionales distintivas (None si no se sabe)."""
+    puntos = {"es": 0, "ca": 0, "en": 0}
+    for tok in palabras(texto or "")[:4000]:
+        t = tok.lower()
+        for idi in puntos:
+            if t in _FUNCIONALES[idi]:
+                puntos[idi] += 1
+    mejor = max(puntos, key=lambda k: puntos[k])
+    if puntos[mejor] < 3:
         return None
-    mejor = None
-    for sufijo, tiempo, peso in _TERMINACIONES:
-        if p.endswith(sufijo) and peso >= (mejor[1] if mejor else -1):
-            mejor = (tiempo, peso)
-    return mejor[0] if mejor else None
+    # empate es/ca: los acentos graves y la ç deciden a favor del catalán
+    if puntos["es"] == puntos["ca"] and re.search(r"[àèòïç]", texto or ""):
+        return "ca"
+    return mejor
 
 
-def clase_verbal(palabra):
-    """Clase semántica aproximada por la RAÍZ de la forma verbal."""
-    p = _norm(palabra)
-    if len(p) < 3:
+def _limpiar_forma(palabra):
+    """Forma comparable: minúsculas, acentos CONSERVADOS, sin clíticos."""
+    p = (palabra or "").strip().lower().strip("«»“”\"'’‘()[]{}.,;:!?¿¡—–-")
+    # elisión catalana: l'aire, d'una, s'hi… (la forma verbal va detrás)
+    p = re.sub(r"^(?:l|d|s|m|t|n|hi)'", "", p)
+    p = p.replace("’", "'")
+    if p.endswith("'s"):
+        p = p[:-2]
+    # enclíticos es/ca: míralo, dímelo, anar-se'n, dir-li, mirar-ho…
+    for _ in range(2):
+        m = re.search(
+            r"-(?:me|te|se|nos|os|lo|la|le|los|las|les|em|et|es|ens|"
+            r"us|hi|ho|ne|en|li|els|n|se'n)$", p)
+        if m and len(p[:m.start()]) >= 3:
+            p = p[:m.start()]
+        else:
+            break
+    return p
+
+
+_RAICES_ORDENADAS = sorted(_RAICES_TODAS, key=len, reverse=True)
+_RAICES_EN_ORDENADAS = sorted(_RAICES_EN_TODAS, key=len, reverse=True)
+_CLASE_RAICES_ORDENADAS = {
+    clase: sorted(raices.items(), key=lambda kv: -len(kv[0]))
+    for clase, raices in _RAICES_POR_CLASE.items()}
+_TIEMPO_CACHE = {}
+_CLASE_CACHE = {}
+
+
+def _tiempo_por_raiz(p, idioma):
+    """Raíz conocida + desinencia del idioma/conjugación -> tiempo."""
+    idiomas = [idioma] if idioma in ("es", "ca", "en") else []
+    if not idiomas:
+        # orden por marcas gráficas: à/è/ò/ï/ç -> ca; ñ -> es
+        if re.search(r"[àèòïç]", p):
+            idiomas = ["ca", "es", "en"]
+        elif "ñ" in p:
+            idiomas = ["es", "ca", "en"]
+        else:
+            idiomas = ["es", "ca", "en"]
+    for idi in idiomas:
+        if idi == "en":
+            t = _tiempo_en(p)
+            if t:
+                return t
+            continue
+        for raiz in _RAICES_ORDENADAS:
+            if not p.startswith(raiz) or len(p) == len(raiz):
+                continue
+            resto = p[len(raiz):]
+            conj = _RAICES_TODAS[raiz]
+            # lleg-: es ar (llega/llegaba/llegó) · ca ir (llegeix/llegia)
+            conjs = [conj]
+            if raiz == "lleg":
+                conjs = ["ar", "ir"] if idi == "es" else ["ir", "ar"]
+            if raiz == "sent":
+                conjs = ["ir"]
+            for c in conjs:
+                t = _DESINENCIAS.get((idi, c), {}).get(resto)
+                if t:
+                    return t
+            # formas con yod: cayó/leyó/oyó/huyó/construyó (raíz + yó)
+            if idi == "es" and resto in ("yó", "yeron"):
+                return "preterito"
+            if idi == "es" and resto == "yendo":
+                return "gerundio"
+            if idi == "es" and resto in ("ye", "yen"):
+                return "presente"
+    return None
+
+
+def _tiempo_en(p):
+    if p in _FORMAS_EN:
+        return _FORMAS_EN[p]
+    if p in _NO_VERBO or len(p) < 3:
         return None
-    for raiz in _RAICES_MOVIMIENTO:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 6:
-            return "movimiento"
-    for raiz in _RAICES_CAMBIO:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 6:
-            return "cambio"
-    for raiz in _RAICES_PERCEPCION:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 5:
-            return "percepcion"
-    for raiz in _RAICES_COGNICION:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 6:
-            return "cognicion"
-    for raiz in _RAICES_AFECTO:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 5:
-            return "afecto"
-    for raiz in _RAICES_COMUNICACION:
-        if p.startswith(raiz) and len(p) - len(raiz) <= 5:
-            return "comunicacion"
+    for raiz in _RAICES_EN_ORDENADAS:
+        if p == raiz:
+            return "presente"
+        if p.startswith(raiz):
+            resto = p[len(raiz):]
+            if resto in ("s", "es"):
+                return "presente"
+            if resto in ("ed", "d"):
+                return "preterito"
+            if resto == "ing":
+                return "gerundio"
+            if raiz.endswith("y") and resto in ("ies", "ied"):
+                return "presente" if resto == "ies" else "preterito"
+            if raiz.endswith("e") and resto == "d":
+                return "preterito"
+    # -ed/-ing con raíz no listada: walked/looked ya están; «opened»,
+    # «smiled»… se acepta con tallo >= 3 y fuera de exclusiones.
+    if p.endswith("ed") and len(p) >= 5:
+        return "preterito"
+    if p.endswith("ing") and len(p) >= 6:
+        return "gerundio"
+    return None
+
+
+def tiempo_verbal(palabra, idioma=None):
+    """Tiempo/modo identificable de una forma verbal (None si no consta).
+
+    idioma: "es" | "ca" | "en" | None (unión, con desambiguación por
+    acentos). Devuelve presente/preterito/imperfecto/futuro/condicional/
+    gerundio/participio/infinitivo/subjuntivo. Nunca inventa: una palabra
+    acabada en -ó/-é/-í que no es raíz verbal conocida (dominó, café,
+    maní) devuelve None, igual que casa/calle/valor/ojo.
+    """
+    p = _limpiar_forma(palabra)
+    clave_cache = (p, idioma)
+    if clave_cache in _TIEMPO_CACHE:
+        return _TIEMPO_CACHE[clave_cache]
+    resultado = _tiempo_verbal_sin_cache(p, idioma)
+    if len(_TIEMPO_CACHE) > 30000:
+        _TIEMPO_CACHE.clear()
+    _TIEMPO_CACHE[clave_cache] = resultado
+    return resultado
+
+
+def _tiempo_verbal_sin_cache(p, idioma):
+    if len(p) < 2 or not any(c.isalpha() for c in p):
+        return None
+    if p in _NO_VERBO:
+        return None
+    lexicones = {"es": _FORMAS_ES, "ca": _FORMAS_CA, "en": _FORMAS_EN}
+    orden = [idioma] if idioma in lexicones else (
+        ["ca", "es", "en"] if re.search(r"[àèòïç]", p)
+        else ["es", "ca", "en"])
+    for idi in orden:
+        if p in lexicones[idi]:
+            return lexicones[idi][p]
+    return _tiempo_por_raiz(p, idioma)
+
+
+def clase_verbal(palabra, idioma=None):
+    """Clase semántica por la raíz, con desinencia verbal válida.
+
+    Una raíz corta no basta: «ca-» solo cuenta en cae/cayó/caía, no en
+    casa/calle/cama/campo; «v-» en vio/veía, no en valor/ventana;
+    «o-» en oyó/oía, no en ojo/oreja/olor; «le-» en lee/leía, no en
+    letra/lejos/lento; «am-» en ama/amaba, no en amor/amigo/amable.
+    """
+    p = _limpiar_forma(palabra)
+    clave_cache = (p, idioma)
+    if clave_cache in _CLASE_CACHE:
+        return _CLASE_CACHE[clave_cache]
+    resultado = _clase_verbal_sin_cache(p, idioma)
+    if len(_CLASE_CACHE) > 30000:
+        _CLASE_CACHE.clear()
+    _CLASE_CACHE[clave_cache] = resultado
+    return resultado
+
+
+def _clase_verbal_sin_cache(p, idioma):
+    if len(p) < 2 or p in _NO_VERBO:
+        return None
+    if p in _FORMAS_CLASE:
+        return _FORMAS_CLASE[p]
+    idiomas = [idioma] if idioma in ("es", "ca", "en") else ["es", "ca", "en"]
+    for idi in idiomas:
+        if idi == "en":
+            for clase, raices in _RAICES_EN.items():
+                for raiz in raices:
+                    if p == raiz or (p.startswith(raiz) and p[len(raiz):]
+                                     in ("s", "es", "ed", "d", "ing",
+                                         "ies", "ied")):
+                        return clase
+            continue
+        for clase, raices in _RAICES_POR_CLASE.items():
+            for raiz, conj in _CLASE_RAICES_ORDENADAS[clase]:
+                if not p.startswith(raiz) or len(p) == len(raiz):
+                    continue
+                resto = p[len(raiz):]
+                conjs = [conj]
+                if raiz == "lleg":
+                    conjs = ["ar", "ir"] if idi == "es" else ["ir", "ar"]
+                for c in conjs:
+                    if resto in _DESINENCIAS_CLASE.get((idi, c), set()):
+                        return clase
     return None
 
 
@@ -193,14 +1034,23 @@ def clase_verbal(palabra):
 _LING_CACHE = {}
 
 
-def analizar_linguistica(texto):
+def analizar_linguistica(texto, idioma=None):
     """Capa 2: rasgos lingüísticos del texto y por oración.
 
     Devuelve totales útiles a las demás capas (densidad verbal, distribución de
     tiempos, tipos de oración) y una lista por oración con su perfil. Toda la
     información es OBSERVACIÓN: lo que se interprete con ella va en la capa 5.
+
+    Tiempos: solo formas identificables (raíz+desinencia, lexicon irregular
+    y perífrasis: ca «va cantar» pretérito, es/ca «va a cantar» futuro,
+    «ha cantado/ha cantat/has walked» perfecto, «está cantando» presente,
+    en «will/would + verbo» futuro/condicional). El presente NO es el
+    residual: participios e infinitivos tienen su propio contador y las
+    desinencias ambiguas es -amos/-imos no se cuentan en ningún tiempo.
     """
-    clave = texto if len(texto) <= 8000 else None
+    if idioma not in ("es", "ca", "en"):
+        idioma = _detectar_idioma(texto)
+    clave = (texto, idioma) if len(texto) <= 8000 else None
     if clave is not None:
         cacheado = _LING_CACHE.get(clave)
         if cacheado is not None:
@@ -210,27 +1060,121 @@ def analizar_linguistica(texto):
     totales = {"oraciones": len(oraciones), "verbos": 0,
                "movimiento": 0, "cambio": 0, "percepcion": 0,
                "cognicion": 0, "afecto": 0, "comunicacion": 0,
-               "pretérito": 0, "imperfecto": 0, "presente": 0,
-               "futuro": 0, "condicional": 0, "gerundio": 0,
+               "pretérito": 0, "preterito": 0, "imperfecto": 0,
+               "presente": 0, "futuro": 0, "condicional": 0,
+               "gerundio": 0, "participio": 0, "infinitivo": 0,
+               "subjuntivo": 0, "perfecto": 0,
                "preguntas": 0, "exclamaciones": 0, "negaciones": 0,
-               "hedges": 0, "modales": 0, "interrupciones": 0}
+               "hedges": 0, "modales": 0, "interrupciones": 0,
+               "idioma": idioma,
+               "criterio_tiempos": (
+                   "formas verbales identificables por raíz+desinencia, "
+                   "lexicon irregular y perífrasis; presente no residual; "
+                   "participio/infinitivo/subjuntivo aparte; es "
+                   "-amos/-imos ambiguos no contados")}
+    _PRON_SUJETO = {
+        "yo", "tú", "él", "ella", "usted", "nosotros", "nosotras",
+        "vosotros", "vosotras", "ellos", "ellas", "ustedes",
+        "jo", "tu", "ell", "vostè", "nosaltres", "vosaltres", "ells",
+        "elles", "i", "you", "he", "she", "it", "we", "they"}
+    _AUX_PERFECTO = {"he", "has", "ha", "hemos", "habéis", "han",
+                     "hem", "heu", "have", "had"}
+    _AUX_ESTAR_PRES = {"estoy", "estás", "está", "estamos", "estáis",
+                       "están", "estic", "estàs", "està", "estem",
+                       "esteu", "estan", "am", "is", "are"}
+    _AUX_ESTAR_PAS = {"estaba", "estabas", "estábamos", "estabais",
+                      "estaban", "estava", "estaves", "estàvem",
+                      "estàveu", "estaven", "was", "were"}
+    _IR_PRESENTE = {"voy", "vas", "va", "vamos", "vais", "van",
+                    "vaig", "anem", "aneu"}
     for texto_o, inicio in oraciones:
         toks = palabras(texto_o)
         if not toks:
             continue
         clase = {}
         tiempo = {}
-        for t in toks:
-            tv = tiempo_verbal(t)
+        bajos = [_limpiar_forma(t) for t in toks]
+        saltar = set()
+
+        def _contar(tv, tok=None):
             if tv:
                 tiempo[tv] = tiempo.get(tv, 0) + 1
                 totales["verbos"] += 1
-            cv = clase_verbal(t)
-            if cv:
-                clase[cv] = clase.get(cv, 0) + 1
-                if cv in totales:
-                    totales[cv] += 1
-        bajo = texto_o.lower()
+            if tok is not None:
+                cv = clase_verbal(tok, idioma)
+                if cv:
+                    clase[cv] = clase.get(cv, 0) + 1
+                    if cv in totales:
+                        totales[cv] += 1
+
+        for i, t in enumerate(toks):
+            if i in saltar:
+                continue
+            bajo = bajos[i]
+            siguiente = bajos[i + 1] if i + 1 < len(toks) else ""
+            tv_sig = tiempo_verbal(siguiente, idioma) if siguiente else None
+            # ── perífrasis (se cuenta una vez, no auxiliar + forma) ──
+            # ca pretérito perifrástico: vaig/vas/va/vam/vau/van + infinitivo
+            if idioma == "ca" and bajo in ("vaig", "vas", "va", "vam",
+                                           "vau", "van") \
+                    and tv_sig == "infinitivo":
+                _contar("preterito", siguiente)
+                saltar.add(i + 1)
+                continue
+            # es/ca futuro perifrástico: ir a + infinitivo
+            if bajo in _IR_PRESENTE and siguiente == "a" \
+                    and i + 2 < len(toks) \
+                    and tiempo_verbal(bajos[i + 2], idioma) == "infinitivo":
+                _contar("futuro", bajos[i + 2])
+                saltar.update((i + 1, i + 2))
+                continue
+            # perfecto: ha cantado / ha cantat / has walked
+            if bajo in _AUX_PERFECTO and tv_sig in ("participio",
+                                                    "preterito"):
+                _contar("perfecto", siguiente)
+                saltar.add(i + 1)
+                continue
+            # continuo: está cantando / està cantant / is walking
+            if bajo in _AUX_ESTAR_PRES and tv_sig == "gerundio":
+                _contar("presente", siguiente)
+                saltar.add(i + 1)
+                continue
+            if bajo in _AUX_ESTAR_PAS and tv_sig == "gerundio":
+                _contar("imperfecto", siguiente)
+                saltar.add(i + 1)
+                continue
+            # en will/would + verbo base
+            if idioma == "en" and bajo in ("will", "shall", "would") \
+                    and siguiente and siguiente not in _NO_VERBO:
+                _contar("futuro" if bajo != "would" else "condicional",
+                        siguiente)
+                saltar.add(i + 1)
+                continue
+            tv = tiempo_verbal(t, idioma)
+            if not tv and i > 0 and bajos[i - 1] in _PRON_SUJETO \
+                    and bajo not in _NO_VERBO:
+                # presente por contexto: pronombre sujeto + desinencia de
+                # presente de un verbo no listado («ella zapatea»,
+                # «she walks», «ells ballen»). Sin pronombre no se inventa.
+                if idioma == "en":
+                    if bajos[i - 1] in ("he", "she", "it") \
+                            and re.search(r"(?:s|es)$", bajo) \
+                            and len(bajo) >= 4:
+                        tv = "presente"
+                    elif bajos[i - 1] in ("i", "you", "we", "they") \
+                            and bajo in _RAICES_EN_TODAS:
+                        tv = "presente"
+                elif re.search(
+                        r"(?:o|as|a|áis|an|es|e|emos|éis|en|ís|em|eu|"
+                        r"eix|eixen)$", bajo) and len(bajo) >= 4:
+                    tv = "presente"
+            if not tv and i > 0 and bajos[i - 1] in ("se", "es") \
+                    and idioma in ("es", "ca") \
+                    and re.search(r"(?:a|e|an|en|em|eu)$", bajo) \
+                    and len(bajo) >= 4 and bajo not in _NO_VERBO:
+                tv = "presente"
+            _contar(tv, t)
+        bajo_o = texto_o.lower()
         perfil = {
             "texto": texto_o, "inicio": inicio,
             "palabras": len(toks),
@@ -239,29 +1183,26 @@ def analizar_linguistica(texto):
             "tiempos": tiempo,
             "pregunta": any(m in texto_o for m in _MARCA_PREGUNTA),
             "exclamacion": any(m in texto_o for m in _MARCA_EXCLAMACION),
-            "negacion": any(m in " %s " % bajo for m in _MARCA_NEGACION),
-            "hedge": any(m in bajo for m in _MARCA_HEDGE),
-            "modal": any(m in bajo for m in _MARCA_MODAL_FUERTE),
+            "negacion": any(m in " %s " % bajo_o for m in _MARCA_NEGACION),
+            "hedge": any(m in bajo_o for m in _MARCA_HEDGE),
+            "modal": any(m in bajo_o for m in _MARCA_MODAL_FUERTE),
             "interrumpida": texto_o.rstrip().endswith(("—", "…", "-"))
             or " —" in texto_o or " […]" in texto_o,
         }
-        # los tiempos se acumulan también en los totales
         for tv, n in tiempo.items():
             if tv in totales:
                 totales[tv] += n
-        for clave, campo in (("pregunta", "preguntas"),
-                             ("exclamacion", "exclamaciones"),
-                             ("negacion", "negaciones"),
-                             ("hedge", "hedges"),
-                             ("modal", "modales"),
-                             ("interrumpida", "interrupciones")):
-            if perfil[clave]:
+            if tv == "preterito":
+                totales["pretérito"] += n
+        for campo_perfil, campo in (("pregunta", "preguntas"),
+                                    ("exclamacion", "exclamaciones"),
+                                    ("negacion", "negaciones"),
+                                    ("hedge", "hedges"),
+                                    ("modal", "modales"),
+                                    ("interrumpida", "interrupciones")):
+            if perfil[campo_perfil]:
                 totales[campo] += 1
         perfiles.append(perfil)
-    # presente = verbos que no encajan en las demás formas
-    totales["presente"] = max(0, totales["verbos"] - sum(
-        totales[k] for k in ("pretérito", "imperfecto", "futuro",
-                             "condicional", "gerundio")))
     totales["densidad_verbal"] = round(
         totales["verbos"] / max(1, sum(p["palabras"] for p in perfiles)), 3)
     salida = {"totales": totales, "oraciones": perfiles}
@@ -278,123 +1219,234 @@ def analizar_linguistica(texto):
 # Reconstruye la estructura REAL del documento. Nada de lo de aquí interpreta:
 # solo mide dónde empieza y acaba cada pieza y qué tipo es.
 
+# Criterio general de capítulo (es/ca/en): es capítulo SOLO un encabezado
+# «Capítulo/Capítol/Chapter N» o un título numerado «N. Título» con cuerpo
+# detrás. Prólogo/pròleg, índice/índex, prefacio, introducción, epílogo,
+# agradecimientos, dedicatoria, apéndice, bibliografía, glosario,
+# presentación, advertencia, conclusión y nota del autor son SECCIONES,
+# no capítulos: se devuelven en secciones() con es_capitulo=False y nunca
+# cuentan en total_capitulos (27 capítulos + prólogo + índice = 27, no 28).
 _RE_CAPITULO = re.compile(
-    r"^\s*(?:(?:cap[íi]tulo|capitulo)\s+([0-9IVXLC]+|[a-zA-ZáéíóúüñÁÉÍÓÚÑ]+)"
-    r"(?:\s*[\.\-–—:]\s*(.+?))?|"
-    r"(?:pr[óo]logo|ep[íi]logo|prefacio|introducci[óo]n|conclusi[óo]n|"
-    r"presentaci[óo]n|advertencia|agradecimientos)\s*$)",
-    re.I | re.M)
+    r"^\s*(?:cap[íi]tulo|cap[íi]tol|chapter)\s+"
+    r"([0-9]+|[IVXLCDM]+|primero|segundo|tercero|cuarto|quinto|sexto|"
+    r"séptimo|septimo|octavo|noveno|décimo|decimo|primer|segon|tercer|"
+    r"quart|cinquè|sisè|setè|vuitè|novè|desè|one|two|three|four|"
+    r"five|six|seven|eight|nine|ten|final|último|ultimo|últim|"
+    r"ultim|last)"
+    r"(?:\s*[\.\-–—:]\s*(.+?))?\s*$", re.I)
 _RE_CAPITULO_NUM = re.compile(
-    r"^\s*([0-9]{1,3})\s*[\.\)\-–—:]\s+(.+?)\s*$", re.M)
+    r"^\s*([0-9]{1,3})\s*[\.\)\-–—:]\s+(.+?)\s*$")
+_RE_SECCION = re.compile(
+    r"^\s*(pr[óo]logo|pr[òo]leg|prologue|prefacio|prefaci|preface|"
+    r"[íi]ndice|[íi]ndex|index|contents|sumario|sumari|"
+    r"introducci[óo]n|introducci[óo]|introduction|"
+    r"ep[íi]logo|ep[íi]leg|epilogue|agradecimientos|agradeciments|"
+    r"acknowledgements|acknowledgments|dedicatoria|dedicat[òo]ria|"
+    r"dedication|ap[ée]ndice|ap[èe]ndix|appendix|bibliograf[íi]a|"
+    r"bibliografia|bibliography|glosario|glossari|glossary|"
+    r"presentaci[óo]n|presentaci[óo]|presentation|advertencia|"
+    r"advertiment|conclusi[óo]n|conclusi[óo]|conclusion|"
+    r"nota del autor|nota de la autora|nota de l'autor|"
+    r"nota de l'autora|author'?s note|portada|cr[ée]ditos|"
+    r"cr[èe]dits|copyright|contraportada|sinopsis|sinopsi|synopsis)"
+    r"(?:\s*[\.\-–—:]\s*(.+?))?\s*$", re.I)
 _RE_SENAL_TITULO = re.compile(
-    r"^\s*(?:cap[íi]tulo|capitulo)\b", re.I)
-_RE_DIALOGO_RAYA = re.compile(r"^\s*[—–]\s*")
+    r"^\s*(?:cap[íi]tulo|cap[íi]tol|chapter)\b", re.I)
+# Diàleg amb guió: —/– i també -- de Gutenberg (Quiroga: 747 línies).
+_RE_DIALOGO_RAYA = re.compile(r"^\s*(?:[—–]|--(?=\S)|-\s)")
+# Parlant de teatre: «Comte d'Orlof: ...» (Guimerà) o nom en
+# majúscules sol en una línia (Earnest: «JACK.»).
+_RE_HABLANTE_TEATRO = re.compile(
+    r"^([A-ZÀ-Þ][\wÀ-ÿ']+(?:\s+(?:de|del|la|el)\s+"
+    r"[A-ZÀ-Þ][\wÀ-ÿ']+|\s+[dl]['’][A-ZÀ-Þ][\wÀ-ÿ']+"
+    r"|\s+[A-ZÀ-Þ][\wÀ-ÿ']+){0,2})"
+    r"(?:\s*,\s*_[^_]{1,40}_)?\s*:\s+\S")
+_RE_HABLANTE_CAPS = re.compile(
+    r"^([A-ZÀ-Þ][A-ZÀ-Þ']+(?:\s+[A-ZÀ-Þ][A-ZÀ-Þ']+){0,2})\.?$")
 _RE_DIALOGO_COMILLA = re.compile(r"^\s*[«“\"]\s*")
 _RE_DIALOGO_INTERNO = re.compile(r"[«“\"]([^«»“”\"]{3,})[»”\"]")
 _RE_SEparador_ESCENA = re.compile(r"^\s*(?:\*\s*){3,}$|^\s*#\s*$|"
                                   r"^\s*…{3,}\s*$|^\s*-\s*-\s*-\s*$", re.M)
+_NOMBRE_RE = (r"[A-ZÁÉÍÓÚÜÑÀÈÌÒÙÄËÏÖÜÇ][a-záéíóúüñàèìòùäëïöüç']+"
+              r"(?:\s+[A-ZÁÉÍÓÚÜÑÀÈÌÒÙÄËÏÖÜÇ]"
+              r"[a-záéíóúüñàèìòùäëïöüç']+)?")
 _RE_ATRIBUCION = re.compile(
     r"(?:—|,|\s)\s*(?:dij[oa]|respondi[óo]|contest[óo]|pregunt[óo]|"
     r"añadi[óo]|continu[óo]|murmur[óo]|susurr[óo]|grit[óo]|exclam[óo]|"
     r"afirm[óo]|neg[óo]|replic[óo]|insisti[óo]|explic[óo]|coment[óo]|"
     r"concluy[óo]|interrumpi[óo]|admiti[óo]|confes[óo]|orden[óo]|"
     r"suplic[óo]|amenaz[óo]|bram[óo]|suspir[óo]|sonri[óo]|"
-    r"advirti[óo]|anunci[óo]|asegur[óo]|suplic[óo]|core gira)\s+"
-    r"(?:el|la|los|las)?\s*([A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]+(?:\s+[A-ZÁÉÍÓÚÜÑ]"
-    r"[a-záéíóúüñ]+)?)", re.U)
+    r"advirti[óo]|anunci[óo]|asegur[óo]|digué|respongué|preguntà|"
+    r"afegí|continuà|murmurà|xiuxiuejà|cridà|exclamà|afirmà|negà|"
+    r"replicà|insistí|explicà|comentà|conclogué|interrompé|admeté|"
+    r"confessà|ordenà|suplicà|amenaçà|sospirà|somrigué|advertí|"
+    r"anuncià|assegurà|said|replied|asked|added|continued|murmured|"
+    r"whispered|shouted|exclaimed|affirmed|denied|insisted|"
+    r"explained|commented|concluded|interrupted|admitted|"
+    r"confessed|ordered|begged|threatened|sighed|smiled|warned|"
+    r"announced|assured)\s+"
+    r"(?:el|la|los|las|els|les|the)?\s*(" + _NOMBRE_RE + r")", re.U)
 _RE_MARCA_TEMPORAL = re.compile(
-    r"\b(?:\d{1,2}[:hH]\d{2}|a las \d|d[íi]as? despu[ée]s|"
+    r"\b(?:\d{1,2}[:hH]\d{2}|a las \d|a les \d|"
+    r"d[íi]as? despu[ée]s|dies despr[ée]s|"
     r"a la (?:mañana|tarde|noche|hora)|al (?:d[íi]a|amanecer|anochecer)|"
+    r"al mat[íi]|a la tarda|a la nit|al capvespre|"
     r"aquel (?:d[íi]a|año|momento|instante)|esa (?:misma )?(?:noche|tarde|"
-    r"mañana|semana)|horas despu[ée]s|minutos despu[ée]s|"
-    r"semanas despu[ée]s|meses despu[ée]s|años despu[ée]s|"
-    r"al cabo de|poco despu[ée]s|entonces|luego|m[áa]s tarde|"
-    r"mientras tanto|acontinuaci[óo]n|aquella noche|"
-    r"d[íi]as? m[áa]s tarde|la noche siguiente|el d[íi]a siguiente|"
+    r"mañana|semana)|aquell (?:dia|any|moment|instant)|"
+    r"aquella (?:mateixa )?(?:nit|tarda|setmana)|"
+    r"horas despu[ée]s|minutos despu[ée]s|hores despr[ée]s|"
+    r"minuts despr[ée]s|semanas despu[ée]s|setmanes despr[ée]s|"
+    r"meses despu[ée]s|mesos despr[ée]s|años despu[ée]s|"
+    r"anys despr[ée]s|al cabo de|al cap de|poco despu[ée]s|"
+    r"poc despr[ée]s|entonces|llavors|then|later|luego|m[áa]s tarde|"
+    r"m[ée]s tard|mientras tanto|mentrestant|meanwhile|"
+    r"aquella noche|aquella nit|that night|"
+    r"d[íi]as? m[áa]s tarde|dies m[ée]s tard|"
+    r"la noche siguiente|la nit seg[üu]ent|el d[íi]a siguiente|"
+    r"el dia seg[üu]ent|the next day|the following day|"
     r"a la mañana siguiente|a la tarde siguiente|"
+    r"al mat[íi] seg[üu]ent|a la tarda seg[üu]ent|"
     r"\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|"
-    r"agosto|septiembre|octubre|noviembre|diciembre)|"
+    r"agosto|septiembre|octubre|noviembre|diciembre|gener|febrer|"
+    r"març|abril|maig|juny|juliol|agost|setembre|octubre|novembre|"
+    r"desembre)|"
     r"(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|"
-    r"septiembre|octubre|noviembre|diciembre)\s+de\s+\d{4}|"
-    r"en\s+\d{4}|hac[íi]a\s+(?:años|meses|d[íi]as)|"
-    r"verano|invierno|otoño|primavera|"
-    r"cap[íi]tulo\s+\d+)\b", re.I | re.U)
+    r"septiembre|octubre|noviembre|diciembre|gener|febrer|març|"
+    r"abril|maig|juny|juliol|agost|setembre|octubre|novembre|"
+    r"desembre|january|february|march|april|may|june|july|august|"
+    r"september|october|november|december)\s+de\s+\d{4}|"
+    r"en\s+\d{4}|in\s+\d{4}|hac[íi]a\s+(?:años|meses|d[íi]as)|"
+    r"feia\s+(?:anys|mesos|dies)|"
+    r"verano|invierno|otoño|primavera|estiu|hivern|tardor|"
+    r"summer|winter|autumn|spring|"
+    r"cap[íi]tulo\s+\d+|cap[íi]tol\s+\d+|chapter\s+\d+)\b", re.I | re.U)
 _RE_MARCA_ESPACIAL = re.compile(
-    r"\b(?:calle|avenida|plaza|plaza|paseo|carretera|camino|habitaci[óo]n|"
+    r"\b(?:calle|avenida|plaza|paseo|carretera|camino|habitaci[óo]n|"
+    r"carrer|avinguda|plaça|passeig|carretera|cam[íi]|habitaci[óo]|"
+    r"street|avenue|square|road|room|"
     r"cuarto|sala|cocina|pasillo|escalera|portal|edificio|casa|piso|"
+    r"cuina|passad[íi]s|escala|edifici|casa|pis|"
+    r"kitchen|hallway|stairs|building|house|flat|apartment|"
     r"apartamento|despacho|oficina|laboratorio|iglesia|colegio|instituto|"
+    r"apartament|despatx|oficina|laboratori|esgl[ée]sia|col[·.]legi|"
+    r"institut|office|laboratory|church|school|"
     r"universidad|hospital|estaci[óo]n|aeropuerto|puerto|playa|"
+    r"universitat|hospital|estaci[óo]|aeroport|port|platja|"
+    r"university|hospital|station|airport|harbour|harbor|beach|"
     r"campo|bosque|monte|montaña|r[íi]o|lago|parque|jard[íi]n|"
+    r"camp|bosc|muntanya|riu|llac|parc|jard[íi]|"
+    r"field|forest|mountain|river|lake|park|garden|"
     r"bar|restaurante|cafeter[íi]a|tienda|mercado|hotel|c[áa]rcel|"
+    r"restaurant|cafeteria|botiga|mercat|hotel|pres[óo]|"
+    r"restaurant|cafe|shop|market|hotel|prison|"
     r"comisar[íi]a|juzgado|f[áa]brica|taller|granja|cabaña|castillo|"
+    r"comissaria|jutjat|f[àa]brica|taller|granja|cabana|castell|"
+    r"police station|court|factory|workshop|farm|cabin|castle|"
     r"palacio|museo|biblioteca|teatro|cine|estadio|gimnasio|"
+    r"palau|museu|biblioteca|teatre|cine|estadi|gimn[àa]s|"
+    r"palace|museum|library|theatre|theater|cinema|stadium|gym|"
     r"azotea|s[óo]tano|garaje|aparcamiento|tren|autob[úu]s|coche|"
-    r"barco|avi[óo]n|bicicleta|moto)\b", re.I | re.U)
+    r"terrat|soterrani|garatge|aparcament|tren|autob[úu]s|cotxe|"
+    r"roof|basement|garage|car park|train|bus|car|"
+    r"barco|avi[óo]n|bicicleta|moto|vaixell|avi[óo]|bicicleta|moto|"
+    r"boat|plane|bicycle|motorbike)\b", re.I | re.U)
+
+_SUBTIPO_SECCION = {
+    "índice": "indice", "indice": "indice", "índex": "indice",
+    "index": "indice", "contents": "indice", "sumario": "indice",
+    "sumari": "indice",
+}
 
 
-def capitulos(texto):
-    """Capítulos reales con su posición. No inventa ninguno.
+def secciones(texto):
+    """Secciones del documento: capítulos y secciones que NO son capítulo.
 
-    Se reconocen tres formas habituales y se comprueba que el encabezado vaya
-    solo en su línea (si no, es una mención dentro del texto, no un capítulo):
-    «Capítulo 3», «3. Título» y «Prólogo/Epílogo».
+    Cada sección: {inicio, fin, numero, titulo, encabezado, tipo,
+    subtipo, es_capitulo, texto}. tipo es "capitulo", "indice" o
+    "seccion_no_capitulo"; subtipo conserva la palabra del encabezado
+    (prólogo, epílogo, agradecimientos…).
     """
-    encontrados = []
-
-    def _anadir(inicio, numero, titulo, linea):
-        encontrados.append({"inicio": inicio, "fin": None,
-                            "numero": numero, "titulo": titulo,
-                            "encabezado": linea.strip()[:90]})
-
-    lineas = [(m.start(), m.group(0)) for m in
-              re.finditer(r"^[^\n]+$", texto, re.M)]
-    for pos, linea in lineas:
+    candidatos = []
+    for m in re.finditer(r"^[^\n]+$", texto, re.M):
+        pos, linea = m.start(), m.group(0)
         limpia = linea.strip()
         if not limpia or len(limpia) > 110:
             continue
-        # Una entrada de índice con número de página («12. Título · pág. 154»)
-        # NUNCA es un capítulo: se descarta aquí, porque esas entradas van
-        # espaciadas más de 400 caracteres y burlaban el filtro de clúster.
-        if re.search(r"(?:p[áa]g(?:ina)?\.?|page)\s*\.?\s*\d+\s*$",
-                     limpia, re.I):
+        # Entrada de índice con página («12. Título · pág. 154»,
+        # «12. Títol · pàg. 154», «12. Title .... 154»): nunca es
+        # capítulo ni sección, es una línea del índice.
+        if re.search(r"(?:p[áaà]g(?:ina)?\.?|page)\s*\.?\s*\d+\s*$",
+                     limpia, re.I) or re.search(r"\.{3,}\s*\d+\s*$",
+                                                 limpia):
             continue
-        m = _RE_CAPITULO.match(limpia)
-        if m and not _RE_CAPITULO.match(limpia + " x"):
-            pass
-        if m:
-            numero = m.group(1) or None
-            titulo = (m.group(2) or "").strip(" .-–—:") or None
-            _anadir(pos, numero, titulo, limpia)
+        mcap = _RE_CAPITULO.match(limpia)
+        if mcap:
+            candidatos.append({
+                "inicio": pos, "numero": mcap.group(1),
+                "titulo": (mcap.group(2) or "").strip(" .-–—:") or None,
+                "encabezado": limpia[:90], "tipo": "capitulo",
+                "subtipo": "capitulo", "es_capitulo": True,
+                "explicito": True})
             continue
-        m2 = _RE_CAPITULO_NUM.match(limpia)
-        if m2 and len(limpia) < 90 and not limpia.lower().startswith(
-                ("http", "www", "pág", "pag", "isbn")):
-            _anadir(pos, m2.group(1), m2.group(2).strip(" .-–—:"), limpia)
+        msec = _RE_SECCION.match(limpia)
+        if msec:
+            palabra = msec.group(1).lower()
+            subtipo = _SUBTIPO_SECCION.get(palabra, palabra)
+            candidatos.append({
+                "inicio": pos, "numero": None,
+                "titulo": (msec.group(2) or "").strip(" .-–—:") or None,
+                "encabezado": limpia[:90],
+                "tipo": "indice" if subtipo == "indice"
+                        else "seccion_no_capitulo",
+                "subtipo": subtipo, "es_capitulo": False,
+                "explicito": True})
+            continue
+        mnum = _RE_CAPITULO_NUM.match(limpia)
+        if mnum and len(limpia) < 90 and not limpia.lower().startswith(
+                ("http", "www", "pág", "pag", "pàg", "isbn")):
+            candidatos.append({
+                "inicio": pos, "numero": mnum.group(1),
+                "titulo": mnum.group(2).strip(" .-–—:"),
+                "encabezado": limpia[:90], "tipo": "capitulo",
+                "subtipo": "capitulo", "es_capitulo": True,
+                "explicito": False})
 
-    # sin duplicados y con el fin de cada capítulo
-    unicos = []
-    vistos = set()
-    for c in sorted(encontrados, key=lambda c: c["inicio"]):
-        if c["inicio"] in vistos:
-            continue
-        vistos.add(c["inicio"])
-        unicos.append(c)
+    candidatos.sort(key=lambda c: c["inicio"])
+    # cuerpo hasta el siguiente candidato: un capítulo de verdad tiene
+    # cuerpo detrás; una entrada de índice, no.
+    for i, c in enumerate(candidatos):
+        siguiente = (candidatos[i + 1]["inicio"]
+                     if i + 1 < len(candidatos) else len(texto))
+        c["cuerpo"] = siguiente - c["inicio"]
 
-    # ── el ÍNDICE no son capítulos ──
-    # Un libro con índice repite sus títulos al principio, muy juntos. Un
-    # capítulo de verdad tiene cuerpo detrás. Regla general (no depende del
-    # documento): dos encabezados separados por menos de SEPARACION_MIN
-    # caracteres son entradas de un índice, salvo que el texto sea muy corto.
-    SEPARACION_MIN = 400
+    # ── el índice no son capítulos ──
+    # 1) Numerado con cuerpo diminuto y otro encabezado cerca: entrada de
+    #    índice (o mención), salvo texto muy corto sin estructura.
+    # 2) Mismo número repetido: si una aparición tiene cuerpo diminuto y
+    #    otra cuerpo real, la diminuta es la entrada de índice. Si ambas
+    #    tienen cuerpo real (partes que renumeran), se conservan las dos.
+    por_numero = {}
+    for c in candidatos:
+        if c["es_capitulo"] and c["numero"] is not None:
+            por_numero.setdefault(str(c["numero"]).lower(), []).append(c)
+    descartar = set()
+    for grupo in por_numero.values():
+        if len(grupo) < 2:
+            continue
+        mayor = max(c["cuerpo"] for c in grupo)
+        for c in grupo:
+            if c["cuerpo"] < 400 <= mayor:
+                descartar.add(id(c))
     reales = []
-    for c in unicos:
-        # Se compara con el ÚLTIMO CAPÍTULO CONSERVADO, no con el candidato
-        # anterior: en un libro con índice, la entrada «1. Título · pág. 7»
-        # queda a menos de 400 caracteres del «Capítulo 1» real, y con la
-        # regla antigua se conservaba la entrada de índice y se descartaba el
-        # capítulo (medido: 27/28 encabezados acertados en la novela A).
-        anterior = reales[-1]["inicio"] if reales else -1
-        if reales and (c["inicio"] - anterior) < SEPARACION_MIN:
+    for i, c in enumerate(candidatos):
+        if id(c) in descartar:
+            continue
+        if c["es_capitulo"] and not c["explicito"] \
+                and c["cuerpo"] < 200 and i + 1 < len(candidatos) \
+                and len(texto) >= 2000:
+            continue
+        if c["es_capitulo"] and c["cuerpo"] < 120 \
+                and i + 1 < len(candidatos) and len(texto) >= 2000:
             continue
         reales.append(c)
 
@@ -402,7 +1454,19 @@ def capitulos(texto):
         c["fin"] = (reales[i + 1]["inicio"] if i + 1 < len(reales)
                     else len(texto))
         c["texto"] = texto[c["inicio"]:c["fin"]]
+        c.pop("cuerpo", None)
+        c.pop("explicito", None)
     return reales
+
+
+def capitulos(texto):
+    """Capítulos reales con su posición. No inventa ninguno.
+
+    SOLO capítulos: prólogo, índice, epílogo y demás secciones quedan
+    fuera (ver secciones()). Un libro de 27 capítulos con prólogo e
+    índice devuelve 27, no 28.
+    """
+    return [c for c in secciones(texto) if c["es_capitulo"]]
 
 
 def parrafos(texto):
@@ -413,12 +1477,17 @@ def parrafos(texto):
         if not lineas:
             continue
         actual = [lineas[0]]
+        anchos = sorted(len(l) for l in lineas)
+        ancho_tipico = anchos[len(anchos) // 2] if anchos else 0
         for linea in lineas[1:]:
             primera = linea[0]
             cierre = bool(re.search(r"[.!?…:;»”\"')\]]$", actual[-1]))
+            llena = ancho_tipico >= 40 and len(actual[-1]) >= 0.85 * ancho_tipico
             continuacion = (primera.islower()
-                            or primera in ",;:.)]}!?…»”’·-—"
-                            or not cierre)
+                            or primera in ",;:.)]}!?…»”’·"
+                            or (actual[-1].endswith(("-", "—"))
+                                and not actual[-1].startswith("—"))
+                            or (not cierre and llena))
             if continuacion:
                 actual[-1] = actual[-1] + " " + linea
             else:
@@ -436,10 +1505,28 @@ def dialogo_lineas(texto):
     si no hay atribución en la línea o en la anterior, queda a None.
     """
     salida = []
-    for pos, linea in [(m.start(), m.group(0)) for m in
-                       re.finditer(r"^[^\n]+$", texto, re.M)]:
+    lineas = [(m.start(), m.group(0)) for m in
+              re.finditer(r"^[^\n]+$", texto, re.M)]
+    # Parlants en majúscules: només si el nom es repeteix com a
+    # parlant (un títol en majúscules sol no és diàleg).
+    from collections import Counter as _Counter
+    _caps = _Counter()
+    for _pos, _lin in lineas:
+        _m = _RE_HABLANTE_CAPS.match(_lin.strip())
+        if _m and len(_lin.strip()) <= 40:
+            _caps[_m.group(1)] += 1
+    for pos, linea in lineas:
         limpia = linea.strip()
         if not limpia:
+            continue
+        mh = _RE_HABLANTE_TEATRO.match(limpia) if len(limpia) <= 110 \
+            else None
+        mc = _RE_HABLANTE_CAPS.match(limpia) if len(limpia) <= 40 \
+            else None
+        if mh or (mc and _caps[mc.group(1)] >= 3
+                  and not re.fullmatch(r"[IVXLCDM]+", mc.group(1))):
+            salida.append({"inicio": pos, "texto": limpia,
+                           "hablante_bruto": (mh or mc).group(1).strip()})
             continue
         if _RE_DIALOGO_RAYA.match(limpia) or _RE_DIALOGO_COMILLA.match(limpia) \
                 or _RE_DIALOGO_INTERNO.search(limpia):
@@ -461,7 +1548,13 @@ def escenas(texto, caps):
       · cambio de marca temporal o espacial fuerte entre bloques;
       · cambio de interlocutor con narración larga entre medias.
     """
-    if not caps:
+    # Solo capítulos: prólogo/índice/epílogo no son escenas de la obra
+    # (antes el prólogo salía como evidencia de escenas explícitas).
+    if caps:
+        caps = [c for c in caps if c.get("es_capitulo", True)]
+        if not caps:
+            return []
+    else:
         caps = [{"inicio": 0, "fin": len(texto), "numero": None,
                  "titulo": None, "texto": texto}]
     bloques = []
@@ -519,15 +1612,28 @@ def _cortar_por_marcas(texto, bloque):
         return (set(_marcas_temporales(cuerpo[desde:hasta])),
                 set(_marcas_espaciales(cuerpo[desde:hasta])))
 
+    ultimo_corte_palabras = 0
     for m in re.finditer(r"\n\s*\n", cuerpo):
+        # La marca ha d'obrir el paràgraf (primeres ~12 paraules):
+        # «casa/calle/noche» en qualsevol punt dels 400 caràcters
+        # següents tallava una escena per paràgraf (Quiroga: 554
+        # escenes en 50.000 paraules, corpus 23/12/2026).
+        apertura = cuerpo[m.end():m.end() + 140]
+        t_despues = set(_marcas_temporales(apertura))
+        e_despues = set(_marcas_espaciales(apertura))
+        if not (t_despues or e_despues):
+            continue
         desde = max(0, m.start() - 400)
         t_antes, e_antes = _marcas_alrededor(desde, m.start())
-        t_despues, e_despues = _marcas_alrededor(m.end(), m.end() + 400)
         if (t_despues - t_antes) or (e_despues - e_antes):
-            # que el bloque siguiente tenga contenido propio
+            # Escena amb cos mínim: 200 paraules des de l'últim tall.
+            palabras_hasta = len(palabras(cuerpo[:m.end()]))
+            if palabras_hasta - ultimo_corte_palabras < 200:
+                continue
             if m.end() + 60 < len(cuerpo) and len(
                     palabras(cuerpo[m.end():m.end() + 600])) >= 25:
                 cortes.append(m.end())
+                ultimo_corte_palabras = palabras_hasta
     if not cortes:
         return []
     salida = []
@@ -579,6 +1685,40 @@ _MAYUS_NO_NOMBRE = {
     "Domingo", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
     "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
     "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    # català
+    "Els", "Les", "Uns", "Unes", "Jo", "Tu", "Ell", "Nosaltres",
+    "Vosaltres", "Ells", "Elles", "Vostè", "Això", "Allò", "Però",
+    "Perquè", "Quan", "On", "Com", "Amb", "Per", "Sense", "Fins",
+    "Des", "Durant", "Segons", "Seu", "Seva", "Seus", "Seves", "Meu",
+    "Meva", "Teu", "Teva", "Nostre", "Vostre", "Déu", "Senyor",
+    "Senyora", "Després", "Abans", "Llavors", "Ara", "Aquí", "Allà",
+    "També", "Tampoc", "Mentre", "Encara", "Només", "Molt", "Poc",
+    "Més", "Menys", "Altre", "Altra", "Altres", "Aquest", "Aquesta",
+    "Aquests", "Aquestes", "Aquell", "Aquella", "És", "Són", "Era",
+    "Eren", "Fou", "Foren", "Havia", "Havien", "Feu", "Digué",
+    "Estic", "Està", "Estan", "Tinc", "Té", "Tenen", "Hola", "Adéu",
+    "Gràcies", "Clar", "Bé", "Mal", "Val", "Anem", "Mira", "Escolta",
+    "Espera", "Perdona", "Ningú", "Res", "Algú", "Tot", "Cap",
+    "Quant", "Què", "Capítol", "Capitol", "Pròleg", "Proleg",
+    "Epíleg", "Epileg", "Índex", "Index", "Dilluns", "Dimarts",
+    "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge",
+    "Gener", "Febrer", "Març", "Abril", "Maig", "Juny", "Juliol",
+    "Agost", "Setembre", "Octubre", "Novembre", "Desembre",
+    # english
+    "The", "An", "And", "But", "When", "Where", "How", "Because",
+    "After", "Before", "Then", "Now", "Here", "There", "Also",
+    "Very", "More", "Each", "Other", "This", "That", "These",
+    "Those", "It", "He", "She", "We", "They", "You", "Chapter",
+    "Prologue", "Epilogue", "Contents", "Monday", "Tuesday",
+    "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December",
+    # Corpus 23/12/2026: Pues (Valera/Calderón), Illustration
+    # (Darío, marques [Illustration]), Vanse (acotació «vanse»),
+    # Yes/Well/Such (diàleg anglès a principi de frase).
+    "Pues", "Doncs", "Illustration", "Ilustración", "Il·lustració",
+    "Vanse", "Vase", "Sale", "Entra", "Yes", "Well", "Such", "Oh",
+    "Ah", "Eh", "Master", "Power", "Love",
 }
 _PRON_EL = ("él", "el", "le", "lo", "su", "sus", "ese", "aquel")
 _PRON_ELLA = ("ella", "la", "le", "lo", "su", "sus", "esa", "aquella")
@@ -602,25 +1742,27 @@ def _nombres_candidatos(texto):
     # apertura de cita o interrogación
     patron = re.compile(
         r"(?<![.!?…\n—–¿«\"“”:;,])(?<!^)\s*"
-        r"\b([A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{1,}(?:\s+[A-ZÁÉÍÓÚÜÑ]"
-        r"[a-záéíóúüñ]{1,})?)\b")
-    # TODAS las apariciones (iniciales y no), para medir la proporción
-    todas = re.compile(r"\b([A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{1,}"
-                       r"(?:\s+[A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{1,})?)\b")
-    previa = re.compile(r"\b(?:en|de|del|a|al|desde|hacia|por|para|"
-                        r"entre|hasta|sobre|tras)\s+$", re.I)
+        r"\b(" + _NOMBRE_RE + r")\b")
+    previa = re.compile(
+        r"\b(?:en|de|del|a|al|desde|hacia|por|para|entre|hasta|"
+        r"sobre|tras|des|fins|cap|amb|per|in|at|to|from|with|"
+        r"between|until|since)\s+$", re.I)
 
     def _registrar(nombre, pos, atrib=0):
+        # Una aparición cuenta UNA vez: antes la atribución de diálogo
+        # sumaba otra mención sobre la ya registrada en esa posición y
+        # las menciones salían infladas (Andrea 30 por 20 reales).
         no_inicial.setdefault(nombre, {"menciones": 0, "posiciones": [],
                                        "atribucion": 0, "iniciales": 0,
-                                       "tras_preposicion": 0})
+                                       "tras_preposicion": 0,
+                                       "_posiciones_set": set()})
         d = no_inicial[nombre]
-        d["menciones"] += 1
-        d["atribucion"] += atrib
-        if atrib:
+        if pos not in d["_posiciones_set"]:
+            d["_posiciones_set"].add(pos)
             d["menciones"] += 1
-        if len(d["posiciones"]) < 30:
-            d["posiciones"].append(pos)
+            if len(d["posiciones"]) < 30:
+                d["posiciones"].append(pos)
+        d["atribucion"] += atrib
 
     for m in patron.finditer(texto):
         nombre = m.group(1)
@@ -640,20 +1782,13 @@ def _nombres_candidatos(texto):
             no_inicial[nombre]["iniciales"] += 1
 
     # atribución de diálogo: «… —dijo Vega —» (habla de verdad)
-    for m in re.finditer(
-            r"\b(?:dij[oa]|respondi[óo]|contest[óo]|pregunt[óo]|"
-            r"añadi[óo]|continu[óo]|murmur[óo]|susurr[óo]|grit[óo]|"
-            r"exclam[óo]|afirm[óo]|neg[óo]|replic[óo]|insisti[óo]|"
-            r"explic[óo]|coment[óo]|interrumpi[óo]|admiti[óo]|confes[óo]|"
-            r"orden[óo]|suplic[óo]|amenaz[óo]|suspir[óo]|sonri[óo]|"
-            r"advirti[óo]|anunci[óo]|asegur[óo])\s+(?:el|la|los|las|"
-            r"señor|señora|don|doña|doctor|doctora)?\s*"
-            r"([A-ZÁÉÍÓÚÜÑ][a-záéíóúüñ]{1,}(?:\s+[A-ZÁÉÍÓÚÜÑ]"
-            r"[a-záéíóúüñ]{1,})?)\b", texto):
+    for m in _RE_ATRIBUCION.finditer(texto):
         nombre = m.group(1)
         if nombre in _MAYUS_NO_NOMBRE or nombre.split()[0] in _MAYUS_NO_NOMBRE:
             continue
         _registrar(nombre, m.start(1), atrib=1)
+    for d in no_inicial.values():
+        d.pop("_posiciones_set", None)
     return no_inicial
 
 
@@ -668,6 +1803,24 @@ def _variantes(nombre, todos):
     return variantes
 
 
+_CRITERIO_MENCIONES = (
+    "apariciones exactas (con su mayúscula) del nombre o de sus "
+    "variantes en todo el texto, sin doble conteo cuando una variante "
+    "contiene a otra («Andrea Valls» cuenta una vez); por_capitulo "
+    "solo suma capítulos, menciones_fuera_capitulos recoge prólogo, "
+    "índice y demás secciones")
+
+
+def _contar_menciones(texto, variantes):
+    """Apariciones exactas de las variantes, sin solapar («Andrea Valls»
+    no cuenta como Andrea + Valls: la variante larga manda)."""
+    if not variantes:
+        return 0
+    patron = "|".join(re.escape(v) for v in
+                      sorted(variantes, key=len, reverse=True))
+    return len(re.findall(r"(?<!\w)(?:%s)(?!\w)" % patron, texto))
+
+
 def capa_personajes(texto, caps=None, escenas_=None, dl=None):
     """Capa 3: modelo de personajes.
 
@@ -677,11 +1830,12 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
     """
     if caps is None:
         caps = capitulos(texto)
-    if not caps:
-        caps = [{"inicio": 0, "fin": len(texto), "numero": None,
-                 "titulo": None, "texto": texto}]
+    caps_reales = [c for c in caps if c.get("es_capitulo", True)]
+    if not caps_reales:
+        caps_reales = [{"inicio": 0, "fin": len(texto), "numero": None,
+                        "titulo": None, "texto": texto}]
     if escenas_ is None:
-        escenas_ = escenas(texto, caps)
+        escenas_ = escenas(texto, caps_reales)
     if dl is None:
         dl = dialogo_lineas(texto)
 
@@ -695,9 +1849,18 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
     #
     # Criterio: al menos 2 apariciones en posición no inicial, o una como
     # hablante atribuido; y entre los más relevantes del documento.
+    # Paraula comuna en minúscula: no és personatge (Master/Power/
+    # Love d'Allen, Pues de Valera; corpus 23/12/2026).
+    from collections import Counter as _Counter
+    _minusculas = _Counter(p.lower() for p in palabras(texto)
+                           if p.islower())
     puntuacion = {}
     for nombre, datos in cand.items():
         if datos["menciones"] < 2 and datos["atribucion"] < 1:
+            continue
+        if datos["atribucion"] == 0 and _minusculas.get(
+                nombre.split()[0].lower(), 0) >= max(
+                5, datos["menciones"]):
             continue
         # 1. Si es una forma verbal conjugada (preterito/imperfecto/
         #    condicional), es un verbo que empezaba una oración, no un nombre.
@@ -762,10 +1925,15 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
         personajes.append({
             "nombre": nombre,
             "variantes": sorted(variantes),
-            "menciones_total": datos["menciones"],
+            # Recuento REAL en todo el texto (antes: solo posiciones no
+            # iniciales + atribución doble; Andrea 895 por 985 reales y
+            # Laura 306 por 275 en la novela probada).
+            "menciones_total": _contar_menciones(texto, variantes),
+            "criterio_menciones": _CRITERIO_MENCIONES,
             "veces_hablante": datos["atribucion"],
             "evidencia_pos": datos["posiciones"][:3],
         })
+    personajes.sort(key=lambda p: -p["menciones_total"])
 
     # ── menciones por capítulo, diálogo y actividad ──
     for p in personajes:
@@ -775,18 +1943,17 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
         p["reflexiones"] = 0
         p["afecto"] = 0
         p["primera_aparicion"] = None
-        for i, cap in enumerate(caps):
-            cuerpo = cap["texto"]
-            n = 0
-            for v in p["variantes"]:
-                n += len(re.findall(r"\b%s\b" % re.escape(v), cuerpo,
-                                    re.I))
+        for i, cap in enumerate(caps_reales):
+            n = _contar_menciones(cap["texto"], p["variantes"])
             if n:
-                clave = cap["numero"] or ("prólogo" if i == 0 else str(i + 1))
+                clave = cap["numero"] or str(i + 1)
                 p["por_capitulo"][str(clave)] = n
                 if p["primera_aparicion"] is None:
                     p["primera_aparicion"] = {"capitulo": str(clave),
                                               "posicion": cap["inicio"]}
+        p["menciones_en_capitulos"] = sum(p["por_capitulo"].values())
+        p["menciones_fuera_capitulos"] = max(
+            0, p["menciones_total"] - p["menciones_en_capitulos"])
         # en las líneas de diálogo: ¿habla este personaje?
         for linea in dl:
             t = linea["texto"]
@@ -802,8 +1969,9 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
         # texto (antes se recorría cada palabra del libro por cada personaje:
         # 12 × 80.000). Se mira solo lo que va DESPUÉS del nombre, que es
         # donde en español actúa el sujeto.
-        patron_p = "|".join(re.escape(v) for v in p["variantes"])
-        for m in re.finditer(r"\b(?:%s)\b" % patron_p, texto, re.I):
+        patron_p = "|".join(re.escape(v) for v in
+                            sorted(p["variantes"], key=len, reverse=True))
+        for m in re.finditer(r"(?<!\w)(?:%s)(?!\w)" % patron_p, texto):
             vm = re.search(r"\b([A-Za-záéíóúüñÁÉÍÓÚÜÑ]{3,})\b",
                            texto[m.end():m.end() + 48])
             if not vm:
@@ -865,6 +2033,7 @@ def capa_personajes(texto, caps=None, escenas_=None, dl=None):
         "personajes": personajes,
         "relaciones": relaciones[:14],
         "total": len(personajes),
+        "criterio_menciones": _CRITERIO_MENCIONES,
         "evidencia": "menciones, atribución de diálogo y coaparición en escenas",
     }
 
@@ -1134,13 +2303,22 @@ def memoria_narrativa(texto, caps=None):
     pers = capa_personajes(texto, caps, escenas_, dl)
     cont = capa_continuidad(texto, caps, escenas_, pers["personajes"])
     ling = analizar_linguistica(texto)
+    secs = secciones(texto)
+    no_caps = [c for c in secs if not c["es_capitulo"]]
     return {
         "documento": {
             "capitulos": [{"numero": c["numero"], "titulo": c["titulo"],
                            "posicion": c["inicio"],
                            "palabras": len(palabras(c["texto"]))}
                           for c in caps],
+            # SOLO capítulos: prólogo/índice/epílogo no cuentan aquí.
             "total_capitulos": len(caps),
+            "secciones_no_capitulo": [
+                {"tipo": c["tipo"], "subtipo": c["subtipo"],
+                 "titulo": c["titulo"], "posicion": c["inicio"],
+                 "palabras": len(palabras(c["texto"]))}
+                for c in no_caps],
+            "total_secciones_no_capitulo": len(no_caps),
             "escenas": len(escenas_),
             "lineas_dialogo": len(dl),
         },
@@ -1232,10 +2410,7 @@ def capa_literaria(texto, caps=None, escenas_=None, memoria=None):
     # se descarta todo lo anterior al primer capítulo. Regla general (antes se
     # citaba «DOCUMENTO DE PRUEBA — …» como prueba de que la obra tenía
     # acción).
-    ini_narrativo = 0
-    if caps:
-        ini_narrativo = min((c["inicio"] for c in caps if c.get("inicio")),
-                            default=0)
+    ini_narrativo = caps[0]["inicio"] if caps else 0
     perfiles = [p for p in ling["oraciones"] if p["inicio"] >= ini_narrativo]
     tot = {k: v for k, v in tot.items()}
     tot["oraciones"] = len(perfiles)
@@ -1803,8 +2978,12 @@ _PROMPT_EDITORIAL = (
 
 def _clave():
     """Clave vigente (fuente única: clave_nvidia)."""
-    import clave_nvidia
-    return clave_nvidia.clave_nvidia()
+    try:
+        import clave_nvidia
+
+        return clave_nvidia.clave_nvidia()
+    except Exception:
+        return None  # sin módulo de clave: IA no disponible, no un 500
 
 
 def ia_editorial_disponible():
@@ -1815,8 +2994,12 @@ def ia_editorial_disponible():
     macOS sigue funcionando donde existe. La clave nunca se muestra ni se
     registra.
     """
-    import clave_nvidia
-    return clave_nvidia.disponible()
+    try:
+        import clave_nvidia
+
+        return clave_nvidia.disponible()
+    except Exception:
+        return False
 
 
 def ia_editorial(texto, max_caracteres=26000, timeout=300):
@@ -1969,55 +3152,140 @@ def contrastar_con_ia(local, ia):
 
 
 # ═══════════════════════════════════════════════════════════════════════
-#  ESCENAS POR CATEGORÍA · con evidencia, no con listas de palabras
+#  ESCENAS POR CATEGORÍA · categoría principal + marcas solapadas
 # ═══════════════════════════════════════════════════════════════════════
-# Las categorías que necesita la interfaz se calculan por RAÍCES verbales
-# (am-, bes-, abraz-, grit-…) y por rasgos de la oración. Cuando no hay
-# evidencia suficiente, la categoría se publica como «no determinada»: un 0 %
-# inventado es peor que una duda honesta.
+# Diseño honesto (22/12/2026, tras medir >500 % sumando categorías):
+#
+#   · Cada escena tiene UNA categoría principal (la de mayor puntuación
+#     normalizada entre las que superan su umbral; si ninguna, «otras»).
+#     numero_escenas / palabras / porcentaje se refieren a esa categoría
+#     principal y SUMAN ~100 % entre categorías.
+#   · Aparte, escenas_con_marca / palabras_con_marca /
+#     porcentaje_con_marca cuentan las escenas CON MARCA de cada
+#     categoría (multi-etiqueta, solapadas): una escena romántica con
+#     diálogo cuenta en las dos marcas y esos porcentajes NO suman 100.
+#     El campo solapamiento=True y la definicion de cada categoría lo
+#     declaran; la interfaz debe etiquetarlos «escenas con marca de X
+#     (solapadas)», no como reparto del libro.
+#   · Solo escenas de CAPÍTULOS: prólogo/índice/epílogo no aportan
+#     escenas ni evidencias (antes el prólogo era la evidencia de
+#     «explícitas» y el capítulo 1 la de «terror»).
+#   · Marcas débiles no bastan: una sola mención de «sexo», «miedo»,
+#     «oscuridad», «corazón» o «quiero» no convierte una escena en
+#     explícita/de terror/romántica. Se exigen ≥2 marcas con densidad
+#     mínima y, en románticas/terror/humor, al menos una marca fuerte
+#     (beso/abrazo, terror/sangre/amenaza, risa/broma…) o ≥3 marcas.
+#   · La evidencia es la oración que CONTIENE las marcas (con las marcas
+#     listadas en marcas_evidencia), no el principio de la escena.
+#   · Sin raíces de 1-2 letras: «v/o/ca/cre/le» ya no inflan
+#     descripción/reflexión (ver clase_verbal).
 
 # Cambios «fuertes»: transforman la situación, no la describen. Son la base de
 # la medida de ACCIÓN que usan la capa literaria y la de escenas (la MISMA
 # función para las dos: si midieran distinto, la auditoría acusaría una
-# contradicción inventada por el propio motor).
-_CAMBIOS_FUERTES = ("romp", "destru", "hu", "ata", "dispar", "luch",
-                    "persig", "escap", "ca", "tir", "empuj", "golp",
-                    "derrib", "arranc", "meters", "salt", "abandon")
+# contradicción inventada por el propio motor). Raíz + desinencia válida:
+# «ca-» en cayó sí, en casa no; «hu-» en huyó sí, en humano no.
+_CAMBIOS_FUERTES = ("romp", "destru", "atac", "dispar", "luch",
+                    "persig", "persigu", "escap", "tir", "empuj", "golp",
+                    "derrib", "arranc", "met", "salt", "abandon",
+                    "trenc", "llanç", "empent")
 
-# Raíces LARGAS (4+ caracteres): con raíces cortas como «re-», cualquier
-# palabra que empiece por ahí contaba como humor («registró», «respuesta»).
-# Se admiten nombres y adjetivos, no solo verbos: «beso», «risa», «miedo».
+# Raíces de categoría (es/ca, sin acentos: se comparan normalizadas pero
+# exigiendo que lo que sigue a la raíz sea una terminación real de
+# nombre/verbo/adjetivo: «bes-» en beso/besa/besó sí, en bestia no;
+# «sex-» en sexo/sexual sí, en sexto no; «quer-» en quiero/quería sí,
+# en querella no).
 _RAICES_CATEGORIA = {
-    "romanticas": ("amor", "amar", "amad", "bes", "abraz", "acarici",
-                   "enamor", "corazon", "quer", "parej", "pasion", "ternur"),
-    "explicitas": ("desnud", "sex", "orgasm", "penetr", "excit", "desvest",
-                   "erot", "carnal"),
-    "humor": ("reir", "risa", "sonre", "broma", "chist", "ironi", "sarcas",
-              "burl", "divert", "gracios", "carcajad"),
-    "terror": ("mied", "terror", "panico", "temb", "oscur", "sangr",
-               "amenaz", "grit", "huy", "muer", "peligr", "horror",
-               "aterr", "escalofri"),
+    "romanticas": ("amor", "amar", "amad", "bes", "abraz", "abraç",
+                   "acarici", "enamor", "corazon", "cor", "quer",
+                   "parej", "parell", "pasion", "passio", "ternur",
+                   "tendres", "estim", "peton"),
+    "explicitas": ("desnud", "despull", "sex", "orgasm", "penetr",
+                   "excit", "desvest", "erot", "carnal", "genital",
+                   "ereccion", "ereccio", "eyacul", "ejacul",
+                   "masturb", "pornogr", "lujuri", "luxuri", "lasciv",
+                   "obscen", "impudic"),
+    "humor": ("reir", "riure", "risa", "rialla", "sonre", "sonris",
+              "somri", "broma", "chist", "acudit", "ironi", "sarcas",
+              "burl", "divert", "gracios", "carcajad", "riallada"),
+    "terror": ("mied", "terror", "panic", "temb", "oscur", "foscor",
+               "fosc", "sangr", "sang", "amenaz", "amenaç", "grit",
+               "crid", "huy", "fug", "muer", "mort", "peligr",
+               "perill", "horror", "aterr", "escalofri", "calfred",
+               "esglai", "espant", "poruc"),
+}
+# Marcas FUERTES: prueban la categoría. Las demás son débiles (corazón,
+# quiero, miedo, oscuridad, ironía…): solas o en pareja débil no bastan.
+_RAICES_FUERTES = {
+    "romanticas": {"amor", "amar", "amad", "bes", "abraz", "abraç",
+                   "acarici", "enamor", "estim", "peton"},
+    "explicitas": set(_RAICES_CATEGORIA["explicitas"]),
+    "humor": {"reir", "riure", "risa", "rialla", "sonre", "sonris",
+              "somri", "broma", "chist", "acudit", "carcajad",
+              "riallada"},
+    "terror": {"terror", "panic", "sangr", "sang", "amenaz", "amenaç",
+               "horror", "aterr", "escalofri", "calfred", "esglai",
+               "espant", "muer", "mort"},
+}
+# Terminaciones admisibles tras la raíz de categoría.
+_TERMINACIONES_CATEGORIA = {
+    "", "a", "as", "o", "os", "e", "es", "ó", "aba", "abas", "aban",
+    "ando", "ado", "ada", "ados", "adas", "ía", "ió", "iendo", "ido",
+    "ida", "ar", "er", "ir", "ant", "ent", "int", "at", "ats", "ut",
+    "uts", "it", "its", "ava", "aves", "aven", "ia", "ies", "ien",
+    "à", "aren", "é", "eren", "í", "iren", "aria", "arien", "ería",
+    "iría", "oso", "osa", "osos", "osas", "idad", "idades", "itat",
+    "ez", "ante", "antes", "ación", "aciones", "acio", "acions",
+    "ico", "ica", "icos", "icas", "ic", "isme", "ismo", "ista",
+    "or", "ores", "iento", "ienta", "ador", "adora", "ual", "uales",
+    "ualidad", "y", "s", "te", "to", "tos", "ada", "ades", "udes",
+    "ides", "eix", "eixen", "ava", "àvem", "àveu",
 }
 
 
-def _es_accion(palabra):
+def _marcas_raiz(texto, raices):
+    """Palabras del texto que son marca de esas raíces (con terminación
+    válida). Devuelve la lista de palabras tal como aparecen."""
+    salida = []
+    for m in re.finditer(r"\b([A-Za-záéíóúüñàèìòùçÁÉÍÓÚÜÑÀÈÌÒÙÇ']{3,})\b",
+                         texto or ""):
+        p = _norm(m.group(1))
+        for r in raices:
+            if p.startswith(r) and p[len(r):] in _TERMINACIONES_CATEGORIA:
+                salida.append(m.group(1))
+                break
+    return salida
+
+
+def _raices_en(texto, raices):
+    """Veces que aparece alguna de esas raíces (nombres y verbos)."""
+    return len(_marcas_raiz(texto, raices))
+
+
+def _es_accion(palabra, idioma=None):
     """¿Es una forma verbal de movimiento o cambio fuerte?
 
-    Se exige que la palabra SEA verbo (tiene tiempo verbal): sin eso, «casa»
-    contaría como acción por empezar por «ca-».
+    Se exige que la palabra SEA verbo (tiempo identificable) y que la
+    raíz lleve desinencia válida: «casa» no es acción por empezar por
+    «ca-», «humano» no por «hu-», «calle» no por «ca-».
     """
-    p = _norm(palabra)
-    if not tiempo_verbal(palabra):
+    if not tiempo_verbal(palabra, idioma):
         return False
-    if clase_verbal(palabra) == "movimiento":
+    if clase_verbal(palabra, idioma) == "movimiento":
         return True
+    p = _limpiar_forma(palabra)
     for r in _CAMBIOS_FUERTES:
-        if p.startswith(r) and 0 < len(p) - len(r) <= 6:
-            return True
+        if p.startswith(r):
+            resto = p[len(r):]
+            for idi in ((idioma,) if idioma in ("es", "ca")
+                        else ("es", "ca")):
+                for conj in ("ar", "er", "ir"):
+                    if resto in _DESINENCIAS_CLASE.get((idi, conj), set()):
+                        return True
     return False
 
 
-def densidad_accion(texto, max_caracteres=6000):
+def densidad_accion(texto, max_caracteres=6000, idioma=None):
     """Proporción de formas verbales de acción sobre el total de oraciones.
 
     Se mide sobre el MISMO tramo de texto (antes se contaban las oraciones de
@@ -2025,37 +3293,47 @@ def densidad_accion(texto, max_caracteres=6000):
     proporciones imposibles, del 548 %).
     """
     tramo = texto[:max_caracteres]
-    ling = analizar_linguistica(tramo)
+    if idioma not in ("es", "ca", "en"):
+        idioma = _detectar_idioma(tramo)
+    ling = analizar_linguistica(tramo, idioma)
     n_orac = max(1, ling["totales"].get("oraciones", 1))
     n = sum(1 for m in re.finditer(
-        r"\b([A-Za-záéíóúüñÁÉÍÓÚÜÑ]{3,})\b", tramo)
-        if _es_accion(m.group(1)))
+        r"\b([A-Za-záéíóúüñàèìòùçÁÉÍÓÚÜÑÀÈÌÒÙÇ']{3,})\b", tramo)
+        if _es_accion(m.group(1), idioma))
     return n / n_orac
 
 
-def _raices_en(texto, raices):
-    """Veces que aparece alguna de esas raíces (nombres y verbos)."""
-    total = 0
-    for m in re.finditer(r"\b([A-Za-záéíóúüñÁÉÍÓÚÜÑ]{3,})\b", texto):
-        p = _norm(m.group(1))
-        for r in raices:
-            if p.startswith(r) and len(p) - len(r) <= 6:
-                total += 1
-                break
-    return total
+_DEFINICION_CATEGORIA = (
+    "numero_escenas/palabras/porcentaje = escenas cuya categoría "
+    "principal es esta; suman ~100 % entre categorías. "
+    "escenas_con_marca/palabras_con_marca/porcentaje_con_marca = "
+    "escenas con marca de esta categoría (multi-etiqueta, solapadas "
+    "con otras): no suman 100 % y deben etiquetarse «escenas con "
+    "marca de X (solapadas)».")
 
 
 def escenas_por_categoria(texto, caps=None, escenas_=None):
-    """Distribución de escenas por categoría, con la evidencia de cada una.
+    """Escenas por categoría principal, con marcas solapadas declaradas.
 
-    Mismo formato que consumía la interfaz (nombre, numero_escenas, palabras,
-    porcentaje) más tres campos nuevos: evidencia, metodo y determinada.
+    API (ver _DEFINICION_CATEGORIA): los campos históricos
+    nombre/icono/numero_escenas/palabras/porcentaje/capitulos/evidencia/
+    metodo/determinada se conservan, pero numero_escenas/palabras/
+    porcentaje ahora son de la categoría PRINCIPAL de cada escena y
+    suman ~100 %. Campos nuevos por categoría:
+    numero_escenas_principal, palabras_principal, porcentaje_principal
+    (alias explícitos), escenas_con_marca, palabras_con_marca,
+    porcentaje_con_marca, capitulos_con_marca, solapamiento (True),
+    definicion, marcas_evidencia, capitulo_evidencia,
+    evidencia_es_principal, determinada_principal.
+    La interfaz/app debe pasar estos campos y etiquetar las marcas
+    como solapadas; el porcentaje principal ya puede mostrarse como
+    reparto del libro.
     """
     if caps is None:
         caps = capitulos(texto)
     if escenas_ is None:
         escenas_ = escenas(texto, caps)
-    lings = [(s, analizar_linguistica(s["texto"][:6000])) for s in escenas_]
+    idioma = _detectar_idioma(texto)
     nombres = {
         "romanticas": "esc_romanticas", "explicitas": "esc_explicitas",
         "humor": "esc_humor", "terror": "esc_terror",
@@ -2068,125 +3346,199 @@ def escenas_por_categoria(texto, caps=None, escenas_=None):
         "terror": "👻", "drama": "😣", "accion": "✖", "reflexion": "💬",
         "dialogo": "💬", "descripcion": "🖼️", "otras": "📄",
     }
-    dialogo = dialogo_lineas(texto)
+    claves = list(nombres)
     total_palabras = max(1, sum(s["palabras"] for s in escenas_))
+    dialogo_todo = dialogo_lineas(texto)
 
-    def _registrar(clave, seleccion, evidencia, metodo, nota=""):
-        palabras_c = sum(s["palabras"] for s, _ in lings
-                         if s["orden"] in set(seleccion))
-        d = {
-            "nombre": nombres[clave], "icono": iconos[clave],
-            "numero_escenas": len(seleccion), "palabras": palabras_c,
-            "porcentaje": round(100.0 * palabras_c / total_palabras, 2),
-            "capitulos": sorted({s.get("capitulo") for s, _ in lings
-                                 if s["orden"] in set(seleccion)},
-                                key=lambda x: (x is None, x)),
-            "evidencia": evidencia,
-            "metodo": metodo,
-            "determinada": bool(seleccion),
-        }
-        if nota:
-            d["nota"] = nota
-        return d
+    # ── puntuación por escena y categoría ──
+    # score >= 1 = la escena tiene marca de la categoría; la principal
+    # es la de mayor score (desempate: la más específica primero).
+    _PRIORIDAD = ("explicitas", "terror", "romanticas", "humor",
+                  "dialogo", "accion", "drama", "reflexion",
+                  "descripcion", "otras")
+    # score 1.0 = umbral de marca; >1, marca más densa. Así «con
+    # marca» (score>=1) y «principal» (mayor score) son coherentes.
+    _UMBRAL_DENSIDAD = {"romanticas": 0.3, "explicitas": 0.3,
+                        "humor": 0.3, "terror": 0.3}
+    def _sin_encabezado(texto_escena):
+        lineas = texto_escena.split("\n", 1)
+        if len(lineas) == 2 and (_RE_CAPITULO.match(lineas[0].strip())
+                                 or _RE_CAPITULO_NUM.match(
+                                     lineas[0].strip())
+                                 or _RE_SECCION.match(lineas[0].strip())):
+            return lineas[1]
+        return texto_escena
+
+    por_escena = []          # [{escena, scores, marcas, evidencia...}]
+    for s in escenas_:
+        cuerpo = _sin_encabezado(s["texto"])
+        ling = analizar_linguistica(cuerpo[:6000], idioma)
+        tot = ling["totales"]
+        n_orac = max(1, tot.get("oraciones", 1))
+        scores = {}
+        marcas = {}
+        # categorías por raíces con marca fuerte/débil
+        for clave in ("romanticas", "explicitas", "humor", "terror"):
+            encontradas = _marcas_raiz(cuerpo,
+                                       _RAICES_CATEGORIA[clave])
+            fuertes = [w for w in encontradas
+                       if any(_norm(w).startswith(r)
+                              for r in _RAICES_FUERTES[clave])]
+            densidad = len(encontradas) / max(1, s["palabras"]) * 100
+            marcas[clave] = encontradas
+            if len(encontradas) >= 2 and densidad >= 0.3 \
+                    and (fuertes or len(encontradas) >= 3):
+                scores[clave] = min(
+                    3.0, densidad / _UMBRAL_DENSIDAD[clave])
+        # categorías lingüísticas por densidad de clase verbal
+        def _score_clase(clase, umbral, minimo=2):
+            n = tot.get(clase, 0)
+            if n >= minimo and n / n_orac >= umbral:
+                return min(3.0, (n / n_orac) / umbral)
+            return None
+
+        for clave, clase, umbral in (
+                ("drama", "afecto", 0.06),
+                ("reflexion", "cognicion", 0.075),
+                ("descripcion", "percepcion", 0.10)):
+            sc = _score_clase(clase, umbral)
+            if sc is not None:
+                scores[clave] = sc
+        # acción: verbos de movimiento/cambio fuerte por oración
+        dens_acc = densidad_accion(cuerpo, idioma=idioma)
+        n_acc = round(dens_acc * n_orac)
+        if n_acc >= 2 and dens_acc >= 0.04:
+            scores["accion"] = min(3.0, dens_acc / 0.04)
+        # diálogo: parte de palabras en intervenciones de la escena
+        lineas = [l for l in dialogo_todo
+                  if s["inicio"] <= l["inicio"] < s["fin"]]
+        palabras_dlg = sum(len(palabras(l["texto"])) for l in lineas)
+        parte_dlg = palabras_dlg / max(1, s["palabras"])
+        if lineas and (parte_dlg >= 0.20
+                       or (len(lineas) >= 3 and parte_dlg >= 0.12)):
+            scores["dialogo"] = min(3.0, parte_dlg / 0.20)
+        # principal: mayor score >= 1; si ninguna llega, «otras»
+        candidatas = [c for c in _PRIORIDAD
+                      if scores.get(c, 0) >= 1.0]
+        principal = (max(candidatas,
+                         key=lambda c: (scores[c],
+                                        -_PRIORIDAD.index(c)))
+                     if candidatas else "otras")
+        por_escena.append({
+            "escena": s, "cuerpo": cuerpo, "ling": ling, "scores": scores,
+            "marcas": marcas, "principal": principal,
+            "lineas_dialogo": lineas, "palabras_dialogo": palabras_dlg,
+        })
+
+    def _evidencia(clave):
+        """Oración que prueba la marca, de la escena con mayor score."""
+        con_marca = [d for d in por_escena if d["scores"].get(clave, 0) >= 1]
+        if not con_marca:
+            return "", [], None, False
+        mejor = max(con_marca, key=lambda d: d["scores"][clave])
+        s = mejor["escena"]
+        if clave in _RAICES_CATEGORIA:
+            # oración con más marcas de la categoría
+            mejor_oracion, mejor_marcas = "", []
+            for oracion, _ini in _posiciones(mejor["cuerpo"]):
+                ms = _marcas_raiz(oracion, _RAICES_CATEGORIA[clave])
+                if len(ms) > len(mejor_marcas):
+                    mejor_oracion, mejor_marcas = oracion, ms
+            evidencia = re.sub(r"\s+", " ", mejor_oracion).strip()[:160]
+            return (evidencia, mejor_marcas[:6], s.get("capitulo"),
+                    mejor["principal"] == clave)
+        if clave == "dialogo":
+            linea = mejor["lineas_dialogo"][0]["texto"] \
+                if mejor["lineas_dialogo"] else ""
+            return (re.sub(r"\s+", " ", linea).strip()[:160],
+                    ["intervención de diálogo"], s.get("capitulo"),
+                    mejor["principal"] == clave)
+        clase = {"accion": ("movimiento", "cambio"),
+                 "drama": ("afecto",), "reflexion": ("cognicion",),
+                 "descripcion": ("percepcion",)}[clave]
+        perfiles = [p for p in mejor["ling"]["oraciones"]
+                    if p["palabras"] >= 5
+                    and any(p["clases"].get(c, 0) for c in clase)]
+        if not perfiles:
+            return "", [], s.get("capitulo"), mejor["principal"] == clave
+        perfil = max(perfiles,
+                     key=lambda p: sum(p["clases"].get(c, 0) for c in clase))
+        marcas_ev = [w for w in palabras(perfil["texto"])
+                     if clase_verbal(w, idioma) in clase][:6]
+        return (re.sub(r"\s+", " ", perfil["texto"]).strip()[:160],
+                marcas_ev, s.get("capitulo"),
+                mejor["principal"] == clave)
+
+    _METODOS = {
+        "romanticas": "marcas románticas fuertes (beso/abrazo/amor…) "
+                      "con densidad por escena; marcas débiles solas "
+                      "(corazón/quiero) no bastan",
+        "explicitas": "marcas explícitas fuertes, ≥2 con densidad "
+                      "mínima; una mención suelta no basta",
+        "humor": "marcas de humor fuertes (risa/broma…) con densidad "
+                 "por escena",
+        "terror": "marcas de terror fuertes (terror/sangre/amenaza…) "
+                  "con densidad por escena; miedo/oscuridad solos "
+                  "no bastan",
+        "accion": "verbos de movimiento y cambio fuerte por oración "
+                  "(capa lingüística)",
+        "drama": "verbos de afecto por oración (capa lingüística)",
+        "reflexion": "verbos de cognición por oración (capa lingüística)",
+        "descripcion": "verbos de percepción por oración (capa "
+                       "lingüística, sin raíces de 1-2 letras)",
+        "dialogo": "parte de palabras en intervenciones de diálogo "
+                   "de la escena",
+        "otras": "escenas sin marca suficiente de ninguna categoría",
+    }
 
     categorias = {}
-
-    # ── raíces verbales: por proporción, no por número ──
-    marcas = {}
-    for clave in ("romanticas", "explicitas", "humor", "terror"):
-        marcas[clave] = {}
-        for s, ling in lings:
-            cuerpo = s["texto"]
-            n = _raices_en(cuerpo, _RAICES_CATEGORIA[clave])
-            proporcion = n / max(1, s["palabras"]) * 100
-            if proporcion >= 0.5:
-                marcas[clave][s["orden"]] = n
-    for clave in ("romanticas", "explicitas", "humor", "terror"):
-        escenas_con = [s["orden"] for s, _ in lings
-                       if marcas[clave].get(s["orden"], 0) >= 1]
-        ejemplo = next((s["texto"] for s, _ in lings
-                        if s["orden"] in escenas_con), "")
-        categorias[clave] = _registrar(
-            clave, escenas_con,
-            re.sub(r"\s+", " ", ejemplo)[:110] if ejemplo else "",
-            "raíces verbales y densidad por escena")
-
-    # ── categorías lingüísticas: proporción respecto a la escena ──
-    def _por_densidad(clases, proporcion, extra=None):
-        sel, ev = [], ""
-        for s, ling in lings:
-            tot = ling["totales"]
-            n_orac = max(1, tot.get("oraciones", 1))
-            valor = sum(tot.get(c, 0) for c in clases)
-            if extra and not extra(s, ling):
-                continue
-            if valor / n_orac >= proporcion:
-                sel.append(s["orden"])
-                ev = ev or re.sub(r"\s+", " ", s["texto"])[:110]
-        return sel, ev
-
-    # acción: movimiento físico por encima de la media del documento. Un umbral
-    # fijo daba 0 % en los textos dialogados y 100 % en los de acción pura.
-    def _por_densidad_movimiento(proporcion_minima=0.04):
-        densidades = [(s, densidad_accion(s["texto"])) for s, _ in lings]
-        media = (sum(d for _, d in densidades) / len(densidades)
-                 if densidades else 0.0)
-        umbral = max(proporcion_minima, media * 0.8)
-        sel, ev = [], ""
-        for s, d in densidades:
-            if d >= umbral:
-                sel.append(s["orden"])
-                ev = ev or re.sub(r"\s+", " ", s["texto"])[:110]
-        return sel, ev
-
-    acc_sel, acc_ev = _por_densidad_movimiento()
-    dra_sel, dra_ev = _por_densidad(
-        ("afecto",), 0.06,
-        extra=lambda s, l: (l["totales"].get("modales", 0)
-                            + l["totales"].get("afecto", 0) > 0))
-    categorias["accion"] = _registrar(
-        "accion", acc_sel, acc_ev,
-        "proporción de verbos de movimiento y cambio en la escena "
-        "(capa lingüística)")
-    categorias["drama"] = _registrar(
-        "drama", dra_sel, dra_ev,
-        "proporción de verbos de afecto y de obligación en la escena")
-    ref_sel, ref_ev = _por_densidad(("cognicion",), 0.08)
-    categorias["reflexion"] = _registrar(
-        "reflexion", ref_sel, ref_ev,
-        "proporción de verbos de cognición en la escena")
-    des_sel, des_ev = _por_densidad(("percepcion",), 0.22)
-    categorias["descripcion"] = _registrar(
-        "descripcion", des_sel, des_ev,
-        "proporción de verbos de percepción en la escena")
-
-    # diálogo: escenas que contienen al menos una intervención
-    posis = {l["inicio"] for l in dialogo}
-    dlg_sel, dlg_ev = [], ""
-    for s, _ in lings:
-        if any(p for p in posis if s["inicio"] <= p < s["fin"]):
-            dlg_sel.append(s["orden"])
-            dlg_ev = dlg_ev or re.sub(r"\s+", " ", s["texto"])[:110]
-    dlg = _registrar("dialogo", dlg_sel, dlg_ev,
-                     "intervenciones de diálogo por escena")
-    dlg["intervenciones"] = len(dialogo)
-    dlg["definicion_escena"] = (
-        "Una escena de diálogo es el párrafo que contiene al menos una "
-        "intervención; cada intervención es una línea de habla.")
-    categorias["dialogo"] = dlg
-
-    # otras: escenas sin marcas de las demás categorías
-    marcadas = set()
-    for c in categorias.values():
-        marcadas.update(c.get("capitulos") or [])
-    otr_sel = [s["orden"] for s, _ in lings
-               if not any(marcas.get(k, {}).get(s["orden"], 0) >= 1
-                          for k in ("romanticas", "explicitas", "humor",
-                                    "terror"))
-               and s["orden"] not in set(acc_sel) | set(dra_sel)
-               | set(ref_sel) | set(des_sel) | set(dlg_sel)]
-    categorias["otras"] = _registrar(
-        "otras", otr_sel, "", "escenas sin marcas de las demás categorías")
-    categorias["otras"] = _registrar(
-        "otras", otr_sel, "", "escenas sin marcas de las demás categorías")
+    for clave in claves:
+        principales = [d for d in por_escena if d["principal"] == clave]
+        con_marca = [d for d in por_escena
+                     if d["scores"].get(clave, 0) >= 1] \
+            if clave != "otras" else principales
+        palabras_p = sum(d["escena"]["palabras"] for d in principales)
+        palabras_m = sum(d["escena"]["palabras"] for d in con_marca)
+        evidencia, marcas_ev, cap_ev, ev_principal = _evidencia(clave) \
+            if clave != "otras" else ("", [], None, False)
+        reg = {
+            "nombre": nombres[clave], "icono": iconos[clave],
+            # categoría principal (suma ~100 % entre categorías)
+            "numero_escenas": len(principales),
+            "palabras": palabras_p,
+            "porcentaje": round(100.0 * palabras_p / total_palabras, 2),
+            "numero_escenas_principal": len(principales),
+            "palabras_principal": palabras_p,
+            "porcentaje_principal": round(
+                100.0 * palabras_p / total_palabras, 2),
+            "capitulos": sorted(
+                {d["escena"].get("capitulo") for d in principales},
+                key=lambda x: (x is None, x)),
+            # marcas multi-etiqueta (solapadas, no suman 100 %)
+            "escenas_con_marca": len(con_marca),
+            "palabras_con_marca": palabras_m,
+            "porcentaje_con_marca": round(
+                100.0 * palabras_m / total_palabras, 2),
+            "capitulos_con_marca": sorted(
+                {d["escena"].get("capitulo") for d in con_marca},
+                key=lambda x: (x is None, x)),
+            "solapamiento": True,
+            "definicion": _DEFINICION_CATEGORIA,
+            "evidencia": evidencia,
+            "marcas_evidencia": marcas_ev,
+            "capitulo_evidencia": cap_ev,
+            "evidencia_es_principal": ev_principal,
+            "metodo": _METODOS[clave],
+            "determinada": bool(con_marca),
+            "determinada_principal": bool(principales),
+        }
+        if clave == "dialogo":
+            reg["intervenciones"] = len(dialogo_todo)
+            reg["definicion_escena"] = (
+                "Una escena de diálogo es la escena cuya categoría "
+                "principal es el diálogo; escenas_con_marca cuenta las "
+                "que contienen intervenciones suficientes, solapadas "
+                "con otras categorías. Cada intervención es una línea "
+                "de habla.")
+        categorias[clave] = reg
     return categorias

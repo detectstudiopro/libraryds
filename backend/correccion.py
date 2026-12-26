@@ -28,7 +28,10 @@ Nada de listas de «palabras permitidas» para tapar falsos positivos: si una re
 yerra, se corrige la regla.
 """
 
+import bisect
+import copy
 import gzip
+import hashlib
 import os
 import re
 import threading
@@ -36,13 +39,23 @@ import threading
 import morfologia as lds_morfologia      # noqa: E402  (conjugación generada)
 import sintaxis as lds_sintaxis          # noqa: E402  (oraciones y sujetos)
 import capa_linguistica as lds_capa      # noqa: E402  (capa previa, v3.5.0)
+try:
+    import gramatica_ca as lds_gramatica_ca  # noqa: E402  (gramàtica ca)
+except Exception:                        # pragma: sin cobertura
+    lds_gramatica_ca = None
 
 _RUTA_DATOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos")
 _IDIOMAS_LEXICO = ("es", "ca")
 _UMBRAL_FRECUENTE = 3.0
+# Un léxico real tiene decenas de miles de palabras. Por debajo de este
+# umbral el archivo está ausente, vacío o truncado y la ortografía de
+# palabras desconocidas NO se puede comprobar: hay que avisar, no callar
+# (degradación silenciosa detectada con el epub real, 2026-12-22).
+_LEXICO_MINIMO = 1000
 
 _LEXICO = {}
 _INDICE_DEL = {}
+_LEXICO_MOTIVO = {}      # idioma -> None | "ausente" | "vacio"
 _BLOQUEO = threading.Lock()
 _LISTO = set()
 
@@ -54,6 +67,7 @@ def _cargar(idioma):
         if idioma in _LISTO:
             return
         palabras = {}
+        motivo = None
         try:
             with gzip.open(os.path.join(_RUTA_DATOS,
                                         "%s_lexico.txt.gz" % idioma),
@@ -66,7 +80,10 @@ def _cargar(idioma):
                         except ValueError:
                             pass
         except OSError:
-            pass
+            motivo = "ausente"
+        if not palabras and motivo is None:
+            motivo = "vacio"
+        _LEXICO_MOTIVO[idioma] = motivo
         indice = {}
         for p, z in palabras.items():
             if z < _UMBRAL_FRECUENTE:
@@ -93,6 +110,28 @@ def existe(palabra, idioma="es"):
     return palabra.lower() in lexico(idioma)
 
 
+def estado_lexico(idioma="es"):
+    """Estado real del léxico, para que la interfaz pueda avisar.
+
+    Devuelve siempre el mismo contrato:
+        {"idioma": "es", "disponible": bool, "palabras": int,
+         "motivo": None | "ausente" | "vacio" | "insuficiente"}
+    `disponible` es False si el archivo falta, está vacío o tiene tan
+    pocas palabras que no puede ser el léxico de verdad.
+    """
+    idioma = idioma if idioma in _IDIOMAS_LEXICO else "es"
+    _cargar(idioma)
+    n = len(_LEXICO.get(idioma) or {})
+    if n >= _LEXICO_MINIMO:
+        motivo = None
+    elif n == 0:
+        motivo = _LEXICO_MOTIVO.get(idioma) or "vacio"
+    else:
+        motivo = "insuficiente"
+    return {"idioma": idioma, "disponible": motivo is None,
+            "palabras": n, "motivo": motivo}
+
+
 def _aceptado(palabra, idioma):
     p = palabra.lower()
     if p in lexico(idioma):
@@ -104,13 +143,16 @@ def _aceptado(palabra, idioma):
 
 # ── Recorrido del texto ───────────────────────────────────────────────────
 def _palabras(texto):
+    # À-ÖØ-öø-ÿ cubre también catalán (à è ï ò ç), francés e italiano:
+    # sin eso «demà» se partía en «dem» y «gràcies» en «gr»+«cies», y
+    # cualquier regla por palabras veía fragmentos, no palabras.
     return [(m.start(), m.end(), m.group(0))
-            for m in re.finditer(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", texto)]
+            for m in re.finditer(r"[A-Za-zÀ-ÖØ-öø-ÿ]+", texto)]
 
 
 def _inicio_frase(texto, pos):
     previo = texto[max(0, pos - 2):pos]
-    return not re.search(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]", previo)
+    return not re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ0-9]", previo)
 
 
 def _distancia(a, b, limite):
@@ -247,7 +289,8 @@ def ortografia(texto, idioma="es", contexto=None):
     if not lexico(idioma):
         return errores
     vistas = set()
-    for ini, fin, pal in _palabras(texto):
+    _toks = _palabras(texto)
+    for _k, (ini, fin, pal) in enumerate(_toks):
         clave = pal.lower()
         if clave in vistas or len(clave) < 4 or not clave.isalpha():
             continue
@@ -262,7 +305,7 @@ def ortografia(texto, idioma="es", contexto=None):
         mayus = pal[:1].isupper()
         # Forma verbal de 1.ª/2.ª persona («Yo cavo»): correcta, no se toca.
         if clave.endswith(("o", "io", "as", "aste", "iste")):
-            anteriores = [p.lower().strip(",") for p in texto[:ini].split()][-2:]
+            anteriores = [t[2].lower() for t in _toks[max(0, _k - 2):_k]]
             if any(p in ("yo", "me", "te", "nos", "os", "tú") for p in anteriores):
                 continue
         # Lusismo o catalanismo: la palabra EXISTE (arrastrada por otra lengua
@@ -274,7 +317,7 @@ def ortografia(texto, idioma="es", contexto=None):
                        for c in _cercanos(clave, idioma, 1)
                        if frecuencia(c, idioma) >= 3.0]
             if vecinos:
-                previo = [p.lower() for p in texto[:ini].split()][-1:]
+                previo = [_toks[_k - 1][2].lower()] if _k else []
                 if previo and previo[0] in _AUXILIARES:
                     part = [v for v in vecinos
                             if v[1].endswith(("ado", "ido", "cho", "to", "so"))]
@@ -306,7 +349,7 @@ def ortografia(texto, idioma="es", contexto=None):
             if f >= (3.0 if mayus else 2.0):
                 cands.append((f, cand))
         if mayus or True:
-            previo = [p.lower() for p in texto[:ini].split()][-1:]
+            previo = [_toks[_k - 1][2].lower()] if _k else []
             if previo and previo[0] in _AUXILIARES:
                 part = [c for c in cands
                         if c[1].endswith(("ado", "ido", "cho", "to", "so"))]
@@ -337,13 +380,235 @@ def ortografia(texto, idioma="es", contexto=None):
     return errores
 
 
+# ── Interrogativas indirectas (precisión ante todo) ──────────────────────
+# La regla antigua disparaba con «no/se/sabe…» a 1-2 palabras de
+# que/como/cuando/donde: en una novela real eso son 136 sugerencias falsas
+# («No dijo que vendría» → «qué», «se coló como un ladrón» → «cómo»,
+# «cuando estás con nosotros» → «cuándo»). Aceptarlas empeora el texto.
+#
+# Ahora solo se marca cuando hay un GOBERNANTE interrogativo real pegado
+# al candidato (solo espacios entre medias, misma oración):
+#   · preguntar / dime / cuéntame / explícame / averiguar / ignorar /
+#     desconocer  → gobiernan todos los interrogativos;
+#   · saber / entender / comprender / recordar / acordarse (de)
+#     → gobiernan cómo/cuándo/dónde/quién/cuánto/cuál con guardas
+#       (cuando tras entender/recordar afirmativo es temporal, no
+#       interrogativo; «lo sabe cuando lo ve» tampoco);
+#   · «que» es el caso peligroso (completivo «dijo que vendría»,
+#     «quien sabe que vendrá»): solo se acentúa tras gobernante fuerte
+#     o «no sé/sabes…» y solo ante infinitivo, sustantivo o verbo de
+#     2.ª persona («No sé qué quieres», «Dime qué hora es»,
+#     «Preguntó qué pasó»). Ante la duda, no se marca: se pierde
+#     cobertura («Ignoro que pasó» no se toca si el contexto no es
+#     inequívoco), nunca se propone un acento falso.
+_ACENTO_INTERR = {"que": "qué", "quien": "quién", "como": "cómo",
+                  "cuando": "cuándo", "donde": "dónde",
+                  "cuanto": "cuánto", "cual": "cuál"}
+_GOB_PREGUNTA = {
+    # preguntar (sin «pregunta(s)» tras determinante: eso es sustantivo)
+    "pregunto", "preguntas", "pregunta", "preguntamos", "preguntáis",
+    "preguntan", "pregunté", "preguntaste", "preguntó", "preguntasteis",
+    "preguntaron", "preguntaba", "preguntabas", "preguntábamos",
+    "preguntaban", "preguntaré", "preguntarás", "preguntará",
+    "preguntaremos", "preguntarán", "preguntaría", "preguntarías",
+    "preguntaríamos", "preguntarían", "preguntando", "preguntado",
+    "preguntada", "preguntar", "pregúntame", "pregúntale", "pregúntales",
+    "preguntarme", "preguntarle", "preguntarles", "preguntadme",
+    # imperativo de decir/contar/explicar: pedir que te lo digan
+    "dime", "dígame", "decidme", "cuéntame", "cuénteme", "contadme",
+    "explícame", "explíqueme", "explicadme",
+    # averiguar / ignorar / desconocer: la subordinada solo puede ser
+    # interrogativa («averigua dónde vive», «ignoro qué pasó»)
+    "averiguo", "averiguas", "averigua", "averiguamos", "averiguáis",
+    "averiguan", "averigüé", "averiguaste", "averiguó", "averiguaron",
+    "averiguaba", "averiguaban", "averiguaré", "averiguará",
+    "averiguando", "averiguado", "averiguar", "averíguame",
+    "ignoro", "ignoras", "ignora", "ignoramos", "ignoráis", "ignoran",
+    "ignoraba", "ignoraban", "ignoré", "ignoraste", "ignoró", "ignoraron",
+    "ignorando", "ignorado", "ignorar",
+    "desconozco", "desconoces", "desconoce", "desconocemos",
+    "desconocéis", "desconocen", "desconocía", "desconocían", "desconocí",
+    "desconociste", "desconoció", "desconocieron", "desconociendo",
+    "desconocido", "desconocer",
+}
+_GOB_SABER = {
+    "sé", "sabes", "sabe", "sabemos", "sabéis", "saben", "sabía",
+    "sabías", "sabíamos", "sabían", "supe", "supiste", "supo",
+    "supimos", "supisteis", "supieron", "sabré", "sabrás", "sabrá",
+    "sabremos", "sabréis", "sabrán", "sabría", "sabrías", "sabríamos",
+    "sabrían", "saber",
+}
+_GOB_ENTENDER = {
+    "entiendo", "entiendes", "entiende", "entendemos", "entendéis",
+    "entienden", "entendía", "entendías", "entendíamos", "entendían",
+    "entendí", "entendiste", "entendió", "entendieron", "entenderé",
+    "entenderá", "entendería", "entendiendo", "entendido", "entender",
+    "comprendo", "comprendes", "comprende", "comprendemos",
+    "comprendéis", "comprenden", "comprendía", "comprendían",
+    "comprendí", "comprendiste", "comprendió", "comprendieron",
+    "comprendiendo", "comprendido", "comprender",
+    "recuerdo", "recuerdas", "recuerda", "recordamos", "recordáis",
+    "recuerdan", "recordaba", "recordaban", "recordé", "recordaste",
+    "recordó", "recordaron", "recordando", "recordado", "recordar",
+    # acordarse (de): «no me acuerdo de dónde…»
+    "acuerdo", "acuerdas", "acuerda", "acordamos", "acordáis",
+    "acuerdan", "acordaba", "acordaban", "acordé", "acordaste",
+    "acordó", "acordaron", "acordando", "acordado", "acordar",
+    "acordarse",
+}
+_GOB_IMPERATIVO = {"dime", "dígame", "decidme", "cuéntame", "cuénteme",
+                   "contadme", "explícame", "explíqueme", "explicadme",
+                   "pregunta", "pregúntame", "pregúntale", "pregúntales",
+                   "averigua", "averíguame"}
+_GOB_DEPENDE = {"depende", "dependen", "dependía", "dependían",
+                "dependió", "dependieron", "según"}
+# Tras imperativo, subjuntivo = subordinada temporal/relativa, no
+# interrogativa: «Dime cuando llegues», «Hazlo como quieras»,
+# «Dime quien venga» no llevan tilde.
+_SUBJUNTIVO = {
+    "quiera", "quieras", "quieran", "pueda", "puedas", "puedan",
+    "llegue", "llegues", "lleguen", "venga", "vengas", "vengan",
+    "sea", "seas", "sean", "esté", "estés", "estén", "haya", "hayas",
+    "hayan", "tenga", "tengas", "tengan", "diga", "digas", "digan",
+    "haga", "hagas", "hagan", "salga", "salgas", "salgan", "termine",
+    "termines", "terminen", "acabe", "acabes", "acaben", "empiece",
+    "empieces", "empiecen", "vuelva", "vuelvas", "vuelvan", "vaya",
+    "vayas", "vayan", "sepa", "sepas", "sepan", "vea", "veas", "vean",
+    "dé", "des", "den", "esté", "quede", "quedes", "queden", "pase",
+    "pases", "pasen", "ocurra", "suceda", "cueste", "valga", "sirva",
+    "guste", "apetezca", "convenga", "toque", "caiga", "traiga",
+    "ponga", "oiga", "conozca", "parezca", "merezca", "nazca",
+}
+# «como» comparativo: «como un ladrón», «como siempre», «como yo».
+_COMO_COMPARATIVO = {
+    "un", "una", "unos", "unas", "el", "este", "esta", "estos", "estas",
+    "ese", "esa", "esos", "esas", "aquel", "aquella", "aquellos",
+    "aquellas", "su", "mi", "tu", "mis", "tus", "sus", "siempre",
+    "antes", "nunca", "ahora", "ayer", "hoy", "mañana", "bien", "mal",
+    "mejor", "peor", "más", "menos", "tal", "si", "yo", "tú", "él",
+    "ella", "usted", "nosotros", "nosotras", "vosotros", "vosotras",
+    "ellos", "ellas", "ustedes", "después", "entonces", "allí", "aquí",
+    "ahí", "nadie", "nada", "ninguno", "ninguna", "todo", "toda",
+}
+_CLITICOS = {"lo", "la", "los", "las", "le", "les", "me", "te", "se",
+             "nos", "os"}
+# Verbos finitos frecuentes: para distinguir «qué libro quieres»
+# (sustantivo + verbo) de «que vendrá» (completivo) sin depender del
+# léxico, que puede no estar cargado.
+_VERBOS_FINITOS = {
+    "es", "era", "fue", "son", "eran", "fueron", "está", "estaba",
+    "están", "estaban", "hay", "había", "hubo", "tiene", "tenía",
+    "tienen", "quiere", "quería", "quieren", "puede", "podía",
+    "pueden", "hace", "hacía", "hacen", "dice", "decía", "dicen",
+    "va", "iba", "van", "viene", "venía", "vienen", "vendrá",
+    "llega", "llegó", "llegaba", "pasa", "pasó", "pasaba", "ocurre",
+    "ocurrió", "sucede", "sucedió", "cuesta", "costó", "costaba",
+    "vale", "valía", "significa", "significaba", "quiere", "busca",
+    "buscaba", "necesita", "necesitaba", "espera", "esperaba",
+    "mira", "miraba", "come", "comía", "bebe", "vive", "vivía",
+    "sabe", "sabía", "conoce", "conocía", "trae", "trajo", "ve",
+    "vio", "oye", "oyó", "da", "dio", "pone", "puso", "sale",
+    "salió", "queda", "quedó", "parece", "parecía", "resulta",
+    "importa", "gusta", "gustaba", "falta", "faltaba", "sobra",
+    "empieza", "empezó", "termina", "terminó", "acaba", "acabó",
+    "sigue", "seguía", "vuelve", "volvió", "entra", "entró",
+    "habla", "habló", "piensa", "pensaba", "cree", "creía",
+    "siente", "sentía", "lleva", "llevaba", "deja", "dejó",
+    "toma", "tomó", "llama", "llamó", "sirve", "servía",
+}
+_VERBOS_2A = {
+    "quieres", "tienes", "puedes", "haces", "dices", "vas", "eres",
+    "estás", "piensas", "buscas", "necesitas", "esperas", "miras",
+    "comes", "bebes", "vives", "sabes", "conoces", "traes", "ves",
+    "oyes", "das", "pones", "sales", "vienes", "quieres", "prefieres",
+    "sientes", "llevas", "dejas", "tomas", "llamas", "hablas",
+    "llegas", "pasas", "quedas", "pareces", "empiezas", "terminas",
+    "vuelves", "entras", "crees", "amas", "odias", "temes", "deseas",
+}
+_NO_VERBO_2A = {"mes", "tres", "interés", "francés", "inglés",
+                "después", "además", "atrás", "quizás", "compás",
+                "país", "raíz", "maíz", "lápiz", "nariz", "feliz",
+                "capaz", "verdad", "ciudad", "edad", "mitad"}
+_EVENTO_QUE = {"pasó", "ocurrió", "sucedió", "era", "fue", "es", "hay",
+               "significa", "cuesta", "vale", "pasa", "ocurre", "sucede"}
+
+
+def _como_comparativo(siguiente, siguiente2):
+    """«como un ladrón / como siempre / como yo» no lleva tilde.
+
+    Excepción: «como estas» al final o ante adverbio es el verbo
+    («¿Cómo estás?»), no el demostrativo («como estas casas»).
+    """
+    if siguiente == "estas" and (siguiente2 is None or siguiente2 in (
+            "después", "ahora", "hoy", "bien", "mal", "muy", "ya",
+            "tan", "aquí", "allí", "ahí")):
+        return False
+    return siguiente in _COMO_COMPARATIVO
+
+
+def _es_infinitivo(palabra):
+    if not palabra or len(palabra) < 4:
+        return False
+    base = palabra
+    for clitico in ("los", "las", "les", "lo", "la", "le", "me", "te",
+                    "se", "nos", "os"):
+        if base.endswith(clitico) and len(base) > len(clitico) + 3:
+            base = base[:-len(clitico)]
+            break
+    return base.endswith(("ar", "er", "ir")) and len(base) >= 4
+
+
+def _que_interrogativo(siguiente, siguiente2, gobernante_fuerte):
+    """¿«que» + lo que sigue solo puede leerse como «qué»?
+
+    Infinitivo («qué hacer»), sustantivo + verbo («qué hora es»,
+    «qué libro quieres») y verbo de 2.ª persona en presente
+    («qué quieres») sí. Verbo finito de 3.ª persona («que vendrá»,
+    «que pasó» tras saber) es completivo o ambiguo: no se toca,
+    salvo tras gobernante fuerte de pregunta («Preguntó qué pasó»).
+    """
+    if not siguiente or siguiente in ("si", "no"):
+        return False
+    if _es_infinitivo(siguiente):
+        return True
+    if siguiente in _VERBOS_2A:
+        return True
+    if (len(siguiente) >= 4 and siguiente.endswith(("as", "es"))
+            and siguiente not in _NO_VERBO_2A
+            and not siguiente.endswith(("rás", "réis"))):
+        return True
+    if gobernante_fuerte and siguiente in _EVENTO_QUE:
+        return True
+    # sustantivo + verbo: «qué hora es», «qué tren llega»
+    if (len(siguiente) >= 3 and siguiente not in _VERBOS_FINITOS
+            and siguiente not in _CLITICOS
+            and siguiente not in _COMO_COMPARATIVO
+            and siguiente not in ("que", "como", "cuando", "donde",
+                                  "quien", "cuanto", "cual", "porque",
+                                  "pero", "y", "o", "de", "en", "a",
+                                  "con", "por", "para", "sin", "muy",
+                                  "más", "menos", "tan", "ya", "no")
+            and siguiente2 is not None
+            and (siguiente2 in _VERBOS_FINITOS
+                 or siguiente2 in _VERBOS_2A
+                 or _es_infinitivo(siguiente2))):
+        return True
+    return False
+
+
 # ══════════════════════════════════════════════════════════════════════════
 # 2. TILDES CONTEXTUALES
 # ══════════════════════════════════════════════════════════════════════════
 def tildes(texto, idioma="es", _carga=True):
     errores = []
+    # Estas reglas son del castellano. En catalán «com/quan/on/qui» no
+    # llevan tilde en la interrogativa indirecta («No sé com ho va fer»)
+    # y en inglés no hay nada que acentuar: aplicarlas sería inventar
+    # errores en otra lengua.
+    if idioma not in (None, "es"):
+        return errores
     if _carga:
-        _cargar(idioma)
+        _cargar(idioma or "es")
     pal = _palabras(texto)
 
     def antes(k, n=1):
@@ -352,10 +617,148 @@ def tildes(texto, idioma="es", _carga=True):
     def despues(k, n=1):
         return pal[k + n][2].lower() if k + n < len(pal) else None
 
-    _gatillas = {"no", "sé", "sabes", "sabe", "sabemos", "entiende",
-                 "entiendes", "comprendo", "comprendes", "dime", "dígame",
-                 "preguntó", "pregunta", "explica", "explícame", "ignoro",
-                 "desconozco", "se"}
+    def pegado(k1, k2):
+        """Solo espacios entre el token k1 y el k2: nada de comas ni de
+        puntos. Sin esto, «No. Que venga» o «—Dime. Como quieras»
+        disparaban la regla a través del límite de oración."""
+        if k1 < 0 or k2 >= len(pal) or k1 >= k2:
+            return False
+        return texto[pal[k1][1]:pal[k2][0]].strip(" \t") == ""
+
+    def limites_oracion(pos):
+        ini = max(texto.rfind(c, 0, pos) for c in ".!?…\n;") + 1
+        fines = [texto.find(c, pos) for c in ".!?…\n;"]
+        fines = [f for f in fines if f >= 0]
+        return ini, (min(fines) if fines else len(texto))
+
+    def contexto_pregunta(k):
+        ini, fin = limites_oracion(pal[k][0])
+        trozo = texto[ini:fin + 1]
+        return "¿" in trozo or "?" in trozo
+
+    def negado_antes(k_gob):
+        for j in range(max(0, k_gob - 3), k_gob):
+            if pal[j][2].lower() in ("no", "nunca", "jamás", "tampoco",
+                                     "nadie", "ninguno", "ninguna", "ni") \
+                    and pegado(j, k_gob) or (
+                        pal[j][2].lower() in ("no", "nunca", "jamás",
+                                              "tampoco", "nadie",
+                                              "ninguno", "ninguna", "ni")
+                        and j == k_gob - 1 and pegado(j, k_gob)):
+                return True
+            # «no lo sabe…», «nadie lo sabe…»: negación + clítico
+            if pal[j][2].lower() in ("no", "nunca", "jamás", "tampoco",
+                                     "nadie", "ninguno", "ninguna") \
+                    and j == k_gob - 2 \
+                    and pal[j + 1][2].lower() in _CLITICOS \
+                    and pegado(j, j + 1) and pegado(j + 1, k_gob):
+                return True
+        return False
+
+    def tipo_gobernante(k_gob):
+        """'pregunta' | 'saber' | 'entender' | 'depende' | None."""
+        if k_gob < 0:
+            return None
+        g = pal[k_gob][2].lower()
+        # «la pregunta cuando…», «su cuenta como…»: sustantivo, no verbo.
+        if g in ("pregunta", "preguntas", "saber") \
+                and antes(k_gob) in ("el", "la", "los", "las", "un",
+                                     "una", "este", "esta", "ese", "esa",
+                                     "su", "mi", "tu"):
+            return None
+        if g in _GOB_PREGUNTA:
+            return "pregunta"
+        if g in _GOB_SABER:
+            return "saber"
+        if g == "se" and antes(k_gob) in ("no", "nunca", "jamás", "ya") \
+                and pegado(k_gob - 1, k_gob):
+            return "saber"          # «No se como…» = «No sé cómo…»
+        if g in _GOB_ENTENDER:
+            return "entender"
+        if g in _GOB_DEPENDE:
+            return "depende"
+        return None
+
+    def gobernante_de(k):
+        """(tipo, índice del gobernante, con_preposicion) o (None, -1, False).
+
+        Solo tres formas, todas pegadas al candidato:
+          gobernante + candidato          «Dime como…», «No sé que…»
+          gobernante + adverbio + cand.   «No sé muy bien como…»
+          gobernante + preposición + cand «No sé con quien…»,
+                                          «Depende de cuando…»
+        """
+        # gobernante + candidato
+        if k >= 1 and pegado(k - 1, k):
+            tipo = tipo_gobernante(k - 1)
+            if tipo:
+                return tipo, k - 1, False
+        if k >= 2 and pegado(k - 2, k - 1) and pegado(k - 1, k):
+            medio = pal[k - 1][2].lower()
+            tipo = tipo_gobernante(k - 2)
+            if tipo and medio in ("muy", "bien", "exactamente",
+                                  "realmente", "todavía", "aún"):
+                return tipo, k - 2, False
+            if tipo and medio in ("con", "de", "a", "por", "para",
+                                  "desde", "hasta", "en"):
+                return tipo, k - 2, True
+        return None, -1, False
+
+    def interrogativa_indirecta(k, wl):
+        tipo, k_gob, con_prep = gobernante_de(k)
+        if not tipo:
+            return False
+        siguiente, siguiente2 = despues(k), despues(k, 2)
+        if not siguiente:
+            return False
+        gob = pal[k_gob][2].lower()
+        # «quiero saber que…» sí; «es importante saber que vendrá» no.
+        quiero_saber = gob == "saber" and antes(k_gob) in (
+            "quiero", "quieres", "quiere", "queremos", "queréis",
+            "quieren", "necesito", "necesitas", "necesita",
+            "necesitamos", "deseo", "desearía", "gustaría", "gustaria")
+        fuerte = tipo == "pregunta" or quiero_saber
+        negado = negado_antes(k_gob) or contexto_pregunta(k)
+        # Tras imperativo, subjuntivo = temporal/relativa sin tilde.
+        if gob in _GOB_IMPERATIVO and siguiente in _SUBJUNTIVO:
+            return False
+        if wl == "que":
+            if tipo == "depende" or gob.startswith("acord") \
+                    or gob in ("acuerdo", "acuerdas", "acuerda",
+                               "acordamos", "acordáis", "acuerdan",
+                               "acordaba", "acordaban", "acordé",
+                               "acordaste", "acordó", "acordaron",
+                               "acordando", "acordado"):
+                return False        # «depende de que venga», completivo
+            if con_prep:
+                # «No sé de qué hablas», «Dime para qué sirve»:
+                # con preposición el completivo es imposible.
+                return siguiente not in ("si", "no")
+            if fuerte:
+                return _que_interrogativo(siguiente, siguiente2, True)
+            if tipo == "saber" and negado:
+                return _que_interrogativo(siguiente, siguiente2, False)
+            return False            # «quien sabe que…», «Sé que vendrá»
+        # cómo / cuándo / dónde / quién / cuánto / cuál
+        if wl == "como" and _como_comparativo(siguiente, siguiente2):
+            return False            # «como un ladrón», «como siempre»
+        if wl in ("cuando", "cuanto") and siguiente in ("más", "menos"):
+            return False            # «cuando más…», «cuanto más…»
+        if wl == "quien" and siguiente in _COMO_COMPARATIVO:
+            return False
+        if tipo in ("pregunta", "depende"):
+            return True
+        if tipo == "saber":
+            # «Él lo sabe cuando lo ve» (temporal) y «Lo sabe como lo
+            # sabe todo» (comparativo): objeto clítico + afirmativo.
+            if wl in ("cuando", "como") and not negado \
+                    and antes(k_gob) in ("lo", "la", "los", "las"):
+                return False
+            return True
+        # entender / comprender / recordar / acordarse
+        if wl == "cuando" and not negado:
+            return False            # «Recuerdo cuando era niño» temporal
+        return True
     for k, (ini, fin, w) in enumerate(pal):
         wl = w.lower()
         # tu → tú
@@ -390,11 +793,14 @@ def tildes(texto, idioma="es", _carga=True):
                    "Va detrás de preposición y delante de una oración: "
                    "función de complemento, que exige «mí».",
                    reemplazo="mí", sugerencias=["mí"])
-        # se → sé
+        # se → sé (pegado por los dos lados: «No, se que…» entre comas
+        # puede ser otra cosa y no se toca)
         if wl == "se" and despues(k) in {"que", "quien", "como", "cuando",
                                          "donde", "cuanto", "cual",
-                                         "porque"} \
-                and antes(k) in {"no", "nunca", "jamás", "ya"}:
+                                         "porque", "de", "con", "por",
+                                         "para", "a", "desde", "hasta"} \
+                and antes(k) in {"no", "nunca", "jamás", "ya"} \
+                and pegado(k - 1, k) and pegado(k, k + 1):
             anadir(errores, texto, "gramática", "se_se", ini, fin - ini, w,
                    "«No sé» es el verbo saber: lleva tilde («sé»).",
                    "Detrás de una negación y ante un interrogativo indirecto, "
@@ -459,13 +865,39 @@ def tildes(texto, idioma="es", _carga=True):
                        "Se ha puesto tilde sobre la vocal final de un "
                        "infinitivo, que no la lleva.",
                        reemplazo=base, sugerencias=[base])
-        # ¿como…? → ¿Cómo…?
-        if wl == "como" and texto[max(0, ini - 2):ini].endswith("¿"):
-            anadir(errores, texto, "gramática", "interrogativa_directa",
-                   ini, fin - ini, w,
-                   "Interrogativa directa: «¿Cómo…?».",
-                   "La oración es una pregunta y el interrogativo lleva tilde.",
-                   reemplazo="Cómo", sugerencias=["Cómo"])
+        # ¿como…? → ¿Cómo…? (y sin «¿»: «Como estas?» — la apertura la
+        # propone puntuación y ambas correcciones se aplican juntas).
+        # Solo al principio de la pregunta y con las mismas guardas que
+        # la indirecta: «¿Como un niño?», «¿Cuando llegues?» y
+        # «¿Que venga yo?» no llevan tilde.
+        if wl in _ACENTO_INTERR:
+            previo = texto[:ini].rstrip(" \t")
+            ini_or, fin_or = limites_oracion(ini)
+            trozo = texto[ini_or:fin_or + 1]
+            abre = previo.endswith(("¿", "¡")) or (
+                (not previo or previo[-1] in ".!?…\n—–-«“\"(:;")
+                and ("?" in trozo or "!" in trozo))
+            if abre:
+                siguiente, siguiente2 = despues(k), despues(k, 2)
+                vale = bool(siguiente) and siguiente not in _SUBJUNTIVO
+                if wl == "como" and _como_comparativo(siguiente, siguiente2):
+                    vale = False
+                if wl in ("cuando", "cuanto") \
+                        and siguiente in ("más", "menos"):
+                    vale = False
+                if wl == "que":
+                    vale = _que_interrogativo(siguiente, siguiente2, True)
+                if vale:
+                    acento = _ACENTO_INTERR[wl]
+                    forma = (acento[:1].upper() + acento[1:]
+                             if w[:1].isupper() else acento)
+                    anadir(errores, texto, "gramática",
+                           "interrogativa_directa", ini, fin - ini, w,
+                           "Interrogativa o exclamativa directa: "
+                           "«%s» lleva tilde." % forma,
+                           "La oración es una pregunta o una exclamación "
+                           "y el interrogativo lleva tilde.",
+                           reemplazo=forma, sugerencias=[forma])
         # estas → estás tras interrogativo
         _pregunta = texto[max(0, ini - 2):ini].endswith("¿") \
             or antes(k) in {"como", "qué", "cuándo", "dónde", "cuánto", "quién"}
@@ -475,30 +907,32 @@ def tildes(texto, idioma="es", _carga=True):
                    "Detrás de un interrogativo, «estas» solo puede ser el "
                    "verbo «estar», que lleva tilde.",
                    reemplazo="estás", sugerencias=["estás"])
-        # porqué → por qué
-        if wl == "porqué" and antes(k) in {"entiendo", "comprendo", "sé",
-                                           "ignoro", "desconozco",
-                                           "pregunto", "no"}:
+        # porqué → por qué (sin el gatillo «no» a secas: «dijo que no,
+        # porqué…» no es un interrogativo indirecto)
+        if wl == "porqué" and pegado(k - 1, k) and (
+                tipo_gobernante(k - 1) in ("pregunta", "saber", "entender")
+                or antes(k) in {"entiendo", "comprendo"}):
             anadir(errores, texto, "gramática", "porque_por_que", ini,
                    fin - ini, w,
                    "Interrogativo indirecto: «por qué».",
                    "La oración depende de un verbo de entendimiento; la "
                    "conjunción se escribe separada y con tilde.",
                    reemplazo="por qué", sugerencias=["por qué"])
-        # Interrogativas indirectas: qué, quién, cómo…
-        if wl in {"que", "quien", "como", "cuando", "donde", "cuanto",
-                  "cual", "porque"} \
-                and (antes(k) in _gatillas or antes(k, 2) in _gatillas):
-            acento = {"que": "qué", "quien": "quién", "como": "cómo",
-                      "cuando": "cuándo", "donde": "dónde",
-                      "cuanto": "cuánto", "cual": "cuál"}.get(wl)
-            if acento:
-                anadir(errores, texto, "gramática", "interrogativa_indirecta",
-                       ini, fin - ini, w,
-                       "Interrogativo indirecto: «%s»." % acento,
-                       "La oración depende de un verbo de entendimiento o de "
-                       "pregunta, que exige el interrogativo con tilde.",
-                       reemplazo=acento, sugerencias=[acento])
+        # Interrogativas indirectas: qué, quién, cómo… Solo con
+        # gobernante interrogativo real pegado al candidato (ver
+        # interrogativa_indirecta arriba). «porque» no entra: su caso
+        # es «por qué», dos palabras, y lo cubre porque_por_que.
+        if wl in _ACENTO_INTERR and interrogativa_indirecta(k, wl):
+            acento = _ACENTO_INTERR[wl]
+            forma = (acento[:1].upper() + acento[1:]
+                     if w[:1].isupper() else acento)
+            anadir(errores, texto, "gramática", "interrogativa_indirecta",
+                   ini, fin - ini, w,
+                   "Interrogativo indirecto: «%s»." % forma,
+                   "La oración depende de un verbo de pregunta o de "
+                   "entendimiento pegado al interrogativo, que exige la "
+                   "tilde.",
+                   reemplazo=forma, sugerencias=[forma])
     return errores
 
 
@@ -645,11 +1079,19 @@ def gramatica(texto, idioma="es"):
     # es O(1), mientras que llamar a oraciones() por token era O(n²).
     _limites = lds_sintaxis.oraciones(texto) if lds_sintaxis else []
 
+    _inicios = [a for a, _b in _limites]
+
+    def _oracion_en(pos):
+        i = bisect.bisect_right(_inicios, pos) - 1
+        if i < 0:
+            return None
+        a, b = _limites[i]
+        return (a, b) if a <= pos < b else None
+
     def _misma_oracion(p1, p2):
         if not _limites:
             return True
-        o1 = next((b for a, b in _limites if a <= p1 < b), None)
-        o2 = next((b for a, b in _limites if a <= p2 < b), None)
+        o1, o2 = _oracion_en(p1), _oracion_en(p2)
         return o1 is not None and o1 == o2
 
     # El sujeto debe ir en la MISMA cláusula que el verbo: si hay una coma
@@ -668,6 +1110,14 @@ def gramatica(texto, idioma="es"):
             ini3, fin3 = toks[k + 3][0], toks[k + 3][1]
         if wl not in _DET_PLURAL + _DET_SING + _PRONOMBRES_SING \
                 + _PRONOMBRES_PLURAL:
+            continue
+        # Un sintagma preposicional no és el subjecte: «Por la tarde
+        # pueden aparecer nubes» (subjecte posverbal «nubes») no és
+        # «la tarde pueden». Fals positiu mesurat 23/12/2026.
+        if k > 0 and toks[k - 1][2].lower() in (
+                "por", "en", "a", "de", "con", "sin", "para", "hasta",
+                "desde", "entre", "sobre", "tras", "ante", "bajo",
+                "hacia", "según", "durante", "mediante"):
             continue
         if w2l in _ENLACE:
             continue
@@ -822,6 +1272,235 @@ def gramatica(texto, idioma="es"):
 # ══════════════════════════════════════════════════════════════════════════
 # 4. PUNTUACIÓN
 # ══════════════════════════════════════════════════════════════════════════
+# Apertura ¿/¡: la regla antigua miraba si había un «¿» en los 120
+# caracteres anteriores. En una novela, donde casi cada pregunta bien
+# escrita va seguida de otra, eso suprimía casi todas las detecciones
+# (0 errores en un libro con 9 preguntas y ~42 exclamaciones sin
+# apertura) y, cuando marcaba, insertaba el signo al principio de la
+# oración anterior si había dos puntos, comillas o diálogo con raya.
+#
+# Ahora se delimita el SEGMENTO real de la pregunta/exclamación (desde
+# el último límite: . ! ? … párrafo, ; : « “ () y solo se marca si en
+# ese segmento no hay apertura y el segmento es castellano o catalán.
+# Un segmento mayoritariamente en otra lengua (anuncio en inglés,
+# cita en francés o italiano dentro de la novela) no se marca: esas
+# lenguas no abren con ¿/¡ y marcarlo sería un falso positivo.
+_PALABRAS_ES = {
+    "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del",
+    "al", "en", "con", "por", "para", "sin", "sobre", "entre", "hasta",
+    "desde", "que", "y", "o", "pero", "si", "no", "sí", "ya", "muy",
+    "más", "menos", "tan", "como", "cuando", "donde", "quien", "qué",
+    "cómo", "cuándo", "dónde", "quién", "cuál", "cuánto", "es", "son",
+    "era", "eran", "está", "están", "estoy", "estás", "hay", "había",
+    "tiene", "tienen", "quiero", "quieres", "quiere", "te", "me", "se",
+    "lo", "le", "les", "nos", "os", "mi", "tu", "su", "mis", "tus",
+    "sus", "este", "esta", "esto", "ese", "esa", "eso", "aquel",
+    "aquella", "él", "ella", "ellos", "ellas", "nosotros", "vosotros",
+    "usted", "ustedes", "yo", "tú", "gracias", "hola", "porque",
+    "pues", "entonces", "ahora", "antes", "después", "aquí", "allí",
+    "ahí", "bien", "mal", "todo", "toda", "todos", "todas", "nada",
+    "algo", "nadie", "alguien", "verdad", "claro", "vale", "vamos",
+    "ven", "venga", "oye", "mira", "seguro", "quiero", "puedo",
+    "puedes", "puede", "hace", "haces", "dice", "dime", "ver", "venir",
+    "vienes", "viene", "vamos", "quiero", "quieres", "quiero",
+}
+_PALABRAS_CA = {
+    "el", "la", "els", "les", "un", "una", "uns", "unes", "de", "del",
+    "al", "als", "en", "amb", "per", "perquè", "que", "i", "o",
+    "però", "si", "no", "sí", "ja", "molt", "més", "menys", "tan",
+    "com", "quan", "on", "qui", "què", "quin", "quina", "quants",
+    "quant", "és", "són", "era", "eren", "està", "estan", "estic",
+    "estàs", "hi", "ha", "han", "té", "tenen", "vull", "vols", "vol",
+    "em", "et", "es", "se", "ho", "li", "ens", "us", "meu", "meva",
+    "teu", "teva", "seu", "seva", "aquest", "aquesta", "això",
+    "aquell", "aquella", "ell", "ella", "ells", "elles", "nosaltres",
+    "vosaltres", "vostè", "vostès", "jo", "tu", "gràcies", "hola",
+    "doncs", "llavors", "ara", "abans", "després", "aquí", "allí",
+    "allà", "bé", "malament", "tot", "tota", "tots", "totes", "res",
+    "alguna", "ningú", "algú", "veritat", "clar", "segur", "demà",
+    "avui", "ahir", "fer", "venir", "anar", "vols", "voleu", "pots",
+    "puc", "diu", "digues", "mira", "vine", "veniu", "escolta",
+}
+_PALABRAS_OTRAS = {
+    "en": {"the", "a", "an", "and", "or", "but", "if", "when",
+           "where", "what", "who", "why", "how", "which", "whose",
+           "whom", "is", "are", "was", "were", "be", "been", "being",
+           "am", "do", "does", "did", "have", "has", "had", "will",
+           "would", "can", "could", "should", "may", "might", "must",
+           "you", "your", "yours", "he", "she", "it", "we", "they",
+           "i", "me", "him", "her", "us", "them", "my", "his", "its",
+           "our", "their", "this", "that", "these", "those", "here",
+           "there", "now", "then", "please", "thanks", "thank",
+           "hello", "hi", "welcome", "yes", "not", "very", "well",
+           "good", "great", "come", "go", "look", "listen", "wait",
+           "stop", "let", "of", "to", "in", "on", "at", "for", "with",
+           "without", "from", "by", "about", "into", "over", "after",
+           "before", "doing", "going", "show", "crowd", "wild"},
+    "fr": {"le", "les", "une", "des", "du", "au", "aux", "dans",
+           "sur", "sous", "avec", "sans", "pour", "par", "chez", "et",
+           "ou", "mais", "quand", "où", "comment", "qui", "quoi",
+           "pourquoi", "quel", "quelle", "est", "sont", "était",
+           "étaient", "je", "tu", "il", "elle", "nous", "vous", "ils",
+           "elles", "mon", "ma", "mes", "ton", "ta", "tes", "son",
+           "sa", "ses", "ce", "cette", "ces", "ici", "là",
+           "maintenant", "merci", "bonjour", "oui", "non", "très",
+           "bien", "venez", "allez", "regardez", "écoutez",
+           "attendez", "tout", "toute", "tous", "monde", "faites",
+           "avez", "suis", "es", "sommes", "êtes", "bonsoir", "mesdames",
+           "messieurs", "bienvenue", "championnats", "première",
+           "au", "revoir", "s'il", "plaît"},
+    "it": {"il", "lo", "gli", "uno", "di", "del", "della", "nel",
+           "nella", "con", "senza", "per", "da", "al", "alla", "e",
+           "o", "ma", "quando", "dove", "come", "chi", "che", "cosa",
+           "perché", "quale", "quanto", "è", "sono", "era", "erano",
+           "io", "tu", "lui", "lei", "noi", "voi", "loro", "mio",
+           "mia", "tuo", "tua", "suo", "sua", "questo", "questa",
+           "quello", "quella", "qui", "lì", "ora", "grazie", "ciao",
+           "buongiorno", "sì", "molto", "bene", "vieni", "guarda",
+           "ascolta", "aspetta", "tutto", "tutti", "arrivederci",
+           "prego", "scusa", "andiamo", "fai", "stai", "signore",
+           "signorine", "quali", "gusti", "desiderano", "certo",
+           "suite", "nuziale"},
+    "pt": {"o", "os", "as", "um", "uma", "do", "da", "em", "no",
+           "na", "com", "sem", "para", "por", "e", "ou", "mas",
+           "quando", "onde", "como", "quem", "que", "porque", "qual",
+           "quanto", "é", "são", "era", "eu", "você", "ele", "ela",
+           "nós", "eles", "obrigado", "obrigada", "olá", "sim", "não",
+           "muito", "bem", "vem", "olha", "escuta", "espera", "está",
+           "estão", "tem", "quero", "queres", "vamos"},
+    "de": {"der", "die", "das", "ein", "eine", "und", "oder", "aber",
+           "wenn", "wo", "was", "wer", "warum", "wie", "ist", "sind",
+           "war", "ich", "du", "er", "sie", "wir", "ihr", "mein",
+           "dein", "sein", "hier", "da", "jetzt", "danke", "hallo",
+           "ja", "nein", "sehr", "gut", "komm", "schau", "hör",
+           "warte", "mit", "ohne", "für", "von", "zu", "auf", "bei",
+           "nach", "vor", "geht", "mach", "machst", "hast", "haben"},
+}
+_SALUDOS_OTRAS = {
+    "merci", "bonjour", "bonsoir", "grazie", "ciao", "arrivederci",
+    "buongiorno", "hello", "welcome", "thanks", "please", "sorry",
+    "oui", "yes", "obrigado", "obrigada", "olá", "danke", "hallo",
+    "stop", "wait", "look", "listen", "what", "why", "how", "when",
+    "where", "who", "comment", "pourquoi", "perché", "cosa", "dove",
+    "quando", "prego", "scusa", "andiamo",
+}
+_ABREVIATURAS = {"sr", "sra", "srta", "dr", "dra", "etc", "pág", "pag",
+                 "cap", "vol", "núm", "num", "aprox", "ud", "uds",
+                 "ee", "uu", "fig", "ed", "trad", "coord", "dir"}
+
+
+def _inicio_segmento(texto, idx):
+    """Inicio del segmento pregunta/exclamación que cierra en `idx`.
+
+    Retrocede hasta el último límite real. La raya de diálogo NO es
+    límite («—Claro —dijo— que sí!»: la exclamación es toda la
+    intervención); los dos puntos, el punto y coma y la comilla o el
+    paréntesis de apertura sí («Le gritó: ven aquí!»,
+    "Dijo: «ven aquí!»").
+    """
+    i = idx - 1
+    while i >= 0:
+        ch = texto[i]
+        if ch in "!?…":
+            return i + 1
+        if ch == ".":
+            # abreviatura («Sr. Pérez»), inicial («J. R.») o decimal
+            j = i - 1
+            while j >= 0 and texto[j].isalpha():
+                j -= 1
+            palabra = texto[j + 1:i].lower()
+            if palabra in _ABREVIATURAS or len(palabra) == 1:
+                i = j
+                continue
+            if i > 0 and texto[i - 1].isdigit() \
+                    and i + 1 < len(texto) and texto[i + 1].isdigit():
+                i -= 1
+                continue
+            return i + 1
+        if ch == "\n":
+            # párrafo, o línea que empieza intervención/cita; una línea
+            # partida a media frase (minúscula) no corta el segmento
+            resto = texto[i + 1:idx].lstrip(" \t")
+            if texto[max(0, i - 1):i] == "\n" or not resto \
+                    or resto[0].isupper() or resto[0] in "—–-«“\"¿¡":
+                return i + 1
+            i -= 1
+            continue
+        if ch in ";:":
+            if ch == ":" and i > 0 and texto[i - 1].isdigit() \
+                    and i + 1 < len(texto) and texto[i + 1].isdigit():
+                i -= 1
+                continue                    # hora «12:30»
+            return i + 1
+        if ch in "«“(":
+            return i + 1
+        if ch == '"':
+            # comilla recta de apertura: tras espacio/dos puntos/inicio
+            if i == 0 or texto[i - 1] in " \t\n:;—(":
+                return i + 1
+            i -= 1
+            continue
+        i -= 1
+    return 0
+
+
+def _segmento_apertura(texto, idx):
+    """(posición de inserción, texto del segmento) para un cierre en idx."""
+    principio = _inicio_segmento(texto, idx)
+    p = principio
+    while p < idx and texto[p] in " \t\n—–-«“\"(*>#":
+        p += 1
+    return p, texto[p:idx]
+
+
+def _puntuacion_otro_idioma(segmento):
+    """True si el segmento es mayoritariamente de otra lengua.
+
+    Comparación de palabras funcionales es/ca contra en/fr/it/pt/de.
+    Con empate o segmento corto ambiguo se devuelve False (se marca):
+    solo se perdona lo evidentemente extranjero.
+    """
+    palabras = [p.lower() for _i, _f, p in _palabras(segmento)]
+    if not palabras:
+        return False
+    if len(palabras) == 1:
+        return palabras[0] in _SALUDOS_OTRAS
+    # Puntuación fraccionada: una palabra compartida («le» es
+    # castellano, francés e italiano; «en» castellano y catalán) vale
+    # menos que una exclusiva («bonjour», «quiero»). Sin esto, el
+    # marco castellano de una cita («y debajo, en francés, Bonjour
+    # tout le monde!») empataba con la cita y se marcaba un «¡» en
+    # el sitio equivocado.
+    conjuntos = {"es": _PALABRAS_ES, "ca": _PALABRAS_CA}
+    conjuntos.update(_PALABRAS_OTRAS)
+    puntos = {lengua: 0.0 for lengua in conjuntos}
+    for palabra in palabras:
+        lenguas = [lengua for lengua, conjunto in conjuntos.items()
+                   if palabra in conjunto]
+        for lengua in lenguas:
+            puntos[lengua] += 1.0 / len(lenguas)
+    if "ñ" in segmento:
+        puntos["es"] += 1
+    if any(c in segmento for c in "áéíóú"):
+        puntos["es"] += 0.5
+        puntos["ca"] += 0.5
+    if any(c in segmento for c in "èòàïç") or "l·l" in segmento.lower():
+        puntos["ca"] += 1
+    if any(c in segmento for c in "êëîôû"):
+        puntos["fr"] += 1
+    if any(c in segmento for c in "äöüß"):
+        puntos["de"] += 1
+    if any(c in segmento for c in "ãõ"):
+        puntos["pt"] += 1
+    es_ca = max(puntos["es"], puntos["ca"])
+    otra = max(puntos[lengua] for lengua in _PALABRAS_OTRAS)
+    if otra >= 2 and otra > es_ca:
+        return True
+    if otra >= 1 and es_ca == 0 and otra / len(palabras) >= 0.34:
+        return True
+    return False
+
+
 def puntuacion(texto, idioma="es"):
     errores = []
     toks = _palabras(texto)
@@ -839,8 +1518,8 @@ def puntuacion(texto, idioma="es"):
         if ch == "—":
             # En español la raya de inciso lleva espacio delante y va pegada a la
             # palabra que sigue: «volver —dijo».
-            if (texto[idx - 1] not in " \t"
-                    and texto[idx + 1:idx + 2] not in (" ", "\n", "")):
+            if (texto[idx - 1].isalpha()
+                    and texto[idx + 1:idx + 2].isalpha()):
                 anadir(errores, texto, "tipografía", "raya_inciso",
                        idx, 0, "—",
                        "La raya de inciso va pegada a la palabra que sigue.",
@@ -849,8 +1528,22 @@ def puntuacion(texto, idioma="es"):
                        reemplazo=" ", sugerencias=[" "])
             continue
         sobra_antes = texto[idx - 1] in " \t"
+        # En francés el espacio antes de ?/! es la norma («Comment
+        # allez-vous ?»): una cita francesa no es un error de espaciado.
+        if sobra_antes and ch in "?!":
+            _p, _seg = _segmento_apertura(texto, idx)
+            if _puntuacion_otro_idioma(_seg):
+                continue
+        # Tras «,;:» no falta espacio si lo siguiente cierra la cita o el
+        # inciso: «"I do," said Scrooge», «(vale;)», «dijo:» con raya.
+        # Marcarlo proponía «, "» y generaba 196 falsos en Dickens
+        # (medido 22/12/2026, repassada d'anàlisis).
         falta_despues = ch in ",;:" and (idx + 1 >= len(texto)
-                                          or not texto[idx + 1].isspace())
+                                          or not texto[idx + 1].isspace()) \
+            and texto[idx + 1:idx + 2] not in ('"', "”", "»", ")", "]",
+                                               "}", "—", "–") \
+            and not (ch == ":" and idx > 0 and texto[idx - 1].isdigit()
+                     and texto[idx + 1:idx + 2].isdigit())
         if not sobra_antes and not falta_despues:
             continue
         ini = idx - 1 if sobra_antes else idx
@@ -868,25 +1561,57 @@ def puntuacion(texto, idioma="es"):
                reemplazo=reemp, sugerencias=[reemp])
 
     # ── ¿/¡ de apertura ──
-    for signo, apertura, nombre in (("?", "¿", "interrogacion"),
-                                    ("!", "¡", "exclamacion")):
-        for m in re.finditer(r"(?<![%s%s])%s"
-                             % (re.escape(apertura), re.escape(signo),
-                                re.escape(signo)), texto):
-            idx = m.start()
-            if apertura in texto[max(0, idx - 120):idx]:
+    # Solo el castellano abre así de forma obligatoria. En catalán el
+    # signo de apertura es OPCIONAL (la normativa aconseja solo el de
+    # cierre; el de apertura, como mucho, en frases largas o ambiguas):
+    # marcar cada «?»/«!» catalán como error era un falso positivo
+    # sistemático (medido 22/12/2026). Si el documento es de otra
+    # lengua no se marca nada; si es es pero el segmento concreto
+    # es una cita o un anuncio en otra lengua, tampoco (ver
+    # _puntuacion_otro_idioma).
+    if idioma in (None, "es"):
+        for m in re.finditer(r"[!?]+", texto):
+            idx, fin_signo = m.start(), m.end()
+            signo = texto[idx]
+            apertura = "¿" if signo == "?" else "¡"
+            nombre = "interrogacion" if signo == "?" else "exclamacion"
+            # cierre pegado a un dígito o dentro de URL/código: no es
+            # una pregunta («…?id=3», «2+2=?»)
+            if fin_signo < len(texto) and texto[fin_signo].isdigit():
                 continue
-            principio = 0
-            for m2 in re.finditer(r"[.!?…]+[\s\n]*", texto[:idx]):
-                principio = m2.end()
-            while principio < idx and (texto[principio].isspace()
-                                       or texto[principio] in "«“\"-–—"):
-                principio += 1
+            principio, segmento = _segmento_apertura(texto, idx)
+            if "¿" in segmento or "¡" in segmento:
+                continue                # ya abre (también ¿…! y ¡…?)
+            if not segmento.strip() or "://" in segmento \
+                    or ("=" in segmento and " " not in segmento.strip()):
+                continue                # URL o código, no una pregunta
+            palabras_seg = _palabras(segmento)
+            if not palabras_seg or (len(palabras_seg) == 1
+                                    and len(palabras_seg[0][2]) < 2):
+                continue
+            # espacio antes del cierre = tipografía francesa, salvo
+            # segmento claramente es/ca («Vienes ?» sí se marca)
+            if idx > 0 and texto[idx - 1] in " \t" \
+                    and _puntuacion_otro_idioma(segmento):
+                continue
+            if _puntuacion_otro_idioma(segmento):
+                continue
+            antes = texto[max(0, principio - 4):principio]
+            if "¿" in antes or "¡" in antes:
+                continue
+            ini_linea = texto.rfind("\n", 0, principio) + 1
+            tramo = texto[ini_linea:principio]
+            if ("¿" in tramo or "¡" in tramo) and ("..." in tramo or "…" in tramo):
+                continue  # misma apertura, suspensivos en medio
+            if len(palabras_seg) >= 2 and all(w[2][:1].isupper() for w in palabras_seg):
+                continue
             anadir(errores, texto, "puntuación", "apertura_" + nombre,
                    principio, 0, signo,
                    "Falta el signo de %s de apertura («%s»)."
                    % (nombre, apertura),
-                   "El español exige abrir la pregunta o la exclamación.",
+                   "En castellano la pregunta y la "
+                   "exclamación se abren con «¿»/«¡» y se cierran con "
+                   "«?»/«!»; aquí solo está el cierre.",
                    reemplazo=apertura, sugerencias=[apertura])
 
     # ── puntos suspensivos ──
@@ -911,6 +1636,18 @@ def puntuacion(texto, idioma="es"):
                          r"(ven|venga|vengan|venid|espera|esperen|mira|miren|"
                          r"oye|oiga|escucha|escuchen|haz|hagan|vamos|vámonos|"
                          r"buenos)\b", texto):
+        # «Que venga yo», «Nos vamos»: la primera palabra es función
+        # gramatical, no un nombre al que se llama.
+        if m.group(1).lower() in ("que", "como", "cuando", "donde",
+                                  "quien", "cuanto", "cual", "qué",
+                                  "cómo", "cuándo", "dónde", "quién",
+                                  "cuánto", "cuál", "nos", "me", "te",
+                                  "se", "lo", "la", "el", "ella", "él",
+                                  "yo", "tú", "esto", "eso", "ahora",
+                                  "entonces", "después", "luego", "pero",
+                                  "si", "no", "sí", "ya", "también",
+                                  "todos", "todas", "nadie", "alguien"):
+            continue
         ini, fin = m.end(1), m.start(2)
         anadir(errores, texto, "puntuación", "vocativo", ini, fin - ini,
                m.group(2),
@@ -919,15 +1656,19 @@ def puntuacion(texto, idioma="es"):
                reemplazo=", ", sugerencias=[", "])
 
     # ── coma ilegal entre sujeto y verbo ──
-    for m in re.finditer(r"([A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})"
-                         r"(,)\s+(se\s+)?([a-záéíóúüñ]+)\b", texto):
-        if m.group(4).lower() not in _VERB_PLURAL_A_SING \
-                and m.group(4).lower() not in _VERB_SING_A_PLURAL:
+    # v4.0.4: anclado en la coma. El regex anterior probaba cada posición del
+    # texto (1,4 s en un libro de 80.000 palabras); este solo mira tras cada
+    # coma y retrocede unas palabras.
+    for m in re.finditer(r",\s+(se\s+)?([a-záéíóúüñ]+)\b", texto):
+        if m.group(2).lower() not in _VERB_PLURAL_A_SING \
+                and m.group(2).lower() not in _VERB_SING_A_PLURAL:
             continue
-        if set(x.lower() for x in m.group(1).split()) & _ENLACE:
+        antes = texto[max(0, m.start() - 80):m.start()]
+        palabras = re.findall(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", antes)[-4:]
+        if not palabras or set(x.lower() for x in palabras) & _ENLACE:
             continue
         anadir(errores, texto, "puntuación", "coma_ilegal_sujeto",
-               m.start(2), 1, ",",
+               m.start(), 1, ",",
                "La coma separa el sujeto del verbo: no debe ir.",
                "Lo que hay antes de la coma es el sujeto y el verbo va justo "
                "después; separarlos rompe la oración.",
@@ -946,24 +1687,43 @@ def puntuacion(texto, idioma="es"):
                reemplazo="", sugerencias=[""])
 
     # ── enumeración sin comas (tras verbo de compra o de deseo) ──
-    for m in re.finditer(r"\b(([a-záéíóúüñ]{3,}\s+){3,})y\s+([a-záéíóúüñ]{3,})",
-                         texto):
-        palabras = m.group(1).split() + [m.group(3)]
-        comunes = sum(1 for p in palabras if frecuencia(p, idioma) >= 2.5)
-        previo = texto[:m.start()].split()
-        delante = previo[-1].lower().strip(",") if previo else ""
-        if comunes >= 4 and len(palabras) >= 4 \
-                and delante in {"quiero", "quiere", "necesito", "necesita",
-                                "compra", "compré", "trae", "lleva", "busca",
-                                "necesitamos", "pedí", "encargué", "tengo",
-                                "hay"}:
-            union = ", ".join(palabras[:-1]) + " y " + palabras[-1]
-            anadir(errores, texto, "puntuación", "enumeracion", m.start(),
-                   m.end() - m.start(), " ".join(palabras),
-                   "Enumeración sin comas: «%s»." % union,
-                   "Varias palabras seguidas del mismo tipo forman una lista y "
-                   "se separan con comas.",
-                   reemplazo=union, sugerencias=[union])
+    # v4.0.4: escaneo por tokens anclado en «y» (el regex con {3,} retrocedía
+    # en cada palabra: 0,6 s en un libro). Misma regla: verbo disparador +
+    # 3 o más nombres comunes + «y» + nombre.
+    _DISPARO_ENUM = {"quiero", "quiere", "necesito", "necesita", "compra",
+                     "compré", "trae", "lleva", "busca", "necesitamos",
+                     "pedí", "encargué", "tengo", "hay"}
+    for k in range(4, len(toks)):
+        if toks[k][2].lower() != "y" or k + 1 >= len(toks):
+            continue
+        # hacia atrás: nombres de 3+ letras seguidos (sin signos entre ellos)
+        j = k - 1
+        nombres = []
+        while j >= 0 and len(toks[j][2]) >= 3 and toks[j][2].islower() \
+                and texto[toks[j][1]:toks[j + 1][0]].strip() == "":
+            nombres.append(toks[j][2])
+            j -= 1
+        nombres.reverse()
+        if len(nombres) < 3 or j < 0:
+            continue
+        if toks[j][2].lower() not in _DISPARO_ENUM:
+            continue
+        if texto[toks[j][1]:toks[j + 1][0]].strip() != "":
+            continue
+        ultima = toks[k + 1][2]
+        if len(ultima) < 3 or not ultima.islower():
+            continue
+        palabras = nombres + [ultima]
+        comunes = sum(1 for p_ in palabras if frecuencia(p_, idioma) >= 2.5)
+        if comunes < 4:
+            continue
+        union = ", ".join(palabras[:-1]) + " y " + palabras[-1]
+        anadir(errores, texto, "puntuación", "enumeracion", toks[j + 1][0],
+               toks[k + 1][1] - toks[j + 1][0], " ".join(palabras),
+               "Enumeración sin comas: «%s»." % union,
+               "Varias palabras seguidas del mismo tipo forman una lista y "
+               "se separan con comas.",
+               reemplazo=union, sugerencias=[union])
 
     # ── subordinada inicial larga sin coma ──
     for m in re.finditer(r"(?:^|\n)\s*(Aunque|Si|Cuando|Como|Mientras|"
@@ -972,6 +1732,16 @@ def puntuacion(texto, idioma="es"):
                          r"([a-záéíóúüñ]+\s+){2,6}?(al final|entonces|luego|"
                          r"después|yo|tú|él|ella|nosotros|ellos|ellas)\b",
                          texto):
+        # «Cuando estás con nosotros, todo cambia»: el pronombre va
+        # tras preposición, dentro de la subordinada; no es el sujeto
+        # de la principal y la coma ya está donde debe.
+        palabras_sub = m.group(2).split()
+        if palabras_sub and palabras_sub[-1].lower() in (
+                "con", "de", "a", "para", "por", "sin", "entre",
+                "hacia", "desde", "hasta", "sobre", "tras"):
+            continue
+        if "," in texto[m.start():m.end(2)]:
+            continue
         ini = m.end(2)
         while ini > m.start() and texto[ini - 1].isspace():
             ini -= 1
@@ -1012,16 +1782,47 @@ def puntuacion(texto, idioma="es"):
                    reemplazo="»", sugerencias=["»"])
 
     # ── exclamativa sin signos («Cuanto tiempo sin verte» → «¡Cuánto…») ──
+    # Solo castellano y solo con lectura exclamativa inequívoca:
+    # «Como quieras, lo hacemos» y «Que venga quien quiera» son
+    # subordinadas declarativas, no exclamaciones sin signos.
     for m in re.finditer(r"(?:^|[.!?…]\s+|\n)\s*((cuanto|cuánto|cómo|como|"
                          r"qué|que)\b[^.?!]{4,60})", texto, re.IGNORECASE):
+        if idioma not in (None, "es"):
+            break
         if "!" in texto[m.start(1):m.end(1) + 3] \
                 or "?" in texto[m.start(1):m.end(1) + 3]:
             continue
         grupo = m.group(1)
-        primera = grupo.split()[0]
+        partes = grupo.split()
+        primera = partes[0]
+        segunda = partes[1].lower().strip(",;:") if len(partes) > 1 else ""
+        tercera = partes[2].lower().strip(",;:") if len(partes) > 2 else None
+        if segunda in _SUBJUNTIVO or segunda in _CLITICOS \
+                and primera.lower() == "que":
+            continue
+        if primera.lower() == "como" \
+                and _como_comparativo(segunda, tercera):
+            continue
+        if primera.lower() == "cuanto" and segunda in ("más", "menos"):
+            continue
+        if primera.lower() == "que" and segunda in _VERBOS_FINITOS:
+            continue
+        if _puntuacion_otro_idioma(grupo):
+            continue
+        clave_primera = primera.lower().strip(",;:«»\"“”")
+        if clave_primera in ("que", "como") or (
+                clave_primera == "cuanto" and segunda != "tiempo"):
+            continue  # subordinada declarativa, no exclamación
+        if clave_primera == "cómo" and segunda in (
+                "el", "la", "los", "las", "su", "sus", "mi", "tu", "un",
+                "una", "este", "esta", "ese", "esa"):
+            continue  # «Cómo el silencio…» fragmento subordinado
+        if clave_primera not in ("cuanto", "cuánto", "como", "cómo",
+                                 "que", "qué"):
+            continue
         acentuada = {"cuanto": "cuánto", "cuánto": "cuánto",
                      "como": "cómo", "cómo": "cómo", "que": "qué",
-                     "qué": "qué"}[primera.lower()]
+                     "qué": "qué"}[clave_primera]
         # Se sustituye la primera palabra (signo + tilde); el resto de la
         # frase quedaba igual. Si se insertaba sin sustituir, la palabra se
         # duplicaba («¡CuántoCuanto tiempo…»).
@@ -1034,8 +1835,8 @@ def puntuacion(texto, idioma="es"):
                reemplazo=reemp, sugerencias=[reemp])
 
     # ── coma entre adverbio y adjetivo («muy, inteligente») ──
-    for m in re.finditer(r"\b(muy|bastante|demasiado|tan|más|menos|"
-                         r"[a-záéíóúüñ]+mente)\s*,\s*([a-záéíóúüñ]{3,})\b",
+    for m in re.finditer(r"\b(muy|bastante|tan)"
+                         r"\s*,\s*([a-záéíóúüñ]{3,})\b",
                          texto):
         anadir(errores, texto, "puntuación", "coma_adverbio_adjetivo",
                m.start(), m.end() - m.start(), m.group(0),
@@ -1083,11 +1884,14 @@ def repeticiones(texto, idioma="es", contexto=None):
     limites = lds_sintaxis.oraciones(texto) if lds_sintaxis else []
     titulares = set(lds_sintaxis.encabezados(texto)) if lds_sintaxis else set()
 
+    _inicios_r = [a for a, _b in limites]
+
     def _oracion_de(pos):
-        for a, b in limites:
-            if a <= pos < b:
-                return (a, b)
-        return None
+        i = bisect.bisect_right(_inicios_r, pos) - 1
+        if i < 0:
+            return None
+        a, b = limites[i]
+        return (a, b) if a <= pos < b else None
 
     for k in range(len(toks) - 1):
         ini, fin, w = toks[k]
@@ -1129,8 +1933,11 @@ def repeticiones(texto, idioma="es", contexto=None):
 # ══════════════════════════════════════════════════════════════════════════
 _PRIORIDAD = {"gramática": 2, "tildes": 2, "puntuación": 1, "tipografía": 1,
               "lenguaje": 1, "ortografía": 0}
+# exclamativa_sin_signos ya inserta el «¡» en su reemplazo: gana a la
+# apertura suelta en el mismo offset para no duplicar el signo.
 _PRIORIDAD_REGLA = {"suspensivos": 3, "comilla_sin_cierre": 3,
-                    "tilde_verbal_tercera": 3}
+                    "tilde_verbal_tercera": 3,
+                    "exclamativa_sin_signos": 3}
 
 
 def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
@@ -1161,6 +1968,11 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
         por_modulo["morfologia"] = (tildes_faltantes, {})
     elif _lang in ("ca", "gl"):
         por_modulo["ortografia"] = (ortografia, {"contexto": contexto})
+        if _lang == "ca" and lds_gramatica_ca is not None:
+            # Gramàtica catalana local (regles estretes, precisió primer):
+            # abans el català era només lèxic (0/6 plantats, 22/12/2026).
+            por_modulo["gramatica"] = (
+                lds_gramatica_ca.gramatica_ca, {})
     errores = []
     for nombre, (fn, kw) in por_modulo.items():
         if nombre in modos:
@@ -1168,11 +1980,6 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
                 errores.extend(fn(texto, _lang, **kw))
             except Exception:
                 continue
-    _PRIORIDAD = {"gramática": 2, "tildes": 2, "puntuación": 1,
-                  "tipografía": 1, "lenguaje": 1, "ortografía": 0}
-    _PRIORIDAD_REGLA = {"suspensivos": 3, "comilla_sin_cierre": 3,
-                        "tilde_verbal_tercera": 3}
-
     def _clave(e):
         return (e["offset"], -max(_PRIORIDAD.get(e["tipo"], 0),
                                   _PRIORIDAD_REGLA.get(e["regla"], 0)))
@@ -1181,6 +1988,19 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
     ocupado = -1
     for e in errores:
         if e["offset"] < ocupado:
+            # Inserción sin longitud en el MISMO offset que un
+            # reemplazo ya aceptado: no se pisan. «Como estas?» pide
+            # insertar «¿» y cambiar «Como»→«Cómo» en el offset 0;
+            # antes la deduplicación tiraba una de las dos. Se coloca
+            # la inserción antes del reemplazo para que aplicar()
+            # pueda hacer ambas. Si el reemplazo ya empieza por el
+            # signo («¡Cuánto» de exclamativa_sin_signos), la
+            # inserción sobra y se descarta.
+            if e["length"] == 0 and limpios \
+                    and e["offset"] == limpios[-1]["offset"] \
+                    and not (limpios[-1].get("reemplazo") or "").startswith(
+                        ("¿", "¡")):
+                limpios.insert(len(limpios) - 1, e)
             continue
         limpios.append(e)
         ocupado = e["offset"] + max(1, e["length"])
@@ -1213,22 +2033,267 @@ def aplicar(texto, errores):
     return "".join(piezas), cambios
 
 
-def revisar(texto, idioma=None, profunda=False):
+
+# ── LanguageTool: motor OPCIONAL, degradació declarada ──────────────────
+# A la VPS de producció hi ha un servidor LanguageTool local; en local
+# pot no ser-hi. Client lleuger (urllib, sense dependències):
+#   · URL configurable: LDS_LANGUAGETOOL_URL (defecte
+#     http://127.0.0.1:8081/v2/check). Només s'accepten URL http(s);
+#     el text del manuscrit només viatja a l'adreça configurada per
+#     l'operador (a producció, localhost: res no surt de la VPS).
+#   · LDS_LANGUAGETOOL=0 el desactiva explícitament.
+#   · Timeout curt per fragment (LDS_LANGUAGETOOL_TIMEOUT, defecte 2 s,
+#     sostre 10 s) i sostre de caràcters per revisió
+#     (LDS_LANGUAGETOOL_MAX_CHARS, defecte 100.000): un llibre sencer
+#     no bloqueja la correcció; si es supera, es declara parcial.
+#   · Si no respon, la correcció local continua i `revisar` ho declara
+#     amb un avís visible (codi languagetool_no_disponible) i el camp
+#     `languagetool` amb l'estat real. Mai degradació silenciosa.
+#   · Els seus avisos es barregen deduplicant contra els propis: si les
+#     regles locals ja ho han marcat, mana l'avís propi.
+
+_LT_IDIOMAS = {"es": "es-ES", "ca": "ca-ES", "en": "en-US", "gl": "gl-ES"}
+_LT_ESTADO_CACHE = {"cuando": 0.0, "estado": None}
+
+
+def _lt_config():
+    url = (os.environ.get("LDS_LANGUAGETOOL_URL")
+           or "http://127.0.0.1:8081/v2/check").strip()
+    activado = os.environ.get("LDS_LANGUAGETOOL", "1") != "0"
+    try:
+        timeout = float(os.environ.get("LDS_LANGUAGETOOL_TIMEOUT", "2"))
+    except ValueError:
+        timeout = 2.0
+    timeout = max(0.2, min(10.0, timeout))
+    try:
+        max_chars = int(os.environ.get("LDS_LANGUAGETOOL_MAX_CHARS",
+                                       "100000"))
+    except ValueError:
+        max_chars = 100000
+    max_chars = max(1000, max_chars)
+    if not url.startswith(("http://", "https://")):
+        activado = False
+    return {"url": url, "activado": activado, "timeout": timeout,
+            "max_chars": max_chars}
+
+
+def estado_languagetool(forzar=False):
+    """Estat real del servei, amb sonda curta i caché de 60 s.
+
+    {activado, disponible, url, motivo} — la URL es mostra perquè
+    l'operador sàpiga on aniria el text; mai no hi va cap clau.
+    """
+    import time as _time
+    cfg = _lt_config()
+    if not cfg["activado"]:
+        return {"activado": False, "disponible": False,
+                "url": cfg["url"], "motivo": "desactivado"}
+    ahora = _time.time()
+    cache = _LT_ESTADO_CACHE
+    if not forzar and cache["estado"] is not None \
+            and ahora - cache["cuando"] < 60 \
+            and cache["estado"].get("url") == cfg["url"]:
+        return dict(cache["estado"])
+    # Sonda: GET /v2/languages (barata, sense enviar cap text).
+    base = cfg["url"].rsplit("/v2/", 1)[0]
+    estado = {"activado": True, "disponible": False, "url": cfg["url"],
+              "motivo": "sin_respuesta"}
+    try:
+        import urllib.request
+        peticion = urllib.request.Request(base + "/v2/languages")
+        with urllib.request.urlopen(peticion,
+                                    timeout=min(1.0, cfg["timeout"])) as r:
+            if r.status == 200:
+                estado.update({"disponible": True, "motivo": None})
+    except Exception as e:  # noqa: BLE001 - l'estat és la dada
+        estado["motivo"] = type(e).__name__
+    cache.update({"cuando": ahora, "estado": dict(estado)})
+    return estado
+
+
+def _lt_fragmentos(texto, max_chars):
+    """Fragments <=20.000 caràcters tallats per paràgraf/frase, amb
+    el seu offset. Retorna (fragmentos, parcial): si el text supera
+    `max_chars`, només es revisa fins al sostre i es declara parcial
+    (abans es truncava a 40.000 en silenci)."""
+    parcial = len(texto) > max_chars
+    objetivo = texto[:max_chars]
+    fragmentos = []
+    pos = 0
+    while pos < len(objetivo):
+        fin = min(len(objetivo), pos + 20000)
+        if fin < len(objetivo):
+            corte = max(objetivo.rfind("\n\n", pos, fin),
+                        objetivo.rfind(". ", pos, fin),
+                        objetivo.rfind("\n", pos, fin))
+            if corte > pos + 1000:
+                fin = corte + 1
+        fragmentos.append((pos, objetivo[pos:fin]))
+        pos = fin
+    return fragmentos, parcial
+
+
+def _errores_languagetool(texto, idioma, errores_propios):
+    """(avisos, estado) de LanguageTool en el format de la casa.
+
+    `estado`: {activado, disponible, usado, parcial, motivo, avisos}.
+    Mai no llança: qualsevol fallada és degradació declarada a l'estat.
+    """
+    cfg = _lt_config()
+    estado = {"activado": cfg["activado"], "disponible": False,
+              "usado": False, "parcial": False, "motivo": None,
+              "avisos": 0}
+    lang = _LT_IDIOMAS.get(idioma)
+    if not cfg["activado"]:
+        estado["motivo"] = "desactivado"
+        return [], estado
+    if not lang or not texto.strip():
+        estado["motivo"] = "idioma_no_soportado" if not lang else "sin_texto"
+        return [], estado
+    sonda = estado_languagetool()
+    estado["disponible"] = bool(sonda.get("disponible"))
+    if not estado["disponible"]:
+        estado["motivo"] = sonda.get("motivo") or "sin_respuesta"
+        return [], estado
+    try:
+        import urllib.request
+        import urllib.parse
+        import json as _json
+        fragmentos, parcial = _lt_fragmentos(texto, cfg["max_chars"])
+        estado["parcial"] = parcial
+        avisos = []
+        propios = {(e.get("offset"), e.get("length"))
+                   for e in errores_propios}
+        for base_off, fragmento in fragmentos:
+            datos = urllib.parse.urlencode(
+                {"text": fragmento, "language": lang,
+                 "enabledOnly": "false"}).encode()
+            peticion = urllib.request.Request(cfg["url"], data=datos)
+            with urllib.request.urlopen(peticion,
+                                        timeout=cfg["timeout"]) as r:
+                resultado = _json.loads(r.read().decode("utf-8"))
+            estado["usado"] = True
+            for m in resultado.get("matches", []):
+                off = base_off + int(m.get("offset", 0))
+                lon = int(m.get("length", 0))
+                if (off, lon) in propios:
+                    continue  # ja ho detectem nosaltres: mana el propi
+                ctx = m.get("context", {})
+                trozo = ctx.get("text", "")[
+                    ctx.get("offset", 0):ctx.get("offset", 0) + lon]
+                if not trozo:
+                    trozo = texto[off:off + lon]
+                sugerencias = [r.get("value") for r in
+                               (m.get("replacements") or [])[:3]
+                               if r.get("value")]
+                # v3.27.2: prioritzar la suggerència accentuada quan
+                # l'original no porta accent (lei->leí, tube->tuve).
+                if sugerencias and len(sugerencias) > 1:
+                    sin_acento = (trozo == trozo.translate(
+                        str.maketrans("áéíóúàèòÁÉÍÓÚÀÈÒ",
+                                      "aeiouaeoAEIOUAEO")))
+                    if sin_acento:
+                        con_tilde = [s for s in sugerencias
+                                     if s != s.translate(str.maketrans(
+                                         "áéíóúàèò", "aeiouaeo"))]
+                        if con_tilde:
+                            sin_tilde = [s for s in sugerencias
+                                         if s not in con_tilde]
+                            sugerencias = con_tilde + sin_tilde
+                cat = m.get("rule", {}).get("category", {}).get(
+                    "id", "OTROS")
+                avisos.append({
+                    "tipo": "languagetool",
+                    "regla": m.get("rule", {}).get("id", "LT"),
+                    "offset": off, "length": lon,
+                    "palabra": trozo,
+                    "mensaje": (m.get("message") or "")[:180],
+                    "motivo": "LanguageTool (%s)" % cat,
+                    "sugerencias": sugerencias,
+                    "reemplazo": sugerencias[0] if sugerencias else None,
+                    "contexto": texto[max(0, off - 45):off + lon + 45],
+                })
+        estado["avisos"] = len(avisos)
+        return avisos, estado
+    except Exception as e:  # noqa: BLE001 - degradació declarada
+        estado.update({"usado": False, "motivo": type(e).__name__})
+        _LT_ESTADO_CACHE.update({"cuando": 0.0, "estado": None})
+        return [], estado
+
+
+
+# Caché de revisión por contenido (v4.0.4): corregir ortografía y después
+# puntuación sobre el MISMO texto ya no recorre el libro dos veces; la
+# segunda llamada con el mismo (texto, idioma, modos) sale de aquí.
+_CACHE_REVISION = {}
+_CACHE_REVISION_MAX = 6
+
+
+def revisar(texto, idioma=None, profunda=False, modos=None):
     """Informe completo para la interfaz.
 
     Dos pasadas a propósito: primero las CONVERSIONES (puntos suspensivos,
     comillas de cierre) y después el ESPACIADO sobre el texto ya convertido. Si
     se hicieran a la vez, una regla tapaba la otra: «pensando … y» se quedaba
     sin convertir y «pronto»,dijo» se quedaba sin su espacio.
+
+    `modos`: subconjunto de motores (p. ej. ("puntuacion",) para la pestaña
+    de puntuación, que antes ejecutaba TODOS los motores y filtraba).
+
+    Avisos (contrato para la interfaz, campos NUEVOS que no rompen los
+    de siempre):
+        "avisos": [{"codigo": "lexico_ausente" | "lexico_insuficiente"
+                    | "cobertura_idioma" | "languagetool_no_disponible"
+                    | "languagetool_parcial", "nivel": "aviso",
+                    "mensaje": str, "idioma": str,
+                    "lexico_palabras": int (solo léxico),
+                    "motores_afectados": [str]}]
+                  Lista siempre presente; vacía si todo va bien. La
+                  interfaz debe mostrar cada `mensaje` de forma
+                  visible junto al contador de errores.
+        "aviso_lexico": str | None   (atajo: mensaje del aviso de
+                  léxico, para mostrarlo sin recorrer la lista)
+        "aviso_cobertura": str | None (como antes)
+        "lexico_disponible": bool | None (None = no hacía falta,
+                  p. ej. modo solo puntuación o idioma sin léxico)
+        "lexico_palabras": int | None
+        "lexico_idioma": str | None
+        "languagetool": {activado, disponible, usado, parcial, motivo,
+                         avisos} — estado real del motor opcional; si no
+                         responde, hay aviso visible y la corrección
+                         local sigue (degradación declarada).
+    Sin léxico, la ortografía de palabras desconocidas no se comprueba
+    y un «0 errores» NO garantiza que el texto esté correcto: por eso
+    el aviso es obligatorio, no decorativo.
     """
+    # La clave incluye el tamaño de los léxicos: si el léxico aparece
+    # (o desaparece) entre dos revisiones del mismo texto, el resultado
+    # guardado ya no vale y no debe servirse con el aviso equivocado.
+    _lt_clave = ""
+    if not modos:
+        # Si LanguageTool apareix o cau entre dues revisions, el
+        # resultat guardat no val: la clau porta el seu estat real.
+        _lt = estado_languagetool()
+        _lt_clave = "%s|%s|%s" % (_lt.get("activado"),
+                                  _lt.get("disponible"),
+                                  _lt.get("url"))
+    clave = hashlib.sha256(
+        (texto + "\x00" + str(idioma) + "\x00" + ",".join(modos or ())
+         + "\x00" + str(len(_LEXICO.get("es") or {}))
+         + "\x00" + str(len(_LEXICO.get("ca") or {}))
+         + "\x00" + _lt_clave)
+        .encode("utf-8", "replace")).hexdigest()
+    guardado = _CACHE_REVISION.get(clave)
+    if guardado is not None:
+        return copy.deepcopy(guardado)
     try:
         ctx = lds_capa.analizar(texto)
     except Exception:
         ctx = None
-    errores = corregir(texto, idioma, contexto=ctx)
+    errores = corregir(texto, idioma, modos=modos or ("ortografia", "tildes", "gramatica", "puntuacion", "repeticiones", "morfologia"), contexto=ctx)
     corregido, cambios = aplicar(texto, errores)
     if corregido != texto:
-        errores2 = [e for e in corregir(corregido, idioma, contexto=ctx)
+        errores2 = [e for e in corregir(corregido, idioma, modos=("puntuacion",), contexto=ctx)
                     if e["regla"] in ("espaciado_signos",
                                       "coma_ilegal_adverbio")]
         if errores2:
@@ -1238,21 +2303,136 @@ def revisar(texto, idioma=None, profunda=False):
     _lang = idioma or (ctx.idioma if ctx else None) or "es"
     _cob = ctx.cobertura if (ctx and ctx.idioma) else "completa"
     _propias = (_lang == "es" and _cob == "completa")
-    return {
+    # LanguageTool local (opcional). Els seus avisos s'afegeixen amb
+    # deduplicació; si no respon, la correcció local continua i es
+    # declara amb avís visible (mai degradació silenciosa).
+    if not modos:
+        errores_lt, estado_lt = _errores_languagetool(
+            texto, _lang, errores)
+    else:  # modos parcial: sin LT, i es diu a l'estat
+        errores_lt = []
+        estado_lt = {"activado": _lt_config()["activado"],
+                     "disponible": False, "usado": False,
+                     "parcial": False, "motivo": "modo_parcial",
+                     "avisos": 0}
+    if errores_lt:
+        errores = errores + errores_lt
+        errores.sort(key=lambda e: e["offset"])
+    if _propias:
+        aviso_cobertura = None
+    elif _lang == "ca":
+        aviso_cobertura = (
+            "Català amb regles pròpies parcials: ortografia per lèxic, "
+            "gramàtica local (concordança, pronoms febles, "
+            "preposicions, apostrofació) i comprovacions universals. "
+            "No és una anàlisi sintàctica completa; LanguageTool, si "
+            "respon, hi afegeix la seva revisió.")
+    else:
+        aviso_cobertura = (
+            "Idioma «%s» sin reglas propias: se aplican solo "
+            "las comprobaciones universales (puntuación, "
+            "espacios y repeticiones)." % _lang)
+    # ── Léxico ausente/vacío: aviso visible, nunca degradación muda ──
+    modos_efectivos = modos or ("ortografia", "tildes", "gramatica",
+                                "puntuacion", "repeticiones",
+                                "morfologia")
+    avisos = []
+    if aviso_cobertura:
+        avisos.append({"codigo": "cobertura_idioma", "nivel": "aviso",
+                       "mensaje": aviso_cobertura, "idioma": _lang,
+                       "motores_afectados": []})
+    if not modos and estado_lt.get("activado") \
+            and not estado_lt.get("usado"):
+        avisos.append({
+            "codigo": "languagetool_no_disponible", "nivel": "aviso",
+            "mensaje": ("LanguageTool no ha respondido (%s): se ha "
+                        "aplicado solo la corrección local. Un "
+                        "resultado sin errores no garantiza que el "
+                        "texto esté correcto."
+                        % (estado_lt.get("motivo") or "sin respuesta")),
+            "idioma": _lang, "motores_afectados": ["languagetool"]})
+    if estado_lt.get("parcial"):
+        avisos.append({
+            "codigo": "languagetool_parcial", "nivel": "aviso",
+            "mensaje": ("LanguageTool solo ha revisado los primeros "
+                        "%d caracteres (sostre de la revisió); la "
+                        "corrección local sí ha recorrido todo el "
+                        "texto." % _lt_config()["max_chars"]),
+            "idioma": _lang, "motores_afectados": ["languagetool"]})
+    aviso_lexico = None
+    lexico_disponible = None
+    lexico_palabras = None
+    lexico_idioma = None
+    # Solo avisa si la ortografía se ha pedido y de verdad se ejecuta
+    # (es con cobertura completa, o ca/gl): en modo solo puntuación el
+    # léxico no interviene y avisar sería ruido falso.
+    if "ortografia" in modos_efectivos and (_propias
+                                            or _lang in ("ca", "gl")):
+        lexico_idioma = _lang if _lang in _IDIOMAS_LEXICO else "es"
+        estado = estado_lexico(lexico_idioma)
+        lexico_disponible = estado["disponible"]
+        lexico_palabras = estado["palabras"]
+        if not lexico_disponible:
+            nombre_idioma = {"es": "castellano",
+                             "ca": "catalán"}[lexico_idioma]
+            detalle = ("no se ha encontrado el archivo del léxico "
+                       "de %s" % nombre_idioma
+                       if estado["motivo"] == "ausente" else
+                       "el léxico de %s está vacío" % nombre_idioma
+                       if estado["motivo"] == "vacio" else
+                       "el léxico de %s solo tiene %d palabras"
+                       % (nombre_idioma, lexico_palabras))
+            aviso_lexico = (
+                "Corrección incompleta: %s, así que la ortografía de "
+                "las palabras desconocidas no se ha podido comprobar. "
+                "El resto de reglas sí se ha aplicado, pero un "
+                "resultado sin errores no garantiza que el texto esté "
+                "correcto." % detalle)
+            avisos.append({
+                "codigo": ("lexico_ausente" if lexico_palabras == 0
+                           else "lexico_insuficiente"),
+                "nivel": "aviso", "mensaje": aviso_lexico,
+                "idioma": lexico_idioma,
+                "lexico_palabras": lexico_palabras,
+                "motores_afectados": ["ortografia"]})
+    if _lang == "ca":
+        motores = ["ortografia", "gramatica_ca", "puntuacion",
+                   "repeticiones"]
+        if lexico_disponible:
+            motores.insert(0, "lexico_ca")
+    elif not _propias:
+        motores = ["universales"]
+    elif lexico_disponible is False:
+        # No se declara un léxico que no está ni una ortografía que no
+        # ha podido comprobar nada.
+        motores = ["tildes", "morfologia", "gramatica", "puntuacion",
+                   "repeticiones"]
+    else:
+        motores = ["lexico_%s" % _lang, "ortografia", "tildes",
+                   "morfologia", "gramatica", "puntuacion",
+                   "repeticiones"]
+    if estado_lt.get("usado"):
+        motores.append("languagetool")
+    resultado = {
         "errores": errores,
         "texto_corregido": corregido,
         "cambios": cambios,
         "idioma": _lang,
         "confianza_idioma": (ctx.confianza_idioma if ctx else None),
         "cobertura": _cob,
-        "aviso_cobertura": (None if _propias else
-                            "Idioma «%s» sin reglas propias: se aplican solo "
-                            "las comprobaciones universales (puntuación, "
-                            "espacios y repeticiones)." % _lang),
-        "motores": (["universales"] if not _propias else
-                    ["lexico_%s" % _lang, "ortografia", "tildes", "morfologia",
-                     "gramatica", "puntuacion", "repeticiones"]),
+        "aviso_cobertura": aviso_cobertura,
+        "avisos": avisos,
+        "aviso_lexico": aviso_lexico,
+        "lexico_disponible": lexico_disponible,
+        "lexico_palabras": lexico_palabras,
+        "lexico_idioma": lexico_idioma,
+        "languagetool": estado_lt,
+        "motores": motores,
     }
+    if len(_CACHE_REVISION) >= _CACHE_REVISION_MAX:
+        _CACHE_REVISION.pop(next(iter(_CACHE_REVISION)), None)
+    _CACHE_REVISION[clave] = copy.deepcopy(resultado)
+    return resultado
 
 
 def reglas():
@@ -1277,6 +2457,8 @@ def reglas():
                        "exclamativa_sin_signos", "coma_adverbio_adjetivo",
                        "inciso_coordinado"],
         "repeticiones": ["repeticion"],
+        "gramàtica_ca": (lds_gramatica_ca.reglas()
+                         if lds_gramatica_ca else []),
     }
 
 

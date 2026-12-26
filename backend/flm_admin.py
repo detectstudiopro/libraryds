@@ -25,6 +25,7 @@ import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 PUERTO = 31415
@@ -43,6 +44,23 @@ def dir_datos():
         os.path.abspath(__file__))
 
 
+def url_local_valida(url):
+    """True solo si la URL apunta de verdad a loopback.
+
+    Auditoria 2026-12-23: la validación anterior era por subcadena
+    («127.0.0.1» dentro del texto), así que
+    http://127.0.0.1.evil.cat o http://evil.cat/127.0.0.1 pasaban y las
+    credenciales del router y las claves de proveedor habrían viajado
+    a un servidor ajeno."""
+    try:
+        u = urllib.parse.urlparse(str(url or "").strip())
+    except Exception:
+        return False
+    return (u.scheme in ("http", "https")
+            and (u.hostname or "").lower() in ("127.0.0.1", "localhost", "::1")
+            and not u.username and not u.password)
+
+
 def base_url():
     """URL base del router propio (configurada en `config_ia.json`)."""
     try:
@@ -53,7 +71,10 @@ def base_url():
             # admite tanto la URL base como la del endpoint de chat
             if url.endswith("/v1/chat/completions"):
                 url = url[: -len("/v1/chat/completions")]
-            return url
+            if url_local_valida(url):
+                return url
+            # Config corrupta/manipulada: nunca se habla con un host ajeno.
+            return URL_POR_OMISION
     except Exception:
         pass
     return URL_POR_OMISION
@@ -251,6 +272,10 @@ def annadir_clave(plataforma, clave):
 
 
 def quitar_clave(id_clave):
+    try:
+        id_clave = int(id_clave)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "id de clave no válido"}
     tok = _sesion_admin(force=True)
     if not tok:
         return {"ok": False, "error": "sin sesión de administración del router"}
@@ -460,8 +485,13 @@ def proveedores():
         return {"ok": False, "error": str((datos or {}).get("error")
                                           or "HTTP %s" % est)}
     provs = datos.get("providers") if isinstance(datos, dict) else datos
+    # Lista blanca: si el router devolviera un secreto, no llega al panel.
+    campos = ("platform", "name", "kind", "keyless", "configured",
+              "keyCount", "enabledKeyCount")
+    provs = [{k: pr.get(k) for k in campos}
+             for pr in (provs or []) if isinstance(pr, dict)]
     return {"ok": True,
-            "proveedores": provs or [],
+            "proveedores": provs,
             "resumen": (datos.get("summary") or {}) if isinstance(datos, dict)
                        else {}}
 
@@ -483,9 +513,12 @@ def modelos():
     if est != 200:
         return {"ok": False, "error": str((datos or {}).get("error")
                                           or "HTTP %s" % est)}
-    ms = datos if isinstance(datos, list) else (datos.get("models") or [])
+    ms = datos if isinstance(datos, list) else (
+        datos.get("models") or [] if isinstance(datos, dict) else [])
     salida = []
     for m in ms:
+        if not isinstance(m, dict):
+            continue
         salida.append({
             "id": m.get("id"),
             "platform": m.get("platform"),
@@ -521,6 +554,10 @@ def modelos():
 
 def editar_clave(kid, **campos):
     """Cambia una clave existente: activar/desactivar, etiqueta o valor."""
+    try:
+        kid = int(kid)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "id de clave no válido"}
     tok = _sesion_admin()
     if not tok:
         return {"ok": False, "error": "sin sesión de administración"}

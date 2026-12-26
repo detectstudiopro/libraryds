@@ -43,15 +43,22 @@ PERFILES = {
                        'no', 'al', 'para', 'por', 'con', 'como', 'muy', 'sin',
                        'sobre', 'cuando', 'lo', 'ya', 'le', 'ni', 'mi', 'tu',
                        'su', 'yo', 'ese', 'este', 'todo', 'todos', 'otro', 'otra'),
+           # «y» es la conjunción castellana (ca «i», pt/it «e»): faltaba
+           # y un texto corto en castellano con «ha» salía catalán.
            "senales": ('está', 'están', 'es', 'del', 'tú', 'él', 'ella', 'ellos',
-                       'nosotros', 'vosotros', 'más', 'pero'),
+                       'nosotros', 'vosotros', 'más', 'pero', 'y', 'ha', 'han'),
            "marcas": ('según', 'entre', 'desde', 'durante', 'hasta', 'porque',
                       'también')},
     'ca': {"nombre": "Català",
+           # «para/por» NO son catalán (per/per a): estaban en el perfil
+           # y votaban catalán en textos en castellano. «va/van/els/per/i»
+           # son de las formas más frecuentes del catalán narrativo y
+           # faltaban: una novela corta en catalán salía «español 92 %»
+           # (medido 22/12/2026, repassada d'anàlisis).
            "comunes": ('de', 'la', 'que', 'el', 'en', 'un', 'una', 'no', 'al',
-                       'para', 'por', 'com', 'molt', 'hi', 'ha', 'han', 'ens'),
+                       'com', 'molt', 'hi', 'ha', 'han', 'ens', 'entre'),
            "senales": ('amb', 'als', 'dels', 'les', 'ells', 'elles', 'està',
-                       'són', 'és'),
+                       'són', 'és', 'va', 'van', 'els', 'per', 'i', 'del'),
            "marcas": ('però', 'més', 'quan', 'sense', 'també', 'fins', 'aquest',
                       'aquesta', 'aquests', 'aquestes', 'nosaltres', 'vosaltres',
                       'seu', 'seva', 'seus', 'seves', 'això', 'així', 'gens',
@@ -95,10 +102,14 @@ PERFILES = {
 }
 
 # Acentos que SOLO usa un idioma: è/à/ò nunca aparecen en español correcto y
-# á/Ñ nunca en catalán. Es la señal más fiable para textos bien escritos.
+# á/ñ nunca en catalán. Í/ó/ú NO son exclusivos del castellano: el catalán
+# los usa igual («camí», «estació», «lluminós», «lluna» con ú en «útil»);
+# contarlos como señal castellana (peso 6) convertía textos catalanes
+# correctos en «español» (medido 22/12/2026). Es la señal más fiable
+# para textos bien escritos, si la exclusividad es real.
 ACENTOS = {
     'ca': ('à', 'è', 'ò', 'ï', 'ü', 'l·l', 'ç'),
-    'es': ('á', 'ñ', 'í', 'ó', 'ú'),
+    'es': ('á', 'ñ'),
     'pt': ('ã', 'õ', 'ç'),
     'fr': ('à', 'è', 'ù', 'ê', 'ç'),
     'it': ('à', 'è', 'ì', 'ò', 'ù'),

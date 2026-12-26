@@ -31,9 +31,29 @@ import time
 
 import auth as lds_auth
 import fichas
+import importacion_escritor
 
 # Tipos de elemento del Universo del libro (los seis acordados, ni uno más).
 TIPOS_ELEMENTO = ("personaje", "lugar", "objeto", "evento")
+
+# Alias aceptados al crear (plural y catalán, como se ven en la interfaz):
+# se guardan siempre con el tipo canónico de arriba.
+_ALIAS_TIPO = {
+    "personaje": "personaje", "personajes": "personaje",
+    "personatge": "personaje", "personatges": "personaje",
+    "lugar": "lugar", "lugares": "lugar",
+    "lloc": "lugar", "llocs": "lugar",
+    "objeto": "objeto", "objetos": "objeto",
+    "objecte": "objeto", "objectes": "objeto",
+    "evento": "evento", "eventos": "evento",
+    "esdeveniment": "evento", "esdeveniments": "evento",
+    "cronologia": "evento", "cronología": "evento",
+}
+
+
+def normalizar_tipo(tipo):
+    """Tipo canónico de elemento, o None si no es un tipo válido."""
+    return _ALIAS_TIPO.get(str(tipo or "").strip().lower())
 # El manuscrito se guarda en un único almacén con tres colecciones.
 
 LIMITE_TEXTO = 400000        # ~un manuscrito extenso; límite técnico documentado
@@ -180,6 +200,18 @@ def borrar_libro(usuario, libro_id):
                           if not (x.get("libro") == libro_id
                                   and x.get("propietario") == usuario)]
         _guardar("escritor_manuscrito.json", man)
+        imp = _leer("escritor_importaciones.json",
+                    {"importaciones": [], "propuestas": []})
+        for clave in ("importaciones", "propuestas"):
+            imp[clave] = [x for x in imp.get(clave, [])
+                          if not (x.get("libro") == libro_id
+                                  and x.get("propietario") == usuario)]
+        _guardar("escritor_importaciones.json", imp)
+        mapa = _leer("escritor_mapa_universo.json", {"ediciones": []})
+        mapa["ediciones"] = [x for x in mapa.get("ediciones", [])
+                             if not (x.get("libro") == libro_id
+                                     and x.get("propietario") == usuario)]
+        _guardar("escritor_mapa_universo.json", mapa)
     return True, None
 
 
@@ -243,12 +275,14 @@ def elemento(usuario, libro_id, elemento_id):
 
 
 def crear_elemento(usuario, libro_id, tipo, nombre, descripcion="", notas="",
-                   cuando="", t=None, ficha=None):
+                   cuando="", t=None, ficha=None, origen="manual",
+                   pruebas=None):
     """Crea un elemento del universo. (registro, motivo)
 
     `ficha` (v3.19.0) son los campos estructurados de la biblia del libro
     (rasgos, personalidad, motivaciones…). Se validan con `fichas.limpiar`.
     """
+    tipo = normalizar_tipo(tipo)
     if tipo not in TIPOS_ELEMENTO:
         return None, "Tipo de elemento no válido."
     if not libro(usuario, libro_id):
@@ -275,7 +309,9 @@ def crear_elemento(usuario, libro_id, tipo, nombre, descripcion="", notas="",
                "cuando": str(cuando or "").strip(),
                "t": _t_valido(t),
                "orden": len(hermanos), "creado_ts": _ahora(), "mod_ts": _ahora(),
-               "ficha": ficha_limpia or {}}
+               "ficha": ficha_limpia or {},
+               "origen": str(origen or "manual")[:40],
+               "pruebas": pruebas if isinstance(pruebas, list) else []}
         datos["elementos"].append(reg)
         _guardar("escritor_elementos.json", datos)
     return reg, None
@@ -313,6 +349,10 @@ def editar_elemento(usuario, libro_id, elemento_id, **campos):
                     if error_ficha:
                         return False, error_ficha
                     e["ficha"] = ficha_limpia or {}
+                if any(c in campos for c in
+                       ("nombre", "descripcion", "notas", "cuando", "ficha")):
+                    # Lo que toca el autor manda sobre cualquier reanálisis.
+                    e["origen"] = "manual"
                 e["mod_ts"] = _ahora()
                 _guardar("escritor_elementos.json", datos)
                 return True, None
@@ -342,6 +382,7 @@ def borrar_elemento(usuario, libro_id, elemento_id):
 
 def ordenar_elementos(usuario, libro_id, tipo, ids):
     """Reordena los elementos de un tipo. (ok, motivo)"""
+    tipo = normalizar_tipo(tipo) or tipo
     if not isinstance(ids, list):
         return False, "Orden no válido."
     with lds_auth._lock:
@@ -766,21 +807,47 @@ def escenas_validas(escenas):
             return None, "Cada escena debe ser un objeto."
         limpia = {}
         for campo in ("titulo", "objetivo", "resumen", "personajes",
-                      "lugares", "eventos"):
+                      "lugares", "eventos", "personajes_nombres",
+                      "lugares_nombres"):
             if campo not in e:
                 continue
             v = e[campo]
-            if campo in ("personajes", "lugares", "eventos"):
+            if campo in ("personajes", "lugares", "eventos",
+                         "personajes_nombres", "lugares_nombres"):
                 if not isinstance(v, list) or len(v) > LIMITE_IDS:
                     return None, "Asociaciones de escena no válidas."
-                v = [str(x)[:40] for x in v if isinstance(x, str)]
+                v = [str(x)[:120] for x in v if isinstance(x, str)]
             else:
                 v = str(v or "").strip()[:LIMITE_CADENA]
             if v:
                 limpia[campo] = v
         if not limpia:
             continue
-        limpia.setdefault("id", _nuevo_id("sc_"))
+        if isinstance(e.get("id"), str) and e["id"].startswith("sc_"):
+            limpia["id"] = e["id"][:40]
+        else:
+            limpia["id"] = _nuevo_id("sc_")
+        if isinstance(e.get("origen"), str):
+            limpia["origen"] = e["origen"][:40]
+        if isinstance(e.get("inicio"), int) and isinstance(e.get("fin"), int):
+            limpia["inicio"] = e["inicio"]
+            limpia["fin"] = e["fin"]
+        if isinstance(e.get("pruebas"), list):
+            pruebas = []
+            for prueba in e["pruebas"][:5]:
+                if not isinstance(prueba, dict):
+                    continue
+                if (isinstance(prueba.get("inicio"), int)
+                        and isinstance(prueba.get("fin"), int)
+                        and isinstance(prueba.get("fragmento"), str)):
+                    pruebas.append({
+                        "inicio": prueba["inicio"],
+                        "fin": prueba["fin"],
+                        "fragmento": prueba["fragmento"][:1000],
+                        "huella": str(prueba.get("huella") or "")[:40],
+                    })
+            if pruebas:
+                limpia["pruebas"] = pruebas
         salida.append(limpia)
     return salida, None
 
@@ -1026,6 +1093,264 @@ def recuperar_version(usuario, libro_id, capitulo_id, version_id):
 
 
 # ──────────────────────────────────────────────────────────────
+# Importación local de un capítulo y propuestas con pruebas (llesca 1)
+# ──────────────────────────────────────────────────────────────
+
+def _datos_importaciones():
+    datos = _leer("escritor_importaciones.json",
+                  {"importaciones": [], "propuestas": []})
+    if not isinstance(datos, dict):
+        datos = {"importaciones": [], "propuestas": []}
+    datos.setdefault("importaciones", [])
+    datos.setdefault("propuestas", [])
+    return datos
+
+
+def importaciones(usuario, libro_id):
+    if not libro(usuario, libro_id):
+        return None
+    datos = _datos_importaciones()
+    return {
+        "importaciones": [
+            x for x in datos["importaciones"]
+            if x.get("propietario") == usuario and x.get("libro") == libro_id
+        ],
+        "propuestas": [
+            x for x in datos["propuestas"]
+            if x.get("propietario") == usuario and x.get("libro") == libro_id
+        ],
+    }
+
+
+def crear_importacion_capitulo(usuario, libro_id, titulo, texto, idioma=None):
+    """Importa un capítulo y guarda propuestas locales con pruebas.
+
+    No envía texto fuera y no crea personajes/lugares/escenas hasta que el
+    autor acepta cada propuesta. El capítulo sí queda en el manuscrito,
+    porque es el texto que el autor acaba de importar.
+    """
+    if not libro(usuario, libro_id):
+        return None, "Ese libro no existe o no es tuyo."
+    titulo = str(titulo or "").strip()
+    if not titulo:
+        return None, "El capítulo necesita un título."
+    if len(titulo) > LIMITE_NOMBRE:
+        return None, "El título no puede pasar de %d caracteres." % LIMITE_NOMBRE
+    texto = str(texto or "")
+    analisis, error = importacion_escritor.analizar_capitulo(texto, idioma)
+    if error:
+        return None, error
+
+    existentes = importaciones(usuario, libro_id)["importaciones"]
+    if any(x.get("huella") == analisis["huella"] for x in existentes):
+        return None, "Ese capítulo ya se había importado en este libro."
+
+    capitulo_reg, error = crear_capitulo(usuario, libro_id, titulo)
+    if error:
+        return None, error
+    ok, error = editar_capitulo(
+        usuario, libro_id, capitulo_reg["id"], contenido=texto)
+    if not ok:
+        borrar_capitulo(usuario, libro_id, capitulo_reg["id"])
+        return None, error
+
+    importacion = {
+        "id": _nuevo_id("im_"),
+        "propietario": usuario,
+        "libro": libro_id,
+        "capitulo": capitulo_reg["id"],
+        "titulo": titulo,
+        "idioma": analisis["idioma"],
+        "idioma_detectado": analisis["idioma_detectado"],
+        "confianza_idioma": analisis["confianza_idioma"],
+        "palabras": analisis["palabras"],
+        "caracteres": analisis["caracteres"],
+        "parrafos": analisis["parrafos"],
+        "huella": analisis["huella"],
+        "motor": analisis["motor"],
+        "voz_tiempo": analisis["voz_tiempo"],
+        "rechazadas_sin_prueba": analisis["rechazadas_sin_prueba"],
+        "estado": "completada",
+        "creado_ts": _ahora(),
+    }
+    propuestas = []
+    for p in analisis["propuestas"]:
+        propuestas.append({
+            "id": _nuevo_id("pr_"),
+            "propietario": usuario,
+            "libro": libro_id,
+            "importacion": importacion["id"],
+            "capitulo": capitulo_reg["id"],
+            "tipo": p["tipo"],
+            "datos": p["datos"],
+            "pruebas": p["pruebas"],
+            "confianza": p["confianza"],
+            "origen": p["origen"],
+            "certeza": p["certeza"],
+            "estado": "pendiente",
+            "editada": False,
+            "resultado_id": None,
+            "creado_ts": _ahora(),
+            "mod_ts": _ahora(),
+        })
+
+    with lds_auth._lock:
+        datos = _datos_importaciones()
+        if any(x.get("propietario") == usuario
+               and x.get("libro") == libro_id
+               and x.get("huella") == analisis["huella"]
+               for x in datos["importaciones"]):
+            duplicada = True
+        else:
+            duplicada = False
+            datos["importaciones"].append(importacion)
+            datos["propuestas"].extend(propuestas)
+            _guardar("escritor_importaciones.json", datos)
+    if duplicada:
+        borrar_capitulo(usuario, libro_id, capitulo_reg["id"])
+        return None, "Ese capítulo ya se había importado en este libro."
+    return {"importacion": importacion, "propuestas": propuestas}, None
+
+
+def _propuesta(usuario, libro_id, propuesta_id):
+    for p in _datos_importaciones()["propuestas"]:
+        if (p.get("id") == propuesta_id
+                and p.get("propietario") == usuario
+                and p.get("libro") == libro_id):
+            return p
+    return None
+
+
+def _actualizar_propuesta(usuario, libro_id, propuesta_id, **campos):
+    with lds_auth._lock:
+        datos = _datos_importaciones()
+        for p in datos["propuestas"]:
+            if (p.get("id") == propuesta_id
+                    and p.get("propietario") == usuario
+                    and p.get("libro") == libro_id):
+                if p.get("estado") != "pendiente":
+                    return None, "Esa propuesta ya se había resuelto."
+                p.update(campos)
+                p["mod_ts"] = _ahora()
+                _guardar("escritor_importaciones.json", datos)
+                return p, None
+    return None, "Esa propuesta no existe o no es tuya."
+
+
+def aceptar_propuesta(usuario, libro_id, propuesta_id, cambios=None):
+    """Acepta una propuesta, con edición opcional del autor.
+
+    Si el elemento ya existe, se enlaza y no se sobrescribe. Si es una
+    escena, se añade al capítulo importado sin tocar su texto.
+    """
+    propuesta = _propuesta(usuario, libro_id, propuesta_id)
+    if not propuesta:
+        return None, "Esa propuesta no existe o no es tuya."
+    if propuesta.get("estado") != "pendiente":
+        return None, "Esa propuesta ya se había resuelto."
+    cambios = cambios if isinstance(cambios, dict) else {}
+    datos = dict(propuesta.get("datos") or {})
+    editada = False
+    for campo in ("nombre", "titulo", "resumen"):
+        if campo in cambios:
+            valor = str(cambios.get(campo) or "").strip()
+            if valor and valor != str(datos.get(campo) or ""):
+                datos[campo] = valor[:1000]
+                editada = True
+
+    resultado_id = None
+    if propuesta["tipo"] in ("personaje", "lugar"):
+        nombre = str(datos.get("nombre") or "").strip()
+        if not nombre:
+            return None, "La propuesta necesita un nombre."
+        existentes = _elementos(usuario, libro_id, propuesta["tipo"])
+        existente = next(
+            (e for e in existentes
+             if e.get("nombre", "").lower() == nombre.lower()), None)
+        if existente:
+            resultado_id = existente["id"]
+        else:
+            ficha = dict(datos.get("ficha") or {})
+            notas = ""
+            if datos.get("edad"):
+                notas = "Edad confirmada al aceptar la propuesta: %s" % datos["edad"]
+            reg, error = crear_elemento(
+                usuario, libro_id, propuesta["tipo"], nombre,
+                descripcion=str(datos.get("descripcion") or ""),
+                notas=notas,
+                ficha=ficha,
+                origen="importado_aceptado",
+                pruebas=propuesta.get("pruebas") or [],
+            )
+            if error:
+                return None, error
+            resultado_id = reg["id"]
+    elif propuesta["tipo"] == "escena":
+        cap = capitulo(usuario, libro_id, propuesta.get("capitulo"))
+        if not cap:
+            return None, "El capítulo de la propuesta ya no existe."
+        escenas = list(cap.get("escenas") or [])
+        duplicada = next(
+            (e for e in escenas
+             if e.get("inicio") == datos.get("inicio")
+             and e.get("fin") == datos.get("fin")), None)
+        if duplicada:
+            resultado_id = duplicada.get("id")
+        else:
+            elementos = _elementos(usuario, libro_id)
+
+            def ids_de(tipo, nombres):
+                salida = []
+                for nombre in nombres or []:
+                    encontrado = next(
+                        (e for e in elementos
+                         if e.get("tipo") == tipo
+                         and e.get("nombre", "").lower() == nombre.lower()),
+                        None)
+                    if encontrado:
+                        salida.append(encontrado["id"])
+                return salida
+
+            escena = {
+                "id": _nuevo_id("sc_"),
+                "titulo": str(datos.get("titulo") or "Escena")[:LIMITE_NOMBRE],
+                "objetivo": str(datos.get("objetivo") or ""),
+                "resumen": str(datos.get("resumen") or "")[:1000],
+                "personajes": ids_de(
+                    "personaje", datos.get("personajes_nombres")),
+                "lugares": ids_de("lugar", datos.get("lugares_nombres")),
+                "eventos": [],
+                "personajes_nombres": datos.get("personajes_nombres") or [],
+                "lugares_nombres": datos.get("lugares_nombres") or [],
+                "inicio": datos.get("inicio"),
+                "fin": datos.get("fin"),
+                "origen": "importado_aceptado",
+                "pruebas": propuesta.get("pruebas") or [],
+            }
+            escenas.append(escena)
+            ok, error = editar_capitulo(
+                usuario, libro_id, cap["id"], escenas=escenas)
+            if not ok:
+                return None, error
+            resultado_id = escena["id"]
+    else:
+        return None, "Tipo de propuesta no válido."
+
+    actualizada, error = _actualizar_propuesta(
+        usuario, libro_id, propuesta_id,
+        estado="aceptada", editada=editada, datos=datos,
+        resultado_id=resultado_id)
+    if error:
+        return None, error
+    return actualizada, None
+
+
+def rechazar_propuesta(usuario, libro_id, propuesta_id):
+    return _actualizar_propuesta(
+        usuario, libro_id, propuesta_id, estado="rechazada")
+
+
+# ──────────────────────────────────────────────────────────────
 # Asistente: análisis y continuidad LOCALES (sin motores IA) + contexto
 # para las funciones IA, que salen SOLO por /api/escritor/ia/<funcion>.
 # ──────────────────────────────────────────────────────────────
@@ -1230,7 +1555,7 @@ def preparar_ia(usuario, libro_id, funcion, entrada):
 ALMACENES = ("escritor_libros.json", "escritor_elementos.json",
              "escritor_relaciones.json", "escritor_manuscrito.json",
              "escritor_documentos.json", "escritor_config.json",
-             "escritor_auditoria.json")
+             "escritor_auditoria.json", "escritor_importaciones.json")
 
 LIMITE_AUDITORIA = 500            # eventos de auditoría conservados
 LIMITE_RESPALDOS = 5              # copias de seguridad conservadas
@@ -1359,6 +1684,24 @@ def integridad(usuario):
         if not disco or not ruta_d.startswith(raiz + os.sep) \
                 or not os.path.isfile(ruta_d):
             _ag("documento_sin_fichero", "documentos", d.get("nombre", ""))
+    imp = _datos_importaciones()
+    importaciones_mias = {
+        x.get("id") for x in imp["importaciones"]
+        if x.get("propietario") == usuario
+    }
+    for x in imp["importaciones"]:
+        if x.get("propietario") != usuario:
+            continue
+        if x.get("libro") not in libs:
+            _ag("importacion_huerfana", "importaciones", x.get("titulo", ""))
+        if x.get("capitulo") and x.get("capitulo") not in caps:
+            _ag("importacion_sin_capitulo", "importaciones",
+                x.get("titulo", ""))
+    for p in imp["propuestas"]:
+        if p.get("propietario") != usuario:
+            continue
+        if p.get("libro") not in libs or p.get("importacion") not in importaciones_mias:
+            _ag("propuesta_huerfana", "propuestas", p.get("tipo", ""))
     return {"ficheros": ficheros, "hallazgos": hallazgos}
 
 
@@ -1478,6 +1821,14 @@ def exportar_usuario(usuario):
         },
         "documentos": [d for d in _docs_registro().get("documentos", [])
                        if d.get("propietario") == usuario],
+        "importaciones": [
+            x for x in _datos_importaciones()["importaciones"]
+            if x.get("propietario") == usuario
+        ],
+        "propuestas": [
+            x for x in _datos_importaciones()["propuestas"]
+            if x.get("propietario") == usuario
+        ],
         "modo_privado": modo_privado(usuario),
         "auditoria": eventos_auditoria(usuario, LIMITE_AUDITORIA),
     }
@@ -1488,7 +1839,8 @@ def borrar_todo_usuario(usuario):
     queda intacta). Solo se tocan registros con ese propietario y los
     ficheros de SUS documentos. Devuelve un resumen con los recuentos."""
     resumen = {"libros": 0, "elementos": 0, "relaciones": 0, "partes": 0,
-               "capitulos": 0, "notas": 0, "documentos": 0}
+               "capitulos": 0, "notas": 0, "documentos": 0,
+               "importaciones": 0, "propuestas": 0}
     with lds_auth._lock:
         d = _leer("escritor_libros.json", {"libros": []})
         lista = d.get("libros", [])
@@ -1543,6 +1895,15 @@ def borrar_todo_usuario(usuario):
                           if x.get("propietario") != usuario]
         _guardar("escritor_manuscrito.json", man)
 
+        imp = _datos_importaciones()
+        for clave in ("importaciones", "propuestas"):
+            lista = imp.get(clave) or []
+            resumen[clave] = sum(1 for x in lista
+                                 if x.get("propietario") == usuario)
+            imp[clave] = [x for x in lista
+                          if x.get("propietario") != usuario]
+        _guardar("escritor_importaciones.json", imp)
+
         cfg = _leer("escritor_config.json", {"privado": {}})
         if isinstance(cfg.get("privado"), dict):
             cfg["privado"].pop(usuario, None)
@@ -1556,6 +1917,58 @@ def borrar_todo_usuario(usuario):
 
 
 # ── Auditoría de accesos (local, solo el propio) ────────────
+
+def migrar_usuario(viejo, nuevo):
+    """Apunta todos los registros de Escritor del nombre viejo al nuevo
+    (auditoria admin 2026-12-23: renombrar la cuenta dejaba los libros
+    huérfanos bajo el nombre anterior, y quien recreara ese nombre los
+    heredaba). Solo campos propietario/usuario de primer nivel."""
+    if not viejo or viejo == nuevo:
+        return 0
+    tocados = 0
+    with lds_auth._lock:
+        for nombre, defecto in (
+                ("escritor_libros.json", {"libros": []}),
+                ("escritor_elementos.json", {"elementos": []}),
+                ("escritor_relaciones.json", {"relaciones": []}),
+                ("escritor_documentos.json", {"documentos": []})):
+            d = _leer(nombre, defecto)
+            for lista in d.values():
+                if not isinstance(lista, list):
+                    continue
+                for reg in lista:
+                    if isinstance(reg, dict) \
+                            and reg.get("propietario") == viejo:
+                        reg["propietario"] = nuevo
+                        tocados += 1
+            _guardar(nombre, d)
+        man = _leer("escritor_manuscrito.json",
+                    {"partes": [], "capitulos": [], "notas": []})
+        for clave in ("partes", "capitulos", "notas"):
+            for reg in man.get(clave, []):
+                if isinstance(reg, dict) and reg.get("propietario") == viejo:
+                    reg["propietario"] = nuevo
+                    tocados += 1
+        _guardar("escritor_manuscrito.json", man)
+        imp = _datos_importaciones()
+        for clave in ("importaciones", "propuestas"):
+            for reg in imp.get(clave, []):
+                if isinstance(reg, dict) and reg.get("propietario") == viejo:
+                    reg["propietario"] = nuevo
+                    tocados += 1
+        _guardar("escritor_importaciones.json", imp)
+        cfg = _leer("escritor_config.json", {"privado": {}})
+        if isinstance(cfg.get("privado"), dict) \
+                and viejo in cfg["privado"]:
+            cfg["privado"][nuevo] = cfg["privado"].pop(viejo)
+        _guardar("escritor_config.json", cfg)
+        aud = _leer("escritor_auditoria.json", {"eventos": []})
+        for e in aud.get("eventos", []):
+            if isinstance(e, dict) and e.get("usuario") == viejo:
+                e["usuario"] = nuevo
+        _guardar("escritor_auditoria.json", aud)
+    return tocados
+
 
 def auditar(usuario, accion, detalle=""):
     """Añade un evento a la auditoría de Escritor.
@@ -1626,6 +2039,23 @@ def cuerpo_valido(p):
             # dar el mensaje concreto; aquí solo se admite la forma.
             continue
         if clave == "escenas" and isinstance(valor, list):
+            continue
+        if clave == "confirmacion" and isinstance(valor, dict):
+            # Motor semàntic: confirmació tancada i petita (proveïdor,
+            # sostres). Valors simples; la ruta valida el contingut.
+            if len(valor) > 6 or not all(
+                    isinstance(k, str) and _v(v)
+                    for k, v in valor.items()):
+                return False
+            continue
+        if clave == "fragmentos" and isinstance(valor, list):
+            # Motor semàntic: ≤12 fragments {capitulo, texto} acotats.
+            if len(valor) > 12 or not all(
+                    isinstance(f, dict) and len(f) <= 3 and all(
+                        isinstance(k, str) and isinstance(v, str)
+                        and len(v) <= 16000 for k, v in f.items())
+                    for f in valor):
+                return False
             continue
         if not _v(valor):
             return False
