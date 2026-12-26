@@ -36,6 +36,13 @@ documentación actualizada y verificada.
    visión, pendiente de probar en producción. Vía de navegador sin
    verificar.
 5. Juicio visual general de 4.4.0/4.5.0 en producción, pendiente.
+6. **Corrector àrab: no suportat i fals net en automàtic** (prova real
+   26/12/2026, producció 4.5.3): text àrab amb desenes d'errors
+   plantats → automàtic el detecta com a castellà (confiança 0,0),
+   cobertura «completa», **0 errors i cap avís**; explícit `ar` sí
+   avisa (sense regles pròpies, LanguageTool no suportat) però tampoc
+   detecta res. Detalle en `docs/2026-12-26-CORRECTOR-PROVA-REAL.md`.
+   Pendent decidir: avís honest per alfabet no llatí i/o suport àrab.
 
 ## Documentado como hecho en 4.1.0–4.5.0 (ver CHANGELOG)
 

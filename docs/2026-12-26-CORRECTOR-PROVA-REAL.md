@@ -171,3 +171,37 @@ suggeriment (pot ser transitiu legítim). Les 7 marques fora
 d'inventari són errors genuïns (queria, habian contado, apunto de
 derrumbarse, habia un reloj, cuando, como explicar, donde).
 Precisió real 40/42 (95 %).
+
+## Prova àrab (26/12/2026, producció 4.5.3, sense tocar codi)
+
+Text àrab de 288 paraules / 1.499 caràcters amb desenes d'errors
+plantats evidents (hamza: احد→أحد, احمد→أحمد ×6, ان→أن ×7, الى→إلى ×5;
+tanwīn: جدا→جداً, اخيرا→أخيراً, تقريبا, كثيرا, قريبا, مبكرا; concordança:
+الناس الذي→الذين, مكان فارغ→مكاناً فارغاً, مقهى قديم→مقهىً قديماً;
+verbs: لم يراه→لم يره, وعدو→وعدوا, يلتقو→يلتقوا; ثلاثون→ثلاثين;
+puntuació de diàleg absent: سأله هل… / وقال هل انت سامي؟).
+
+Resultat real (`correccion.revisar` a la VPS, camí de l'app):
+
+| Mode | Idioma retornat | Errors | Canvis | Avís |
+|---|---|---|---|---|
+| Automàtic (sense idioma) | **es** (confiança 0,0) | **0** | 0 | **cap** |
+| Explícit `ar` | ar | **0** | 0 | cobertura + LT no suportat |
+
+- **Fals net en automàtic, el problema greu:** el detector
+  (`idiomas.detectar`) retorna `principal: null, palabras: 0` perquè el
+  seu tokenitzador `[A-Za-zÀ-ÿ]+` no veu l'alfabet àrab; `revisar` cau
+  llavors a castellà per defecte, declara cobertura «completa», executa
+  lèxic es + LanguageTool es-ES (usat, 0 avisos) i retorna **0 errors
+  sense cap avís**. Un text àrab ple d'errors sembla perfecte.
+- **Explícit `ar` ho diu clar:** avís de cobertura («sin reglas
+  propias: solo comprobaciones universales») i LanguageTool
+  `idioma_no_soportado` (LT només es/ca/en/gl a `_LT_IDIOMAS`). Però
+  les universals tampoc marquen res: ni la puntuació de diàleg àrab.
+- Recall: **0 de desenes** d'errors plantats en tots dos modes.
+  Falsos positius: 0 (no marca res de res).
+- Conclusió: **LibraryDS no suporta àrab** al corrector. Si l'usuari
+  força `ar`, l'app ho declara; en automàtic, no: el confon amb
+  castellà net. Pendent decidir amb l'autor: detecció d'alfabet no
+  llatí amb avís honest com a mínim, i/o suport àrab real (lèxic,
+  regles hamza/tanwīn, LanguageTool ar).
