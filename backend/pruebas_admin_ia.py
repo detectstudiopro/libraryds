@@ -263,7 +263,7 @@ def _catalogo_falso(ok_=True, modelos=None, claves=None):
 FLM.peticion = _catalogo_falso(
     claves=[
         {
-            "id": "k1",
+            "id": 1,
             "platform": "nvidia",
             "maskedKey": "nvap...fict",
             "status": "ok",
@@ -320,7 +320,7 @@ ok("POST groq sin clave propia → 404 honesto", r.status_code == 404, str(r.sta
 FLM._sesion_admin = lambda force=False: "tok-ficticio"
 
 # DELETE de una clave
-r = ca.delete("/api/admin/ia/claves/k1")
+r = ca.delete("/api/admin/ia/claves/1")
 ok("DELETE clave 200", r.status_code == 200)
 
 # probar chat: candidatos iterados cuando el catálogo caduca (SIMULADO)
@@ -342,7 +342,7 @@ def _probar_caducado(ruta, datos=None, token=None, metodo=None, timeout=20):
             200,
             [
                 {
-                    "id": "k1",
+                    "id": 1,
                     "platform": "nvidia",
                     "maskedKey": "nvap...fict",
                     "status": "ok",
@@ -392,7 +392,7 @@ def _probar_429(ruta, datos=None, token=None, metodo=None, timeout=20):
             200,
             [
                 {
-                    "id": "k1",
+                    "id": 1,
                     "platform": "nvidia",
                     "maskedKey": "nvap...f",
                     "status": "ok",

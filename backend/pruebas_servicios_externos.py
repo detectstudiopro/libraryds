@@ -446,6 +446,10 @@ seccion("7. Texto → Imatge: el prompt se traduce aunque la cadena esté caída
 # v3.20.17 · el generador gratuito no entiende catalán ni español. La cadena
 # propia es la primera opción; si no responde, se traduce con MyMemory.
 import traductor as _T
+# El generador real (Pollinations) no se llama en CI: se simula, igual que
+# el resto de clientes de red de esta batería.
+_poll = A._pollinations
+A._pollinations = lambda *a, **k: b"\x89PNG" + b"0" * 4000
 _motor = _T.traducir_prompt_generador
 _T.traducir_prompt_generador = lambda p: ("a girl eating an ice cream", "")
 cfg({})
@@ -464,6 +468,7 @@ d = r.get_json() or {}
 ok("y si tampoco se puede traducir, se intenta con el original (mejor que nada)",
    r.status_code in (200, 503), str(r.status_code))
 _T.traducir_prompt_generador = _motor
+A._pollinations = _poll
 
 print("  Servicios externos: %d correctas, %d fallos" % (len(OK), len(FALLO)))
 if FALLO:

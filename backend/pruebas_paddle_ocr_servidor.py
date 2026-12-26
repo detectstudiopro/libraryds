@@ -344,6 +344,11 @@ def instalar(venv):
 
 
 def main():
+    if os.environ.get("CI"):
+        # Evaluación manual (crea venv e instala PaddleOCR): no es una
+        # prueba de CI. Se declara omitida, como visión/OCR orquestador.
+        print("OMITIDA en CI: evaluación manual de PaddleOCR")
+        return 0
     global RUTA
     ap = argparse.ArgumentParser()
     ap.add_argument("--sin-paddle", action="store_true")

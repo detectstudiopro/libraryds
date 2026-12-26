@@ -559,7 +559,7 @@ ok("y el margen supera la cabecera real (medida: 69 px)",
 ok("la cabecera del panel lleva el acceso a la gestión de novedades",
    'id="btn-ir-novedades"' in html and 'data-i18n="adm_nov_ir"' in html)
 ok("el acceso está DENTRO de la cabecera fija (visible con cualquier scroll)",
-   re.search(r'panel-header[\s\S]{0,600}?btn-ir-novedades', html) is not None)
+   re.search(r'panel-header[\s\S]{0,1500}?btn-ir-novedades', html) is not None)
 
 ok("el botón del cabecero ya NO llama al historial (los dos daban lo mismo)",
    re.search(r"btn-novedades'\)[\s\S]{0,140}?novedadesVerActual", js)

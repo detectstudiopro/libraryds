@@ -97,7 +97,7 @@ ok("B.3 · estados iniciales al arrancar", "estadosVaciosIniciales();" in js)
 ok("B.4 · al borrar se restauran", "Object.keys(ESTADOS_VACIOS).forEach(p => estadoVacio(p));" in js)
 ok("B.5 · progreso con aria-live", 'aria-live", "polite"' in js or "aria-live" in js)
 ok("B.6 · progreso por etapas REALES en preparar",
-   js.count('progreso("') >= 3 and "finally {\n        progreso(null)" in js)
+   js.count("progreso(_t(") >= 3 and "finally {\n        progreso(null)" in js)
 ok("B.7 · animación indeterminada con prefers-reduced-motion",
    "@keyframes lds-indeterminado" in css and
    css[css.find("@media (prefers-reduced-motion"):].find("#lds-progreso-barra::after") >= 0)

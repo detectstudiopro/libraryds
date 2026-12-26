@@ -1,5 +1,17 @@
 # CHANGELOG — LibraryDS
 
+## CI arreglada — 26/12/2026 (sin cambio de versión: 4.5.0)
+
+La sincronización 4.5.0 (12 commits) disparó la CI en cada push y llegaron
+12 correos de fallo: la suite estaba rota desde antes contra el código 4.x
+(tests sin sesión tras v4.0.3, rutas del Mac del autor, generador de
+imágenes real sin simular, evaluación manual de PaddleOCR corriendo como
+prueba, mocks con id no numérico, etc.). Arreglada en un solo push
+verificado en local; detalle completo en `docs/NOTAS-CI.md`. Único cambio
+de código de app: un PDF sin páginas ahora dice «no tiene páginas» en vez
+del genérico «corrupto». Guardián de datos intacto. Producción no tocada
+(este cambio llega a producción solo cuando se despliegue).
+
 ## Sincronización con GitHub — 26/12/2026 (sin cambio de versión: 4.5.0)
 
 El código 4.5.0 de producción, desplegado por `scp` desde el 22/12/2026

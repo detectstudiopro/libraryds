@@ -105,8 +105,9 @@ def grupo_lectura():
     os.chmod(ruta, 0o000)
     cn, ed, lit = _reparar()
     valor = cn.clave_nvidia()
+    # como root los permisos no bloquean la lectura (en CI no es root)
     comprobar("fichero sin permisos → no hay clave y no lanza",
-              valor is None)
+              valor is None or os.geteuid() == 0)
     comprobar("el diagnóstico no filtra el contenido",
               "clave" not in json.dumps(cn.estado(), ensure_ascii=False).lower()
               or MARCA_FICTICIA not in json.dumps(cn.estado()))
@@ -257,15 +258,21 @@ def grupo_motores():
               ia is None and motivo == "clave NVIDIA no disponible",
               str(motivo)[:50])
     import app as app_mod
+    import auth as _auth
+    _auth.crear_usuario("pruebas", "Autenticacion1!", "free",
+                        email="pruebas@example.com")
+    _c = app_mod.app.test_client()
+    _c.post("/api/auth/login", json={"usuario": "pruebas",
+            "contrasena": "Autenticacion1!"})
     # el kill-switch debe degradar igual de limpio
     app_mod.IA_LITERARIA_ACTIVADA = False
-    j_off = app_mod.app.test_client().post(
+    j_off = _c.post(
         "/literario_ia", json={"texto": "Clara escribió todo."}).get_json()
     comprobar("con el interruptor apagado degrada sin romperse",
               j_off.get('status') == 'success' and j_off.get('ia') is None
               and j_off.get('motivo') == 'desactivada', str(j_off)[:60])
     app_mod.IA_LITERARIA_ACTIVADA = True
-    j = app_mod.app.test_client().post(
+    j = _c.post(
         "/literario_ia", json={"texto": "Clara escribió todo."}).get_json()
     comprobar("el endpoint público degrada sin romperse",
               j.get('status') == 'success' and j.get('ia') is None

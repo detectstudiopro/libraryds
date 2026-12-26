@@ -9,8 +9,10 @@ import sys
 import threading
 import time
 
-sys.path.insert(0, "/Users/albertruiz/LibraryDS/backend")
 import os
+import tempfile
+os.environ.setdefault("LDS_DATOS", tempfile.mkdtemp(prefix="lds_ia_"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["LDS_IA_EDITORIAL"] = "1"
 os.environ["LDS_IA_LITERARIA"] = "1"
 import app as A
@@ -48,8 +50,17 @@ A.editorial_analisis.ia_editorial = falso
 A.editorial_analisis.ia_editorial_disponible = lambda: True
 
 
+import auth as _auth
+_auth.crear_usuario("pruebas", "Autenticacion1!", "free",
+                    email="pruebas@example.com")
+_C = A.app.test_client()
+assert _C.post("/api/auth/login",
+               json={"usuario": "pruebas",
+                     "contrasena": "Autenticacion1!"}).status_code == 200
+
+
 def post(texto, ruta="/analyze_ia"):
-    c = A.app.test_client()
+    c = _C
     t0 = time.time()
     return c.post(ruta, json={"texto": texto}).get_json(), time.time() - t0
 

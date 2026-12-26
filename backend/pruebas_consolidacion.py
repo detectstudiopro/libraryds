@@ -343,13 +343,15 @@ def pruebas_pdf():
     # 7) Falta pypdf (problema del entorno, no del archivo): mensaje claro
     ruta = _ruta_temporal("normal2.pdf", _pdf_con_texto("hola"))
     sys.modules["pypdf"] = None          # simula la dependencia ausente
+    sys.modules["pypdfium2"] = None      # (también el motor principal)
     try:
         mensaje = _espera_valorerror(ruta, "normal2.pdf")
     finally:
         del sys.modules["pypdf"]
+        del sys.modules["pypdfium2"]
     comprobar("B7 · pypdf ausente → «falta la dependencia», no culpa del archivo",
               bool(mensaje) and "pypdf" in mensaje
-              and "dependencia" in mensaje, repr(mensaje))
+              and "instala" in mensaje, repr(mensaje))
 
     # 8) Conservación del original en subidas correctas + enlace en la respuesta
     pdf_subido = _pdf_con_texto("original conservado")
@@ -482,10 +484,10 @@ def pruebas_stirling():
         lds_stirling.LIMITE_MB = limite_previo
 
     # 8) URL inválida (no http/https) → nunca se usa
-    lds_stirling.fijar_config("file:///etc", True)
-    ok, detalle = lds_stirling.disponible()
+    ok_cfg, detalle = lds_stirling.fijar_config("file:///etc", True)
     comprobar("C11 · URL no http/https → rechazada como inválida",
-              not ok and "inválida" in detalle, detalle)
+              not ok_cfg and "no válida" in detalle, detalle)
+    lds_stirling.fijar_config("", False)
     comprobar("C12 · URL inválida: ocr_si_disponible sigue sin lanzar",
               lds_stirling.ocr_si_disponible(
                   _ruta_temporal("y.pdf", _pdf_en_blanco())) is None)
@@ -603,7 +605,7 @@ def pruebas_rtf():
     cp = ord("🎉") - 0x10000
     alto = 0xD800 + (cp >> 10)
     bajo = 0xDC00 + (cp & 0x3FF)
-    esperado = f"\\u{alto - 0x10000}\\u{bajo - 0x10000}?"
+    esperado = f"\\u{alto - 0x10000}?\\u{bajo - 0x10000}?"
     comprobar("D6 · la exportación escribe par de sustitución para emoji",
               esperado in escapado, f"{escapado!r} (esperado {esperado!r})")
 
@@ -895,13 +897,15 @@ def pruebas_pdf():
     # 7) Falta pypdf (problema del entorno, no del archivo): mensaje claro
     ruta = _ruta_temporal("normal2.pdf", _pdf_con_texto("hola"))
     sys.modules["pypdf"] = None          # simula la dependencia ausente
+    sys.modules["pypdfium2"] = None      # (también el motor principal)
     try:
         mensaje = _espera_valorerror(ruta, "normal2.pdf")
     finally:
         del sys.modules["pypdf"]
+        del sys.modules["pypdfium2"]
     comprobar("B7 · pypdf ausente → «falta la dependencia», no culpa del archivo",
               bool(mensaje) and "pypdf" in mensaje
-              and "dependencia" in mensaje, repr(mensaje))
+              and "instala" in mensaje, repr(mensaje))
 
     # 8) Conservación del original en subidas correctas + enlace en la respuesta
     pdf_subido = _pdf_con_texto("original conservado")
@@ -1034,10 +1038,10 @@ def pruebas_stirling():
         lds_stirling.LIMITE_MB = limite_previo
 
     # 8) URL inválida (no http/https) → nunca se usa
-    lds_stirling.fijar_config("file:///etc", True)
-    ok, detalle = lds_stirling.disponible()
+    ok_cfg, detalle = lds_stirling.fijar_config("file:///etc", True)
     comprobar("C11 · URL no http/https → rechazada como inválida",
-              not ok and "inválida" in detalle, detalle)
+              not ok_cfg and "no válida" in detalle, detalle)
+    lds_stirling.fijar_config("", False)
     comprobar("C12 · URL inválida: ocr_si_disponible sigue sin lanzar",
               lds_stirling.ocr_si_disponible(
                   _ruta_temporal("y.pdf", _pdf_en_blanco())) is None)
@@ -1155,7 +1159,7 @@ def pruebas_rtf():
     cp = ord("🎉") - 0x10000
     alto = 0xD800 + (cp >> 10)
     bajo = 0xDC00 + (cp & 0x3FF)
-    esperado = f"\\u{alto - 0x10000}\\u{bajo - 0x10000}?"
+    esperado = f"\\u{alto - 0x10000}?\\u{bajo - 0x10000}?"
     comprobar("D6 · la exportación escribe par de sustitución para emoji",
               esperado in escapado, f"{escapado!r} (esperado {esperado!r})")
 
@@ -1440,13 +1444,15 @@ def pruebas_pdf():
     # 7) Falta pypdf (problema del entorno, no del archivo): mensaje claro
     ruta = _ruta_temporal("normal2.pdf", _pdf_con_texto("hola"))
     sys.modules["pypdf"] = None          # simula la dependencia ausente
+    sys.modules["pypdfium2"] = None      # (también el motor principal)
     try:
         mensaje = _espera_valorerror(ruta, "normal2.pdf")
     finally:
         del sys.modules["pypdf"]
+        del sys.modules["pypdfium2"]
     comprobar("B7 · pypdf ausente → «falta la dependencia», no culpa del archivo",
               bool(mensaje) and "pypdf" in mensaje
-              and "dependencia" in mensaje, repr(mensaje))
+              and "instala" in mensaje, repr(mensaje))
 
     # 8) Conservación del original en subidas correctas + enlace en la respuesta
     pdf_subido = _pdf_con_texto("original conservado")
@@ -1579,10 +1585,10 @@ def pruebas_stirling():
         lds_stirling.LIMITE_MB = limite_previo
 
     # 8) URL inválida (no http/https) → nunca se usa
-    lds_stirling.fijar_config("file:///etc", True)
-    ok, detalle = lds_stirling.disponible()
+    ok_cfg, detalle = lds_stirling.fijar_config("file:///etc", True)
     comprobar("C11 · URL no http/https → rechazada como inválida",
-              not ok and "inválida" in detalle, detalle)
+              not ok_cfg and "no válida" in detalle, detalle)
+    lds_stirling.fijar_config("", False)
     comprobar("C12 · URL inválida: ocr_si_disponible sigue sin lanzar",
               lds_stirling.ocr_si_disponible(
                   _ruta_temporal("y.pdf", _pdf_en_blanco())) is None)
@@ -1700,7 +1706,7 @@ def pruebas_rtf():
     cp = ord("🎉") - 0x10000
     alto = 0xD800 + (cp >> 10)
     bajo = 0xDC00 + (cp & 0x3FF)
-    esperado = f"\\u{alto - 0x10000}\\u{bajo - 0x10000}?"
+    esperado = f"\\u{alto - 0x10000}?\\u{bajo - 0x10000}?"
     comprobar("D6 · la exportación escribe par de sustitución para emoji",
               esperado in escapado, f"{escapado!r} (esperado {esperado!r})")
 

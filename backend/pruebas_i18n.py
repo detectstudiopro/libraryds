@@ -267,7 +267,9 @@ ok("7.17 · ausencia de referencias sin definir en i18n.js (defecto real "
 # ──────────────────────────────────────────────────────────────────
 seccion("8. Iconos de bandera: ficheros originales de DetectStudio (v2.5.19)")
 
-ORIGEN = "/Users/albertruiz/DetectStudio/recursos/iconos"
+# Huellas de los originales de DetectStudio (antes se comparaba contra
+# /Users/albertruiz/... en el Mac del autor: en CI esa ruta no existe).
+HUELLAS = {'espana.png': '4548e70f6698eafafa9b21715479dec0a9d149125707a661ccb67b80b76d6b56', 'senyera.png': 'ef9fd79366d5e2b00d079b03078c27c9ae6257bb5398336103e5e2cd7b7a7c26', 'inglaterra.png': '7cebf85f22cda673c6b95c196cf4f4dfd69fc326a9e8eea3580bcf5ea9edc84f'}
 DESTINO = os.path.join(RAIZ, "frontend", "img", "banderas")
 PAREJAS_ICONOS = [
     ("espana.png", "es"), ("senyera.png", "ca"), ("inglaterra.png", "en")]
@@ -278,9 +280,9 @@ for nombre, cod in PAREJAS_ICONOS:
         with open(destino, "rb") as f:
             digesto = f.read()
         # El recurso debe ser el original, byte a byte (no recreado ni editado).
+        import hashlib as _hl
         ok(f"8.2 · {nombre} es el fichero original de DetectStudio",
-           os.path.isfile(os.path.join(ORIGEN, nombre))
-           and open(os.path.join(ORIGEN, nombre), "rb").read() == digesto)
+           _hl.sha256(digesto).hexdigest() == HUELLAS.get(nombre))
         ok(f"8.3 · {nombre} es una imagen real (PNG)",
            digesto[:8] == b"\x89PNG\r\n\x1a\n" and len(digesto) > 500)
         ok(f"8.4 · i18n.js usa {nombre} para «{cod}»",

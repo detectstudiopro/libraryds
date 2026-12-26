@@ -27,7 +27,21 @@ os.environ["LDS_DATOS"] = DIR_TMP
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import app as app_mod                       # noqa: E402
+import auth as lds_auth                     # noqa: E402
 import i18n as lds_i18n                # noqa: E402
+
+# v4.0.3: /analyze_ia exige sesión (antes era pública y cualquiera podía
+# gastar la cuota de IA). Las pruebas entran como un usuario de prueba.
+lds_auth.crear_usuario("pruebas", "Autenticacion1!", "free",
+                       email="pruebas@example.com")
+
+
+def cliente_con_sesion():
+    c = app_mod.app.test_client()
+    r = c.post("/api/auth/login",
+               json={"usuario": "pruebas", "contrasena": "Autenticacion1!"})
+    assert r.status_code == 200, f"login pruebas: {r.data}"
+    return c
 
 OK, FALLOS, OMITIDAS = [], [], []
 PENDIENTES = []
@@ -512,7 +526,7 @@ def grupo_11b_ia_no_bloquea():
     # trabajo de verdad (si estuviera en caché, respondería al instante, que
     # también es correcto, pero no probaría el lanzamiento)
     texto = "Un sauce lloraba junto al canal y nadie recordaba su nombre. "
-    c = app_mod.app.test_client()
+    c = cliente_con_sesion()
     # el grupo anterior puede dejar el proveedor simulado como caído
     disponible_original = app_mod.editorial_analisis.ia_editorial_disponible
     ia_original = app_mod.editorial_analisis.ia_editorial
@@ -612,7 +626,7 @@ def grupo_11_ia():
         # sondear (la caché por contenido lo entrega ya).
         app_mod.IA_EDITORIAL_ACTIVADA = True
         llamadas["n"] = 0
-        c = app_mod.app.test_client()
+        c = cliente_con_sesion()
         import time as _time
         t0 = _time.time()
         r2 = c.post("/analyze_ia", json={"texto": NOVELA_TEXTO})

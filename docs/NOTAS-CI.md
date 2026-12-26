@@ -1,46 +1,72 @@
-# Notas de la integración continua
+# Notas CI — LibraryDS
 
-La CI de este repositorio (`.github/workflows/ci.yml`) hace cuatro cosas:
+Workflow: `.github/workflows/ci.yml` («Suite, arranque y guardián de datos»),
+en cada push a `main`. La app de GitHub de Muse no tiene permiso de
+escritura sobre workflows (403 al intentarlo el 26/12/2026): el workflow
+solo lo puede tocar Albert o una sesión con ese permiso.
 
-1. instala las dependencias de `requirements.txt`;
-2. compila todo el backend, `despliegue/` y `herramientas/`;
-2. ejecuta las pruebas de `backend/pruebas_*.py`;
-3. arranca la aplicación en un puerto de prueba y comprueba `/` y el manual;
-4. un guardián: **falla si se cuelan datos de usuarios o secretos** en el
-   repositorio (`backend/uploads/`, `backend/modelos_argos/`, `backend/secrets/`,
-   `usuarios.json`, `sesiones.json`, `smtp.json`, `*.key`, `*.bak`).
+## Qué pasó el 26/12/2026
 
-Nada de eso es opcional y nada se esconde: si un paso falla, la CI se pone roja.
+La sincronización del código 4.5.0 se hizo en 12 commits y cada uno disparó
+la CI: 12 correos de fallo. La suite llevaba rota desde antes de la
+sincronización (el repo estaba en 3.23.4 y nadie la corría contra 4.x):
+tests desactualizados respecto a cambios reales de la app, no una regresión
+de la sincronización. Corrección en un solo push, verificada en local
+(Python 3.12, dependencias de `requirements.txt`) antes de subir.
 
-## Pruebas que no se ejecutan en la CI (y por qué)
+Fallos encontrados y arreglo:
 
-| Prueba | Motivo | Dónde sí se ejecuta |
-|---|---|---|
-| `pruebas_vision_imagen.py` | Necesita una clave de NVIDIA con cuota real | Máquina de desarrollo |
-| `pruebas_ocr_orquestador.py` | Necesita Tesseract del sistema y una foto de referencia | Máquina de desarrollo |
+1. `pruebas_editorial.py`, `pruebas_ia_asincrona.py`,
+   `pruebas_clave_nvidia.py`: llamaban a `/analyze_ia` y `/literario_ia`
+   sin sesión; desde v4.0.3 exigen sesión (antes cualquiera gastaba la
+   cuota de IA). Ahora entran con un usuario de prueba. La ruta del Mac
+   del autor (`/Users/albertruiz/...`) en `pruebas_ia_asincrona.py` se
+   sustituyó por la ruta del propio fichero y datos temporales.
+2. `pruebas_i18n.py`: comparaba las banderas contra los originales en el
+   Mac del autor. Ahora compara la huella SHA-256 de los originales.
+3. `pruebas_consolidacion.py` (contenido triplicado en el fichero; manda
+   la última definición): B7 solo simulaba la ausencia de `pypdf`, pero
+   el motor principal es `pypdfium2`; C11 esperaba que una URL inválida
+   quedara guardada, cuando `fijar_config` la rechaza sin guardarla; D6
+   esperaba el par de sustitución RTF sin el `?` de reserva tras cada
+   `\u`, que es lo correcto. Además, un PDF sin páginas daba el mensaje
+   genérico de «corrupto»: `backend/app.py` ahora dice «no tiene
+   páginas» cuando un motor abre el PDF y cuenta cero páginas.
+4. `pruebas_auditoria_v2515.py`: la definición de escena ya no dice
+   «párrafo» (escena = categoría principal); el test comprueba la
+   definición vigente.
+5. `pruebas_novedades.py`: el regex de la cabecera fija se quedó corto
+   con el comentario y el icono nuevos. `pruebas_v270.py`: el progreso
+   ahora se llama con clave i18n (`progreso(_t(...))`).
+6. `pruebas_servicios_externos.py`: el grupo 7 llamaba al generador real
+   (Pollinations). Ahora se simula, como el resto de la batería.
+7. `pruebas_traduccion.py`: en CI no hay Georgia y la fuente por defecto
+   de PIL era minúscula; el OCR no reconocía un texto detectable. Fuente
+   por defecto a tamaño 34.
+8. `pruebas_paddle_ocr_servidor.py`: no es una prueba, es una evaluación
+   manual que crea un venv e instala PaddleOCR. En CI se declara omitida
+   (variable `CI`), igual que visión y OCR orquestador en el workflow.
+9. `pruebas_admin_ia.py`: los mocks usaban id de clave `"k1"` y la ruta
+   DELETE es `<int:id_clave>`. Ids numéricos en los mocks.
+10. `pruebas_clave_nvidia.py`: el caso «fichero sin permisos» no bloquea
+    como root (local); en CI no es root. Se acepta solo si euid es 0.
 
-Están declaradas en el workflow con la palabra **OMITIDA**, no se callan: se ven
-en el registro de cada ejecución.
+## Omitidas y frágiles (declaradas en el workflow)
 
-## Pruebas frágiles en un runner compartido
+- Omitidas: `pruebas_vision_imagen.py` (clave NVIDIA real),
+  `pruebas_ocr_orquestador.py` (Tesseract + foto del autor),
+  `pruebas_paddle_ocr_servidor.py` (evaluación manual, ver arriba).
+- Frágiles (se ejecutan, no tumban la CI): `pruebas_auth_oauth.py`,
+  `pruebas_v3141.py`, `pruebas_ocr_local.py` — concurrencia/tiempo en
+  runner compartido.
 
-| Prueba | Comprobación afectada |
-|---|---|
-| `pruebas_auth_oauth.py` | Ráfagas de peticiones simultáneas (7.3, 7.7g) |
-| `pruebas_v3141.py` | «una sola llamada al proveedor» |
-| `pruebas_ocr_local.py` | 9.2b (los dos motores de OCR fuera) |
+## Guardián de datos
 
-Estas tres **se ejecutan** y su resultado se imprime, pero un fallo no tumba la
-CI. El motivo es de entorno, no de código: lanzan varias peticiones a la vez y
-en un runner lento y compartido alguna se pierde. En la máquina de desarrollo
-pasan las tres ejecuciones seguidas.
+Sin cambios: sigue fallando si entra `backend/uploads*`,
+`backend/modelos_argos/`, `backend/secrets/`, `usuarios.json`,
+`sesiones.json`, `smtp.json`, `*.key` o `*.bak`.
 
-Si alguno de esos fallos aparece también en desarrollo, es un bug real y hay que
-arreglarlo, no marcar la casilla.
-
-## Lo que la CI NO cubre
-
-- Las pruebas de frontend (`pruebas_frontend/`) necesitan `jsdom`, un servidor
-  en marcha con cookie de sesión y un árbol de interfaz preparado. Se ejecutan a
-  mano.
-- El OCR real y la visión por IA, por lo explicado arriba.
+Nota: `backend/clave_nvidia.py` SÍ está en el repo (versionado desde
+antes; es el cargador, lee la clave de `secrets/`/entorno y no contiene
+ninguna). La entrada de sincronización del CHANGELOG decía que quedó
+excluido: lo excluido fue no volver a subirlo, no borrarlo.

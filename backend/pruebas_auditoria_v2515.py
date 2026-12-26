@@ -285,7 +285,7 @@ ok("5.3 · escenas <= intervenciones (un párrafo puede tener varias)",
    dlg.get("numero_escenas", 0) <= dlg.get("intervenciones", 0),
    f"escenas {dlg.get('numero_escenas')} vs intervenciones {dlg.get('intervenciones')}")
 ok("5.4 · se publica la definición de escena",
-   "párrafo" in (dlg.get("definicion_escena") or ""))
+   "intervención" in (dlg.get("definicion_escena") or ""))
 
 # ──────────────────────────────────────────────────────────────────
 seccion("6. «Borrar documento»: sin residuos (frontend)")
