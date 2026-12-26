@@ -1,5 +1,18 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.2 — OCR profundo manuscrita: reserva VisionChat · 26/12/2026
+
+Albert: la manuscrita és el que més interessa. Prova real amb foto
+«Vacances» (dates 2023/2024): OCR local en producció només llegia
+«Del Del» (27,8 % local); el profund fallava perquè NVIDIA respon
+HTTP 403 (autorització) i Runcomputer no té clau configurada.
+VisionChat (AHM7x, gratuït, sense clau, ja existent a l'app) va
+transcriure les 7 línies exactes en ~73 s. Ara `ia_transcribir` el
+prova automàticament com a reserva quan el motor configurat falla o
+no està disponible, amb prompt de transcripció literal. Cost 0 €,
+sense secrets nous. Límit honest: VisionChat és lent (~1 min) i
+intermitent; si també falla, es retorna el motiu dels dos motors.
+
 ## v4.5.1 — OCR mejorado: gótica y letra a mano · 26/12/2026
 
 Orden de Albert tras la prueba real: mejorar el OCR, incluida la letra a

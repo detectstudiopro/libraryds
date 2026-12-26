@@ -968,6 +968,35 @@ def _motor_vision():
     return "nvidia"
 
 
+PROMPT_TRANSCRIPCION = (
+    "Transcriu literalment tot el text de la imatge, línia a línia, "
+    "respectant l'idioma original (pot ser manuscrit o lletra decorativa). "
+    "Només la transcripció, sense inventar res: si una paraula no es "
+    "llegeix, posa [il·legible]."
+)
+
+
+def _visionchat_transcribir(imagen, pista=""):
+    """v4.5.2 · VisionChat (AHM7x, gratuït, sense clau) com a reserva.
+
+    Mesurat 26/12/2026 amb manuscrita real («Vacances», dates): NVIDIA
+    responia HTTP 403 (autorització) i l'OCR local només llegia «Del Del»;
+    VisionChat va transcriure les 7 línies exactes en ~73 s. Per això el
+    profund ja no depèn d'un sol motor: si el configurat falla, es prova
+    aquest abans de rendir-se. Cost 0 €, sense secrets nous.
+    """
+    import time as _t
+
+    import servicios_externos as _serv
+
+    b64, _peso = _nvidia_imagen(imagen)
+    t0 = _t.time()
+    txt = _serv.ahm7x_vision(b64, prompt=pista or PROMPT_TRANSCRIPCION)
+    if txt:
+        return txt, round(_t.time() - t0, 1)
+    return None, "VisionChat no devolvió texto"
+
+
 def ia_transcribir(imagen, pista="", callback=None):
     """Transcribe una región con el motor de visión configurado.
 
@@ -982,20 +1011,13 @@ def ia_transcribir(imagen, pista="", callback=None):
     """
     motor = _motor_vision()
     if motor == "ahm7x":
-        import time as _t
-        import servicios_externos as _serv
-
-        b64, _peso = _nvidia_imagen(imagen)
-        t0 = _t.time()
-        txt = _serv.ahm7x_vision(b64, prompt=pista or None)
-        if txt:
-            if callback:
-                callback(1, 1, txt)
-            return txt, round(_t.time() - t0, 1)
-        return None, "VisionChat no devolvió texto"
+        txt, dur = _visionchat_transcribir(imagen, pista)
+        if txt and callback:
+            callback(1, 1, txt)
+        return txt, dur
 
     if not nvidia_disponible():
-        return None, "clave NVIDIA no disponible"
+        return _visionchat_transcribir(imagen, pista)
 
     b64, peso = _nvidia_imagen(imagen)
     if peso <= NVIDIA_PESO_MAX:
@@ -1004,7 +1026,14 @@ def ia_transcribir(imagen, pista="", callback=None):
             if callback:
                 callback(1, 1, txt)
             return txt, dur
-        return None, dur or "sin respuesta"
+        # v4.5.2: NVIDIA pot fallar (403 mesurat) — reserva gratuïta abans
+        # de rendir-se, sobretot amb manuscrita.
+        txt_vc, dur_vc = _visionchat_transcribir(imagen, pista)
+        if txt_vc:
+            if callback:
+                callback(1, 1, txt_vc)
+            return txt_vc, dur_vc
+        return None, "%s · %s" % (dur or "sin respuesta", dur_vc)
 
     # Región demasiado grande: franjas horizontales solapadas
     ancho, alto = imagen.size
