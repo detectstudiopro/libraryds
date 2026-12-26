@@ -43,6 +43,36 @@ try:
     import gramatica_ca as lds_gramatica_ca  # noqa: E402  (gramàtica ca)
 except Exception:                        # pragma: sin cobertura
     lds_gramatica_ca = None
+try:
+    import gramatica_ar as lds_gramatica_ar  # noqa: E402  (àrab fuṣḥā)
+except Exception:                        # pragma: sin cobertura
+    lds_gramatica_ar = None
+
+# Idiomas de alfabeto no latino sin reglas propias: aviso honesto,
+# nunca falso limpio cayendo a castellano (26/12/2026).
+_NO_LATINOS = {"he": "hebreo", "el": "griego", "cyr": "cirílico",
+               "hy": "armenio", "ka": "georgiano", "hi": "devanagari",
+               "th": "tailandés", "ko": "coreano", "ja": "japonés",
+               "zh": "chino", "fa": "persa", "ur": "urdu"}
+
+
+def _idioma_efectivo(texto, idioma, contexto):
+    """Idioma que de verdad se revisa. Si el alfabeto dominante es
+    árabe y el idioma pedido es latino (o automático), manda el
+    texto: aplicar reglas del castellano a un texto árabe daba
+    0 errores sin aviso. Igual con cualquier alfabeto no latino
+    en automático."""
+    alfabeto = getattr(contexto, "alfabeto", None)
+    if alfabeto is None and contexto is None:
+        try:
+            alfabeto = lds_capa.alfabeto_dominante(texto)[0]
+        except Exception:
+            alfabeto = None
+    if alfabeto == "ar" and idioma in (None, "es", "ca", "en", "gl"):
+        return "ar"
+    if alfabeto and idioma is None:
+        return alfabeto
+    return idioma or (contexto.idioma if contexto else None) or "es"
 
 _RUTA_DATOS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos")
 _IDIOMAS_LEXICO = ("es", "ca")
@@ -2053,12 +2083,25 @@ def corregir(texto, idioma=None, modos=("ortografia", "tildes", "gramatica",
             contexto = lds_capa.analizar(texto)
         except Exception:
             contexto = None
-    _lang = idioma or (contexto.idioma if contexto else None) or "es"
+    _lang = _idioma_efectivo(texto, idioma, contexto)
     _cob = (contexto.cobertura if (contexto and contexto.idioma)
             else "completa")
+    if _lang == "ar":
+        _cob = "parcial"
+    elif _lang in _NO_LATINOS:
+        _cob = "ninguna"
     _propias = (_lang == "es" and _cob == "completa")
-    por_modulo = {"puntuacion": (puntuacion, {}),
-                  "repeticiones": (repeticiones, {"contexto": contexto})}
+    if _lang == "ar" and lds_gramatica_ar is not None:
+        # Solo reglas árabes: las universales latinas (¿, comillas,
+        # repeticiones) no tienen sentido sobre alfabeto árabe.
+        por_modulo = {"gramatica": (lds_gramatica_ar.gramatica_ar, {}),
+                      "puntuacion": (lds_gramatica_ar.gramatica_ar, {})}
+    elif _lang in _NO_LATINOS:
+        por_modulo = {}
+    else:
+        por_modulo = {"puntuacion": (puntuacion, {}),
+                      "repeticiones": (repeticiones,
+                                       {"contexto": contexto})}
     if _propias:
         por_modulo["ortografia"] = (ortografia, {"contexto": contexto})
         por_modulo["tildes"] = (tildes, {})
@@ -2152,7 +2195,8 @@ def aplicar(texto, errores):
 #   · Els seus avisos es barregen deduplicant contra els propis: si les
 #     regles locals ja ho han marcat, mana l'avís propi.
 
-_LT_IDIOMAS = {"es": "es-ES", "ca": "ca-ES", "en": "en-US", "gl": "gl-ES"}
+_LT_IDIOMAS = {"es": "es-ES", "ca": "ca-ES", "en": "en-US", "gl": "gl-ES",
+               "ar": "ar"}  # LanguageTool local sí té àrab (verificat)
 _LT_ESTADO_CACHE = {"cuando": 0.0, "estado": None}
 
 
@@ -2299,6 +2343,9 @@ def _errores_languagetool(texto, idioma, errores_propios):
                         raise
             estado["usado"] = True
             for m in resultado.get("matches", []):
+                if idioma == "ar" and m.get("rule", {}).get("id") \
+                        == "typo_000_tanwin_nasb":
+                    continue  # només on va el signe: estil, no error
                 off = base_off + int(m.get("offset", 0))
                 lon = int(m.get("length", 0))
                 if any(off < fin_p and ini_p < off + max(1, lon)
@@ -2337,8 +2384,21 @@ def _errores_languagetool(texto, idioma, errores_propios):
                     "mensaje": (m.get("message") or "")[:180],
                     "motivo": "LanguageTool (%s)" % cat,
                     "sugerencias": sugerencias,
+                    # Àrab: només s'apliquen soles les regles LT
+                    # inequívoques (grammar_*, AR_SIMPLE_REPLACE).
+                    # Hunspell suggereix brossa («احمد» -> «احمدا ن»),
+                    # syntax_ reordena, tanwīn/diacrítics és
+                    # vocalització: suggeriment, mai aplicat sol
+                    # (criteri estricte d'Albert, 26/12/2026).
                     "reemplazo": (None if m.get("rule", {}).get("id")
                                   in ("COMMA_ADVERB",)
+                                  or (idioma == "ar" and not (
+                                      m.get("rule", {}).get("id", "")
+                                      .startswith(("grammar_",
+                                                   "AR_SIMPLE_REPLACE"))
+                                      and sugerencias
+                                      and (" " in sugerencias[0])
+                                      == (" " in trozo)))
                                   else sugerencias[0]
                                   if sugerencias else None),
                     "contexto": texto[max(0, off - 45):off + lon + 45],
@@ -2421,8 +2481,12 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
     except Exception:
         ctx = None
     errores = corregir(texto, idioma, modos=modos or ("ortografia", "tildes", "gramatica", "puntuacion", "repeticiones", "morfologia"), contexto=ctx)
-    _lang = idioma or (ctx.idioma if ctx else None) or "es"
+    _lang = _idioma_efectivo(texto, idioma, ctx)
     _cob = ctx.cobertura if (ctx and ctx.idioma) else "completa"
+    if _lang == "ar":
+        _cob = "parcial"
+    elif _lang in _NO_LATINOS:
+        _cob = "ninguna"
     _propias = (_lang == "es" and _cob == "completa")
     # LanguageTool local (opcional). Els seus avisos es barregen
     # deduplicant per solape ANTES de calcular el text corregit:
@@ -2464,6 +2528,21 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
             errores = errores + errores2
     if _propias:
         aviso_cobertura = None
+    elif _lang == "ar":
+        aviso_cobertura = (
+            "Árabe (fuṣḥā) con reglas locales parciales: hamza, "
+            "أن/إن, tanwīn adverbial, ة/ه, الذي/الذين, لم + yusivo, "
+            "alif al-fāriqa, decenas tras preposición y dual. No es "
+            "un análisis morfológico completo: un resultado sin "
+            "errores no garantiza que el texto esté correcto. "
+            "LanguageTool, si responde, añade su revisión árabe "
+            "(sus sugerencias hunspell se muestran, no se aplican).")
+    elif _lang in _NO_LATINOS:
+        aviso_cobertura = (
+            "Texto en alfabeto %s sin reglas propias: no se ha "
+            "podido revisar la ortografía ni la gramática. Un "
+            "resultado sin errores NO significa que el texto esté "
+            "correcto." % _NO_LATINOS[_lang])
     elif _lang == "ca":
         aviso_cobertura = (
             "Català amb regles pròpies parcials: ortografia per lèxic, "
@@ -2487,13 +2566,22 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
                        "motores_afectados": []})
     if not modos and estado_lt.get("activado") \
             and not estado_lt.get("usado"):
+        if estado_lt.get("motivo") == "idioma_no_soportado":
+            mensaje_lt = (
+                "LanguageTool no revisa el idioma «%s»: se ha "
+                "aplicado solo la corrección local. Un resultado "
+                "sin errores no garantiza que el texto esté "
+                "correcto." % _lang)
+        else:
+            mensaje_lt = (
+                "LanguageTool no ha respondido (%s): se ha "
+                "aplicado solo la corrección local. Un resultado "
+                "sin errores no garantiza que el texto esté "
+                "correcto."
+                % (estado_lt.get("motivo") or "sin respuesta"))
         avisos.append({
             "codigo": "languagetool_no_disponible", "nivel": "aviso",
-            "mensaje": ("LanguageTool no ha respondido (%s): se ha "
-                        "aplicado solo la corrección local. Un "
-                        "resultado sin errores no garantiza que el "
-                        "texto esté correcto."
-                        % (estado_lt.get("motivo") or "sin respuesta")),
+            "mensaje": mensaje_lt,
             "idioma": _lang, "motores_afectados": ["languagetool"]})
     if estado_lt.get("parcial"):
         avisos.append({
@@ -2539,7 +2627,11 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
                 "idioma": lexico_idioma,
                 "lexico_palabras": lexico_palabras,
                 "motores_afectados": ["ortografia"]})
-    if _lang == "ca":
+    if _lang == "ar":
+        motores = ["gramatica_ar"]
+    elif _lang in _NO_LATINOS:
+        motores = []
+    elif _lang == "ca":
         motores = ["ortografia", "gramatica_ca", "puntuacion",
                    "repeticiones"]
         if lexico_disponible:
@@ -2603,6 +2695,8 @@ def reglas():
         "repeticiones": ["repeticion"],
         "gramàtica_ca": (lds_gramatica_ca.reglas()
                          if lds_gramatica_ca else []),
+        "gramatica_ar": (lds_gramatica_ar.reglas()
+                         if lds_gramatica_ar else []),
     }
 
 

@@ -1,5 +1,30 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.4 — Corrector àrab fuṣḥā: mai fals net · 26/12/2026
+
+Albert: «molt malament» després de la prova àrab (0 detectats, fals
+net en automàtic). Ara, amb el mateix text a producció: idioma
+`ar` detectat per alfabet, cobertura «parcial» amb avís honest,
+**58 marques, 52 canvis aplicats** (54 locals + 4 de LanguageTool
+àrab com a suggeriment), 1,8 s. Criteri estricte d'Albert: només
+errors inequívocs (hamza أحد/الأيام/أحمد/إلى/أخرج/الآن/أجاب/أنا/
+آخر/أكثر/أخيراً/الأشجار/أمامه/أين/أنت/إليه/أخرى, أن/إن en
+context, tanwīn adverbial جداً/تقريباً/قريباً, طويلة, الذين كانوا,
+لم يره, من ثلاثين, الاثنان يتحدثان, وعدوا, أن يلتقوا); NO es
+marca la vocalització oculta (كان الجو جميل, مكان فارغ) ni
+رجل كبير في العمر, لا أحد كان يعرف, سوف يصل, قصص مختلفة,
+مرة أخرى; la puntuació de diàleg és només suggeriment.
+Qualsevol alfabet no llatí sense regles (cirílic, hebreu…) avisa
+honest en lloc de caure a castellà net. LanguageTool àrab només
+aplica sol regles inequívoques (grammar_*, AR_SIMPLE_REPLACE);
+hunspell/syntax/tanwīn/diacrítics queden com a suggeriment i la
+regla de col·locació del signe es descarta. Sense regressió:
+castellà 42 marques / 37 canvis, idèntic a v4.5.3 (33/33).
+Proves: `backend/pruebas_gramatica_ar.py` 27/27,
+`pruebas_idiomas.py` 34/34. Còpia prèvia
+`/srv/copias/libraryds-4.5.3-20261226-corrector-arab.tgz`.
+Detall a `docs/2026-12-26-CORRECTOR-PROVA-REAL.md`.
+
 ## v4.5.3 — Corrector arreglat: 33/33 de l'inventari · 26/12/2026
 
 Albert: «Arregla-ho» després de la prova real (25/33, LT perdut en

@@ -205,3 +205,53 @@ Resultat real (`correccion.revisar` a la VPS, camí de l'app):
   castellà net. Pendent decidir amb l'autor: detecció d'alfabet no
   llatí amb avís honest com a mínim, i/o suport àrab real (lèxic,
   regles hamza/tanwīn, LanguageTool ar).
+
+## Correcció v4.5.4 àrab (mateix dia, ordre d'Albert «molt malament»)
+
+Criteri estricte d'Albert (fuṣḥā): errors inequívocs hamza
+أحد/الأيام/أحمد/أن-إن/إلى/طويلة/أخرج/الآن/أجاب/أنا/آخر/أكثر/
+أخيراً/الأشجار/أمامه/تقريباً/أين/أنت/إليه/أخرى/قريباً (cada
+aparició compta); gramaticals الذين كانوا, لم يره, من ثلاثين,
+الاثنان يتحدثان, وعدوا, أن يلتقوا. NO marcar كان الجو جميل /
+مكان فارغ (vocalització oculta), رجل كبير في العمر,
+لا أحد كان يعرف, سوف يصل, قصص مختلفة, مرة أخرى. Puntuació de
+diàleg millorable (suggeriment). Evitar falsos positius.
+
+Implementat a cost 0 €: detecció d'alfabet no llatí a
+`capa_linguistica` (àrab/persa/urdu, hebreu, grec, cirílic, armeni,
+georgià, devanagari, tailandès, coreà, japonès, xinès) abans del
+perfil de paraules; una cita àrab breu no segresta un text
+castellà. `correccion._idioma_efectivo`: si l'alfabet dominant és
+àrab, mana el text encara que es demani es/ca/en. Motor nou
+`backend/gramatica_ar.py` (llistes tancades: hamza, أن en context
+tancat, tanwīn adverbial, ة/ه darrere femení, الذي/التي/الذين,
+لم + yusivo, alif al-fāriqa, desenes darrere preposició, dual,
+هذا/هذه, signes ، ؟ ؛, diàleg com a suggeriment). LanguageTool
+local sí té àrab (verificat a `/v2/languages`): s'hi connecta amb
+filtre — només apliquen soles `grammar_*` i `AR_SIMPLE_REPLACE`;
+hunspell (suggeria «احمدا ن»), syntax (reordena), tanwīn i
+diacrítics queden suggeriment; la regla de col·locació del signe
+(`typo_000_tanwin_nasb`, جميلاً→جميلًا) es descarta. Errades
+trobades i corregides en la mateixa reprova: el tokenitzador àrab
+incloïa la puntuació ، ؟ (tokens «الايام،» que no casaven amb cap
+llista), واحد es marcava com a وأحد, i LT marcava أحد→إحدى en
+text net (queda suggeriment, 0 canvis).
+
+Reprova a producció (còpia prèvia
+`/srv/copias/libraryds-4.5.3-20261226-corrector-arab.tgz`, HTTP 200,
+versió 4.5.4), mateix text àrab:
+
+| | Abans (4.5.3) | Després (4.5.4) |
+|---|---|---|
+| Automàtic | es, 0 errors, cap avís | **ar, parcial + avís** |
+| Marques | 0 | **58** (54 locals + 4 LT suggeriment) |
+| Canvis aplicats | 0 | **52** |
+| No marcats (criteri) | — | كان الجو جميل, مكان فارغ, رجل كبير في العمر, لا أحد كان يعرف, سوف يصل, قصص مختلفة, مرة أخرى intactes |
+| Text àrab net de control | — | 1 suggeriment LT, **0 canvis** |
+| Castellà (inventari 33) | 42 marques / 37 canvis | **42 / 37, idèntic (33/33)** |
+
+Proves: `backend/pruebas_gramatica_ar.py` 27/27 (inequívocs,
+nets, diàleg suggeriment, mai fals net, cita breu),
+`pruebas_idiomas.py` 34/34. Honest: cobertura parcial per
+disseny; sense analitzador morfològic no es marca hamza fora de
+llista ni concordança llunyana, i l'avís ho diu.

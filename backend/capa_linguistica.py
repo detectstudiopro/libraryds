@@ -92,9 +92,65 @@ _COBERTURA = {
     "es": "completa",      # léxico + morfología + reglas propias
     "ca": "lexico",        # léxico cargado; reglas propias pendientes
     "gl": "lexico",        # léxico cargado
+    "ar": "parcial",       # reglas locales cerradas (gramatica_ar)
     "en": "ninguna", "fr": "ninguna", "pt": "ninguna", "it": "ninguna",
     "de": "ninguna", "eu": "ninguna",
 }
+
+# Alfabetos no latinos: un texto árabe/cirílico/hebreo no tiene
+# palabras latinas que puntuar y caía a castellano con cobertura
+# «completa» y 0 errores sin aviso (falso limpio, prueba real de
+# Albert 26/12/2026). El alfabeto se detecta ANTES que el perfil.
+_ALFABETOS = (
+    ("ar", ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF),
+            (0xFB50, 0xFDFF), (0xFE70, 0xFEFF))),
+    ("he", ((0x0590, 0x05FF),)),
+    ("el", ((0x0370, 0x03FF),)),
+    ("cyr", ((0x0400, 0x04FF),)),
+    ("hy", ((0x0530, 0x058F),)),
+    ("ka", ((0x10A0, 0x10FF),)),
+    ("hi", ((0x0900, 0x097F),)),
+    ("th", ((0x0E00, 0x0E7F),)),
+    ("ko", ((0xAC00, 0xD7AF),)),
+    ("ja", ((0x3040, 0x30FF),)),
+    ("zh", ((0x4E00, 0x9FFF),)),
+)
+# Letras que delatan persa/urdu dentro del alfabeto árabe.
+_FA = set("پچگژ")
+_UR = set("ٹڈڑےھ")
+
+
+def alfabeto_dominante(texto):
+    """(código, proporción) del alfabeto no latino dominante, o
+    (None, 0.0) si manda el latino o no hay señal. Una cita árabe
+    breve dentro de un libro en castellano no manda: se exige que
+    el alfabeto supere al latino y sea >= 40 % de las letras."""
+    conteo = {}
+    latinas = 0
+    for car in texto or "":
+        if not car.isalpha():
+            continue
+        o = ord(car)
+        if o < 0x250:  # latino básico + extendido
+            latinas += 1
+            continue
+        for codigo, rangos in _ALFABETOS:
+            if any(a <= o <= b for a, b in rangos):
+                conteo[codigo] = conteo.get(codigo, 0) + 1
+                break
+    if not conteo:
+        return None, 0.0
+    codigo, n = max(conteo.items(), key=lambda kv: kv[1])
+    total = latinas + sum(conteo.values())
+    if n < 3 or n <= latinas or n / total < 0.4:
+        return None, 0.0
+    if codigo == "ar":
+        letras = set(texto or "")
+        if letras & _UR:
+            codigo = "ur"
+        elif letras & _FA:
+            codigo = "fa"
+    return codigo, round(n / total, 2)
 
 # Incluye las vocales graves y la ç del catalán: sin ellas «demà» se
 # partía en «dem» y «gràcies» en «gr»+«cies» (mismo defecto ya corregido
@@ -259,6 +315,8 @@ class Contexto:
         self.texto = texto
         self.idioma, self.confianza_idioma, self.cobertura = \
             detectar_idioma(texto)
+        self.alfabeto, self.proporcion_alfabeto = \
+            alfabeto_dominante(texto)
         self.unidades = segmentar(texto)
         self._oraciones = lds_sintaxis.oraciones(texto)
         self._verbos = lds_morfologia.formas_verbales("es")
@@ -392,6 +450,10 @@ def detectar_idioma(texto):
     No usa servicios externos ni descargas: perfiles de palabras funcionales
     más los léxicos locales.
     """
+    alfabeto, proporcion = alfabeto_dominante(texto)
+    if alfabeto:
+        return (alfabeto, proporcion,
+                _COBERTURA.get(alfabeto, "ninguna"))
     palabras = [w.lower() for w in _PALABRA.findall(texto or "")
                 if len(w) > 1]
     if len(palabras) < 3:
