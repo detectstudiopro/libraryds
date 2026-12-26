@@ -45,3 +45,15 @@ r/c, accents perduts). Mateixa foto gòtica: **54 % (72/133) → 85,0 %
 alçada real (foto «Vacances», dates 2023/2024): motor local **27,8 %**
 — fluix; la via és l'OCR profund amb visió, i el resultat ara avisa
 quan la confiança és baixa. Queda per verificar en producció.
+
+## Verificació en producció v4.5.1 — 26/12/2026 nit
+
+Desplegat a la VPS (còpia prèvia `/srv/copias/libraryds-4.5.0-20261226-ocr.tgz`),
+servei actiu, `version.txt` 4.5.1, https://libraryds.duckdns.org/ HTTP 200.
+Mateixa foto gòtica pel camí de l'app a producció (6,1 s): les 3 línies
+perdudes ara es recuperen («aquest ram ell m'ha lliurat», «per beixar-te
+anar a l'altar», «i recorda el que et diré») i la majoria de paraules
+surten exactes; queden errors en majúscules gòtiques i paraules soltes
+(«Jmmarulaoa Conceprid», «pari», «bir», «tor»). Mà alçada «Vacances» a
+producció: només «Del Del» pel motor local — fluix, com en local; la via
+segueix sent l'OCR profund amb visió.
