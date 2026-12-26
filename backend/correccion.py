@@ -918,6 +918,18 @@ def tildes(texto, idioma="es", _carga=True):
                    "La oración depende de un verbo de entendimiento; la "
                    "conjunción se escribe separada y con tilde.",
                    reemplazo="por qué", sugerencias=["por qué"])
+        # quien dentro de pregunta directa, no inicial:
+        # «¿Y tú quien eres?» → «quién» (26/12/2026).
+        if wl == "quien" and contexto_pregunta(k) \
+                and despues(k) in ("eres", "es", "era", "fue", "viene",
+                                   "vino", "llega", "llegó", "habla",
+                                   "habló", "dijo", "quiere", "puede"):
+            anadir(errores, texto, "gramática", "interrogativa_directa",
+                   ini, fin - ini, w,
+                   "Pregunta directa: «quién» lleva tilde.",
+                   "Dentro de una interrogación, «quien» es "
+                   "interrogativo y se acentúa.",
+                   reemplazo="quién", sugerencias=["quién"])
         # Interrogativas indirectas: qué, quién, cómo… Solo con
         # gobernante interrogativo real pegado al candidato (ver
         # interrogativa_indirecta arriba). «porque» no entra: su caso
@@ -1131,7 +1143,8 @@ def gramatica(texto, idioma="es"):
         if lds_sintaxis and not _misma_oracion(ini, ini3):
             continue
         if (wl in _PRONOMBRES_PLURAL or wl in _DET_PLURAL) \
-                and w3l in _VERB_SING_A_PLURAL:
+                and w3l in _VERB_SING_A_PLURAL \
+                and w3l not in ("es", "era", "fue"):
             suger = _VERB_SING_A_PLURAL[w3l]
             anadir(errores, texto, "gramática", "conc_sujeto_verbo", ini3,
                    fin3 - ini3, w3,
@@ -1194,7 +1207,12 @@ def gramatica(texto, idioma="es"):
         if any(p in ("yo", "me", "te", "nos", "os", "nosotros", "nosotras")
                for p in bajas):
             continue
-        tercera = any(p in _DET_SING or p in ("él", "ella", "usted")
+        if bajas and bajas[-1] in _DET_SING + _DET_PLURAL \
+                and bajas[-1] not in ("la", "lo"):
+            continue  # «algún registro antiguo»: sustantivo, no verbo
+        tercera = any(p in _DET_SING or p in ("él", "ella", "usted",
+                                              "le", "les", "lo", "la",
+                                              "se")
                       for p in bajas)
         propio = any(x[2][:1].isupper() and not _inicio_frase(texto, x[0])
                      for x in toks[max(0, k - 3):k])
@@ -1254,6 +1272,61 @@ def gramatica(texto, idioma="es"):
                "Forma pronominal: «conmigo», en una sola palabra.",
                "La preposición «con» y el pronombre «migo» se escriben unidos.",
                reemplazo="conmigo", sugerencias=["conmigo"])
+
+    # ── debía de + infinitivo (obligación: «debía hacer») ──
+    for m in re.finditer(r"\b(debía|debías|debíamos|debían)\s+(de)\s+"
+                         r"([a-záéíóúüñ]+(?:ar|er|ir))\b",
+                         texto, re.IGNORECASE):
+        anadir(errores, texto, "gramática", "deber_de", m.start(2),
+               len("de") + 1, "de",
+               "Obligación: «%s %s», sin «de» («deber de» es "
+               "probabilidad)." % (m.group(1), m.group(3)),
+               "«Deber de» expresa probabilidad; la obligación en "
+               "pasado va sin preposición.",
+               reemplazo="", sugerencias=["(suprimir «de»)"])
+    # ── se acercó + determinante: falta la «a» de acercarse ──
+    for m in re.finditer(r"\b(se\s+acercó|se\s+acerca|se\s+acercaron|"
+                         r"se\s+acercaba)\s+(la|el|los|las|una|un)\b",
+                         texto, re.IGNORECASE):
+        anadir(errores, texto, "gramática", "acercarse_a",
+               m.start(2), 0, m.group(2),
+               "«Acercarse» rige «a»: «%s a %s…»."
+               % (m.group(1), m.group(2)),
+               "El pronominal «acercarse» pide preposición «a» ante "
+               "el destino; sin ella se lee como transitivo.",
+               reemplazo=None, sugerencias=["a " + m.group(2)])
+    # ── explicarme/decirme… que ocurrió: interrogativa indirecta ──
+    for m in re.finditer(r"\b(explicarme|decirme|contarme|preguntarme|"
+                         r"explicarnos|decirnos)\b[^.?!]{0,30}?\b(que)\s+"
+                         r"(ocurrió|pasó|sucedió|era|fue|hay)\b",
+                         texto, re.IGNORECASE):
+        anadir(errores, texto, "gramática", "interrogativa_indirecta",
+               m.start(2), 3, "que",
+               "Interrogativo indirecto: «qué %s»." % m.group(3),
+               "Depende de un verbo de pregunta («%s»): el "
+               "interrogativo lleva tilde." % m.group(1),
+               reemplazo="qué", sugerencias=["qué"])
+    # ── fragmentos: subordinada suelta ante pregunta / «Y sobre
+    # todo, quién…» sin oración principal (solo aviso) ──
+    for m in re.finditer(r"(?:^|\n|(?<=[.!?]\s))\s*(Porque\b[^.?!\n]{10,120}?,)\s*¿",
+                         texto):
+        anadir(errores, texto, "sintaxis", "fragmento", m.start(1),
+               len(m.group(1)), m.group(1)[:40],
+               "Fragmento: la subordinada con «porque» queda suelta "
+               "ante la pregunta; intégrala o reformúlala.",
+               "Una subordinada causal separada de su principal no "
+               "forma oración completa.",
+               reemplazo=None, sugerencias=["(integrar en la oración)"])
+    for m in re.finditer(r"(?:^|\n|(?<=[.!?]\s))\s*(Y sobre todo,\s+"
+                         r"(?:quién|qué|cómo|cuándo|dónde)\b[^.\n]*)\.",
+                         texto):
+        anadir(errores, texto, "sintaxis", "fragmento", m.start(1),
+               len(m.group(1)), m.group(1)[:40],
+               "Fragmento: interrogativa indirecta sin oración "
+               "principal que la sostenga.",
+               "Falta el verbo principal («se preguntaba…»): tal cual "
+               "es un fragmento sintáctico.",
+               reemplazo=None, sugerencias=["(añadir oración principal)"])
 
     # ── van a + infinitivo ──
     for m in re.finditer(r"\b(van|va|vamos)\s+(haber|hacer|decir|comer|beber|"
@@ -1614,6 +1687,15 @@ def puntuacion(texto, idioma="es"):
                    "«?»/«!»; aquí solo está el cierre.",
                    reemplazo=apertura, sugerencias=[apertura])
 
+    # ── punto tras ?/! («¿…estado?.» sobra el punto) ──
+    for m in re.finditer(r"([?!])\.(?=[ \t\n]|$)", texto):
+        anadir(errores, texto, "puntuación", "signo_duplicado",
+               m.start() + 1, 1, "?.",
+               "Tras «%s» no va punto: sobra." % m.group(1),
+               "El signo de cierre ya termina la oración; el punto "
+               "añadido es duplicación.",
+               reemplazo="", sugerencias=["(suprimir el punto)"])
+
     # ── puntos suspensivos ──
     for m in re.finditer(r"\.{3,}", texto):
         anadir(errores, texto, "tipografía", "suspensivos", m.start(),
@@ -1770,14 +1852,27 @@ def puntuacion(texto, idioma="es"):
                % (m.group(1), m.group(1)),
                "Los conectores adversativos de una oración independiente se "
                "unen con punto y coma, no con coma.",
-               reemplazo="; " + m.group(1) + ",",
+               reemplazo=None,
                sugerencias=["; " + m.group(1) + ","])
 
     # ── comillas latinas sin cierre ──
-    for m in re.finditer(r"«([^«»]{2,200}?)[,.]", texto):
-        if "»" not in texto[m.end() - 1:m.end() + 40]:
+    # Balance real por párrafo: cada « debe tener su ». La regex
+    # anterior paraba en el primer punto dentro de la cita y exigía
+    # el cierre a menos de 40 caracteres: marcaba como sin cerrar
+    # citas largas correctas e insertaba «»» absurdos (26/12/2026).
+    for parrafo in re.finditer(r"[^\n]+", texto):
+        pila = []
+        for m in re.finditer(r"[«»]", parrafo.group(0)):
+            if m.group(0) == "«":
+                pila.append(parrafo.start() + m.start())
+            elif pila:
+                pila.pop()
+        for apertura in pila:
+            fin = parrafo.end()
+            while fin > apertura and texto[fin - 1] in " \t":
+                fin -= 1
             anadir(errores, texto, "puntuación", "comilla_sin_cierre",
-                   m.end(1), 0, "»", "Faltan las comillas de cierre («»).",
+                   fin, 0, "»", "Faltan las comillas de cierre («»).",
                    "El fragmento entre comillas nunca se cerró.",
                    reemplazo="»", sugerencias=["»"])
 
@@ -1917,13 +2012,16 @@ def repeticiones(texto, idioma="es", contexto=None):
                 continue                  # otra oración: repetición legitima
             if any(x[2].lower() not in _FUNCIONES for x in toks[k + 1:j]):
                 continue                  # hay contenido entre las dos
+            if "," in texto[fin:toks[j][0]]:
+                continue  # «era mentira, una mentira enorme»: aposición
+                          # literaria deliberada, no descuido (26/12/2026)
             anadir(errores, texto, "lenguaje", "repeticion", ini,
                    toks[j][1] - ini, w,
                    "«%s» aparece dos veces por descuido." % w,
                    "La misma palabra repetida a menos de tres tokens, sin más "
                    "que palabras funcionales en medio, suele ser un error de "
                    "tecleo; la anáfora (tres o más) no se toca.",
-                   reemplazo=w, sugerencias=["(suprimir una)"])
+                   reemplazo=None, sugerencias=["(suprimir una)"])
             break
     return errores
 
@@ -2011,6 +2109,8 @@ def aplicar(texto, errores):
     """Devuelve el texto corregido y el número de cambios aplicados."""
     piezas, pos, cambios = [], 0, 0
     for e in errores:
+        if e.get("reemplazo") is None:
+            continue  # solo sugerencia: nunca borrar el fragmento
         if e["offset"] < pos or e["offset"] < 0:
             continue
         piezas.append(texto[pos:e["offset"]])
@@ -2061,10 +2161,10 @@ def _lt_config():
            or "http://127.0.0.1:8081/v2/check").strip()
     activado = os.environ.get("LDS_LANGUAGETOOL", "1") != "0"
     try:
-        timeout = float(os.environ.get("LDS_LANGUAGETOOL_TIMEOUT", "2"))
+        timeout = float(os.environ.get("LDS_LANGUAGETOOL_TIMEOUT", "8"))
     except ValueError:
-        timeout = 2.0
-    timeout = max(0.2, min(10.0, timeout))
+        timeout = 8.0
+    timeout = max(0.2, min(30.0, timeout))
     try:
         max_chars = int(os.environ.get("LDS_LANGUAGETOOL_MAX_CHARS",
                                        "100000"))
@@ -2102,7 +2202,7 @@ def estado_languagetool(forzar=False):
         import urllib.request
         peticion = urllib.request.Request(base + "/v2/languages")
         with urllib.request.urlopen(peticion,
-                                    timeout=min(1.0, cfg["timeout"])) as r:
+                                    timeout=min(2.0, cfg["timeout"])) as r:
             if r.status == 200:
                 estado.update({"disponible": True, "motivo": None})
     except Exception as e:  # noqa: BLE001 - l'estat és la dada
@@ -2150,7 +2250,16 @@ def _errores_languagetool(texto, idioma, errores_propios):
     if not lang or not texto.strip():
         estado["motivo"] = "idioma_no_soportado" if not lang else "sin_texto"
         return [], estado
+    # Tras reiniciar el servicio, la sonda puede fallar unos
+    # segundos hasta que la JVM escucha: reintentar antes de
+    # declarar no disponible (26/12/2026, prueba en frío).
+    import time as _time
     sonda = estado_languagetool()
+    for _ in range(5):
+        if sonda.get("disponible"):
+            break
+        _time.sleep(2)
+        sonda = estado_languagetool(forzar=True)
     estado["disponible"] = bool(sonda.get("disponible"))
     if not estado["disponible"]:
         estado["motivo"] = sonda.get("motivo") or "sin_respuesta"
@@ -2162,22 +2271,40 @@ def _errores_languagetool(texto, idioma, errores_propios):
         fragmentos, parcial = _lt_fragmentos(texto, cfg["max_chars"])
         estado["parcial"] = parcial
         avisos = []
-        propios = {(e.get("offset"), e.get("length"))
-                   for e in errores_propios}
+        # Solo ocupan los que se aplican: un aviso sin reemplazo
+        # (fragmento) no debe tapar correcciones reales dentro de
+        # su tramo («habia vivido» dentro del fragmento).
+        propios = [(e.get("offset", 0),
+                    e.get("offset", 0) + max(1, e.get("length", 0)))
+                   for e in errores_propios
+                   if e.get("reemplazo") is not None]
         for base_off, fragmento in fragmentos:
             datos = urllib.parse.urlencode(
                 {"text": fragmento, "language": lang,
                  "enabledOnly": "false"}).encode()
-            peticion = urllib.request.Request(cfg["url"], data=datos)
-            with urllib.request.urlopen(peticion,
-                                        timeout=cfg["timeout"]) as r:
-                resultado = _json.loads(r.read().decode("utf-8"))
+            # En frío la JVM tarda >2 s en el primer fragmento y se
+            # perdía LanguageTool entero (26/12/2026: 9/33). Un
+            # reintento: el segundo ya va en caliente.
+            for intento in (1, 2):
+                try:
+                    peticion = urllib.request.Request(cfg["url"],
+                                                      data=datos)
+                    with urllib.request.urlopen(
+                            peticion, timeout=cfg["timeout"]) as r:
+                        resultado = _json.loads(
+                            r.read().decode("utf-8"))
+                    break
+                except Exception:
+                    if intento == 2:
+                        raise
             estado["usado"] = True
             for m in resultado.get("matches", []):
                 off = base_off + int(m.get("offset", 0))
                 lon = int(m.get("length", 0))
-                if (off, lon) in propios:
-                    continue  # ja ho detectem nosaltres: mana el propi
+                if any(off < fin_p and ini_p < off + max(1, lon)
+                       for ini_p, fin_p in propios):
+                    continue  # solapa con uno propio: mana el propi
+                              # («habían varias» local vs «habían» LT)
                 ctx = m.get("context", {})
                 trozo = ctx.get("text", "")[
                     ctx.get("offset", 0):ctx.get("offset", 0) + lon]
@@ -2210,7 +2337,10 @@ def _errores_languagetool(texto, idioma, errores_propios):
                     "mensaje": (m.get("message") or "")[:180],
                     "motivo": "LanguageTool (%s)" % cat,
                     "sugerencias": sugerencias,
-                    "reemplazo": sugerencias[0] if sugerencias else None,
+                    "reemplazo": (None if m.get("rule", {}).get("id")
+                                  in ("COMMA_ADVERB",)
+                                  else sugerencias[0]
+                                  if sugerencias else None),
                     "contexto": texto[max(0, off - 45):off + lon + 45],
                 })
         estado["avisos"] = len(avisos)
@@ -2291,21 +2421,14 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
     except Exception:
         ctx = None
     errores = corregir(texto, idioma, modos=modos or ("ortografia", "tildes", "gramatica", "puntuacion", "repeticiones", "morfologia"), contexto=ctx)
-    corregido, cambios = aplicar(texto, errores)
-    if corregido != texto:
-        errores2 = [e for e in corregir(corregido, idioma, modos=("puntuacion",), contexto=ctx)
-                    if e["regla"] in ("espaciado_signos",
-                                      "coma_ilegal_adverbio")]
-        if errores2:
-            corregido, cambios2 = aplicar(corregido, errores2)
-            cambios += cambios2
-            errores = errores + errores2
     _lang = idioma or (ctx.idioma if ctx else None) or "es"
     _cob = ctx.cobertura if (ctx and ctx.idioma) else "completa"
     _propias = (_lang == "es" and _cob == "completa")
-    # LanguageTool local (opcional). Els seus avisos s'afegeixen amb
-    # deduplicació; si no respon, la correcció local continua i es
-    # declara amb avís visible (mai degradació silenciosa).
+    # LanguageTool local (opcional). Els seus avisos es barregen
+    # deduplicant per solape ANTES de calcular el text corregit:
+    # abans el corregit es calculava sense LT i els seus encerts
+    # (penso→pensó, apunto→a punto…) no s'aplicaven mai, mentre els
+    # falsos positius locals sí danyaven el text (26/12/2026).
     if not modos:
         errores_lt, estado_lt = _errores_languagetool(
             texto, _lang, errores)
@@ -2317,7 +2440,28 @@ def revisar(texto, idioma=None, profunda=False, modos=None):
                      "avisos": 0}
     if errores_lt:
         errores = errores + errores_lt
-        errores.sort(key=lambda e: e["offset"])
+        errores.sort(key=lambda e: (e["offset"],
+                                    0 if e["tipo"] != "languagetool"
+                                    else 1))
+        limpios, ocupado = [], -1
+        for e in errores:
+            if e["offset"] < ocupado and e["length"] > 0 \
+                    and e.get("reemplazo") is not None:
+                continue  # solape: mana el primer (propi abans que LT)
+            limpios.append(e)
+            if e.get("reemplazo") is not None:
+                ocupado = max(ocupado,
+                              e["offset"] + max(1, e["length"]))
+        errores = limpios
+    corregido, cambios = aplicar(texto, errores)
+    if corregido != texto:
+        errores2 = [e for e in corregir(corregido, idioma, modos=("puntuacion",), contexto=ctx)
+                    if e["regla"] in ("espaciado_signos",
+                                      "coma_ilegal_adverbio")]
+        if errores2:
+            corregido, cambios2 = aplicar(corregido, errores2)
+            cambios += cambios2
+            errores = errores + errores2
     if _propias:
         aviso_cobertura = None
     elif _lang == "ca":

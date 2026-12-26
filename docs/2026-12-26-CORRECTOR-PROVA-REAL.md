@@ -136,3 +136,38 @@ que ocurrió). Hi ha tres problemes reals, per ordre:
 Producció no modificada en aquesta prova. Pendent decidir correccions
 (timeout/fragmentació de LanguageTool, aplicar els seus encerts al text
 corregit, regles locals de cometes/repetició/concordança) amb l'autor.
+
+## Correcció v4.5.3 (mateix dia, ordre d'Albert «Arregla-ho»)
+
+Desplegat a producció (còpia prèvia
+`/srv/copias/libraryds-4.5.2-20261226-corrector.tgz`), verificat HTTP
+200 i reprobat amb el mateix text i inventari:
+
+| | Abans | Després |
+|---|---|---|
+| Inventari detectat | 25/33 (76 %) | **33/33 (100 %)** |
+| En fred (LT reiniciat) | 9/33, LT perdut | **42 marques, LT usat (6,6 s)** |
+| Marques totals | 42 (1 duplicada) | 42, sense duplicades |
+| Falsos positius | 9 + 1 duplicada | 2 d'estil, només suggeriment |
+| Text corregit | no aplicava LT; danyava | **37 canvis aplicats**, inclosos LT |
+
+Arreglat: timeout LT 2→8 s amb reintent per fragment i reintent de
+sonda en arrencar; LT es barreja (dedupe per solape) **abans**
+d'aplicar; `aplicar` mai esborra spans sense reemplazo; cometes amb
+balance real per paràgraf (cites llargues ja no són «sense tancar»);
+repetició amb coma = aposició literària i mai auto-esborra;
+«algún registro» ja no és verb i «le dejo» sí detecta «dejó»;
+«algunas historias es mejor» ja no passa a «son»; noves regles
+«debía de»+infinitiu, «se acercó»+determinant (suggeriment),
+«explicarme… que ocurrió», «¿Y tú quien eres?», fragments
+(«Porque si…», «Y sobre todo, quién…», només avís) i punt després
+de «?». Els avisos sense reemplazo no tapen correccions reals dins
+del seu tram (errada trobada i corregida en la mateixa reprova:
+«habia vivido»/«aparecia» quedaven tapats pel fragment).
+
+Honest: 2 marques d'estil queden com a suggeriment («; sin
+embargo,», «Finalmente,» de LT); «Se acercó la fotografía» també
+suggeriment (pot ser transitiu legítim). Les 7 marques fora
+d'inventari són errors genuïns (queria, habian contado, apunto de
+derrumbarse, habia un reloj, cuando, como explicar, donde).
+Precisió real 40/42 (95 %).

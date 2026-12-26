@@ -1,5 +1,15 @@
 # CHANGELOG — LibraryDS
 
+## v4.5.3 — Corrector arreglat: 33/33 de l'inventari · 26/12/2026
+
+Albert: «Arregla-ho» després de la prova real (25/33, LT perdut en
+fred, text corregit sense aplicar LT i amb falsos positius que
+danyaven). Ara: **33/33 detectats**, en fred amb LT reiniciat també
+(42 marques, 37 canvis, 6,6 s), 2 falsos d'estil només com a
+suggeriment. Detall i xifres a
+`docs/2026-12-26-CORRECTOR-PROVA-REAL.md`. Còpia prèvia
+`/srv/copias/libraryds-4.5.2-20261226-corrector.tgz`.
+
 ## v4.5.2 — OCR profundo manuscrita: reserva VisionChat · 26/12/2026
 
 Albert: la manuscrita és el que més interessa. Prova real amb foto
