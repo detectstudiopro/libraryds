@@ -1,5 +1,23 @@
 # CHANGELOG — LibraryDS
 
+## Auditoria 27/12/2026 — producció al dia, desplegament clar, .bak fora
+
+Verificada l'auditoria externa punt per punt (errors seus: VPS
+Time4VPS, no OuiHeberg; FreeLLMAPI de la Pi tret el 23/12).
+Desplegat a producció el commit CI `1da4076` (6 fitxers, hashes
+idèntics a GitHub, còpia prèvia a /srv/copias, servei actiu,
+HTTP 200, 4.5.6): producció ja no va 1 commit darrere.
+Mecanisme vigent documentat a `despliegue/desplegar-vps.sh`
+(GitHub primer, un push, després fitxer a fitxer amb còpia
+prèvia); `despliegue/subir.sh` (Pi) i `migracion-vps/desplegar.sh`
+(/opt) marcats OBSOLETS. Escombraries: 114 `.bak*` (6,9 MB)
+inventariats i copiats a /srv/copias/escombraries-20261227/
+abans d'esborrar-los; queden 0. Backups Drive: token rclone
+caducat des del 26/12 (SoundDS/SkateDS/LibraryDS; còpies locals
+OK), pendent reautorització d'Albert amb
+/srv/backups/reconnectar-drive.sh preparat; rclone.conf a 600.
+Detall a `docs/2026-12-27-AUDITORIA-ARREGLOS.md`.
+
 ## CI — suite d'1 h 26 min arreglada · 26/12/2026
 
 Cada push 4.5.1–4.5.6 disparava una CI que trigava ~1 h 26 min i

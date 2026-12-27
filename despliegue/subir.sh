@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# OBSOLET (27/12/2026): apuntava a la Raspberry Pi; LibraryDS viu a la VPS Time4VPS (/srv/apps/libraryds). Mecanisme vigent: despliegue/desplegar-vps.sh. No usar.
 # Sube LibraryDS a la Raspberry Pi y reinicia el add-on
 # (convención de despliegue-pi/subir.sh de SkateDS, adaptada).
 #

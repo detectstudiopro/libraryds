@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# OBSOLET (27/12/2026): apuntava a /opt/libraryds (ruta de la migració). Producció: /srv/apps/libraryds a la VPS Time4VPS. Mecanisme vigent: despliegue/desplegar-vps.sh. No usar.
 # desplegar.sh — sube el código de una app al VPS y la reinicia. Sustituye el
 # ciclo «subir ficheros por SFTP + botón de reiniciar» de OuiHeberg.
 #
