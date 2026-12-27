@@ -37,5 +37,11 @@ venv/
 # Fuente de terceros presente solo en la VPS (44 MB, con binarios .o/.a)
 morpheus_src/
 
+# Salidas de las pruebas end-to-end (e2e/)
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+e2e/.cache/
+
 # Nota: frontend/vendor/ SÍ se publica (pdf.js, tesseract con sus idiomas,
 # heic): la app lo necesita para funcionar sin instalaciones adicionales.
