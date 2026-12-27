@@ -93,3 +93,41 @@ jobs:
       - name: Registro del arranque (solo si algo falla)
         if: failure()
         run: cat app-ci.log
+
+  e2e:
+    name: E2E en navegador real (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Dependencias del backend
+        run: pip install -r requirements.txt
+
+      - name: Dependencias de las pruebas e2e
+        working-directory: e2e
+        run: npm ci
+
+      - name: Navegador (Chromium)
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas end-to-end
+        working-directory: e2e
+        run: npx playwright test
+        env:
+          PYTHONUNBUFFERED: "1"
+
+      - name: Registro de las pruebas (solo si algo falla)
+        if: failure()
+        working-directory: e2e
+        run: cat test-results/*.txt 2>/dev/null || true

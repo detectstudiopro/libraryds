@@ -1,0 +1,12 @@
+{
+  "name": "libraryds-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pruebas end-to-end de LibraryDS en navegador real (Playwright). Código propio, sin dependencias de la aplicación.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
