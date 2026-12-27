@@ -276,6 +276,7 @@ T = {
                           "No connection to the server"),
     "auth_clave_pro": ("Clave Pro", "Clau Pro", "Pro key"),
     "auth_activar_pro": ("Activar Pro", "Activar Pro", "Activate Pro"),
+    "pro_pagar": ("Pagar", "Pagar", "Pay"),
     "auth_nota_pro": ("Para activar una clave Pro, escribe también tu usuario "
                       "y contraseña.",
                       "Per activar una clau Pro, escriu també el teu usuari "

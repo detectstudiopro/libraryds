@@ -6788,8 +6788,26 @@ def auth_session():
             "prueba_caducada": bool(ses.get("prueba_caducada")),
             "prueba": _prueba_de_sesion(ses),
             "pro": _pro_de_cuenta(cuenta),
+            "pago": _pago_pro(cuenta),
         }
     )
+
+
+# LibraryDS Pro: 15 € / 365 dies (decisió d'Albert, 27/12/2026, com
+# SoundDS i SkateDS). Payment Link del compte DETECTSTUDIO; a l'app només
+# hi diu «Pagar»/«Pay» i a la pàgina de pagament es tria targeta/PayPal.
+# Activació Pro manual fins que el webhook acrediti automàticament.
+PAYMENT_LINK_PRO = "https://buy.stripe.com/28EdRa80O3k0aax7xta3u0c"
+
+
+def _pago_pro(reg):
+    """Dades del botó «Pagar» per a aquesta sessió (link + referència)."""
+    reg = reg or {}
+    return {
+        "payment_link": PAYMENT_LINK_PRO,
+        "referencia": reg.get("email") or reg.get("usuario") or "",
+        "email": reg.get("email") or "",
+    }
 
 
 def _pro_de_cuenta(cuenta):
@@ -6876,6 +6894,7 @@ def auth_login():
                 "identidad": _identidad_sesion(lds_auth.sesion_de_token(token)),
                 "prueba": _prueba_de_sesion(lds_auth.sesion_de_token(token)),
                 "pro": _pro_de_cuenta(reg),
+                "pago": _pago_pro(reg),
             }
         ),
         token,
@@ -6987,6 +7006,7 @@ def auth_free_verificar():
                     "rol": "free",
                     "identidad": "free_" + reg["id"],
                     "prueba": lds_auth.free_estado_publico(reg),
+                    "pago": _pago_pro(reg),
                 }
             ),
             token,
@@ -7025,6 +7045,7 @@ def auth_free_entrar():
                 "rol": "free",
                 "identidad": "free_" + reg["id"],
                 "prueba": lds_auth.free_estado_publico(reg),
+                "pago": _pago_pro(reg),
             }
         ),
         tok,

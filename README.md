@@ -6,7 +6,7 @@ Traducciones, IA y Consultas IA— sobre un backend Flask, con análisis **local
 primero**: las comprobaciones básicas funcionan sin depender de ningún servicio
 externo.
 
-Versión: **4.5.0** — código y producción sincronizados el 26/12/2026 (prueba controlada desde el 23/12/2026)
+Versión: **4.5.7** — LibraryDS Pro 15 €/365 días con botón «Pagar»/«Pay» (27/12/2026); código y producción sincronizados
 
 > **Sincronización 26/12/2026:** el código 4.5.0 de producción (antes
 > desplegado por `scp`, con el repo en 3.23.4) quedó sincronizado en este
@@ -38,6 +38,9 @@ Versión: **4.5.0** — código y producción sincronizados el 26/12/2026 (prueb
   autenticación por cookie y panel de administración.
 - **Acceso con Google, Apple o Microsoft** (`oauth_externo.py`), opcional.
 - **Multiidioma**: castellano, catalán e inglés.
+- **Pro 15 €/365 días** (4.5.7): botón «Pagar»/«Pay» en la solicitud Pro;
+  tarjeta/PayPal en la página de pago, activación manual hasta webhook.
+  Detalle en `docs/PAGAMENTS.md`.
 
 ## Producción 4.1.0–4.5.0 (código sincronizado en este repo el 26/12/2026)
 

@@ -1,7 +1,13 @@
 # PENDIENTES — LibraryDS
 
-Actualizado el 26/12/2026. Solo documentación: este fichero no cambia código
-ni producción.
+Actualizado el 27/12/2026.
+
+## Pagaments 4.5.7 (27/12/2026)
+LibraryDS Pro 15 €/365 dies pujat amb botó «Pagar»/«Pay» ca/es/en
+(targeta/PayPal a la pàgina de pagament). Pendent: webhook d'activació
+automàtica (ara manual en rebre l'avís), revisió legal/fiscal
+(termes, reemborsaments, IVA) i veredicte iPhone d'Albert.
+Detall a `docs/PAGAMENTS.md`.
 
 ## ✅ Resuelto el 26/12/2026 — código 4.5.0 sincronizado
 

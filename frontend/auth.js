@@ -401,7 +401,7 @@
                 v.remove();
                 mostrarApp();
                 aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                           r.datos.prueba, r.datos.pro);
+                           r.datos.prueba, r.datos.pro, r.datos.pago);
               };
               if (clavePro) {
                 return api("/api/auth/activar-pro", { method: "POST",
@@ -493,7 +493,7 @@
               v.remove();
               mostrarApp();
               aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                           r.datos.prueba, r.datos.pro);
+                           r.datos.prueba, r.datos.pro, r.datos.pago);
             } else {
               freeMsg((r.datos && r.datos.error) || T("free_error_entrar"));
             }
@@ -514,7 +514,7 @@
               v.remove();
               mostrarApp();
               aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                           r.datos.prueba, r.datos.pro);
+                           r.datos.prueba, r.datos.pro, r.datos.pago);
             } else {
               freeMsg((r.datos && r.datos.error) || T("free_codigo_no_valido"));
             }
@@ -534,7 +534,7 @@
               v.remove();
               mostrarApp();
               aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                           r.datos.prueba, r.datos.pro);
+                           r.datos.prueba, r.datos.pro, r.datos.pago);
             } else {
               err.textContent = (r.datos && r.datos.error) ||
                 T("auth_error_free");
@@ -1161,6 +1161,10 @@
       T('pro_solicitar_texto') + '</p>' +
       '<p id="lds-pro-sol-msg" style="font-size:13px;margin:0 0 12px;min-height:18px"></p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<a id="lds-pro-pagar" target="_blank" rel="noopener" hidden ' +
+      'style="border:0;border-radius:8px;padding:9px 16px;background:' +
+      MARRON + ';color:' + CREMA + ';font-weight:600;text-decoration:none">' +
+      T('pro_pagar') + '</a>' +
       '<button id="lds-pro-sol-enviar" style="border:0;border-radius:8px;' +
       'padding:9px 16px;background:' + MARRON + ';color:' + CREMA + ';' +
       'font-weight:600;cursor:pointer">' + T('pro_solicitar_enviar') + '</button>' +
@@ -1169,6 +1173,20 @@
       'font-weight:600;cursor:pointer">' + T('free_aviso_cerrar') + '</button>' +
       '</div></div>';
     document.body.appendChild(caja);
+    /* Botó «Pagar»/«Pay»: només amb Payment Link https vàlid del servidor.
+       PAYMENT_LINK_PRO és el de LibraryDS Pro 15 €/365 dies. */
+    var pago = estado.pago || {};
+    var linkPagar = String(pago.payment_link || "");
+    if (linkPagar.indexOf("https://") === 0) {
+      var btnPagar = $("lds-pro-pagar");
+      btnPagar.href = linkPagar +
+        (linkPagar.indexOf("?") >= 0 ? "&" : "?") +
+        "client_reference_id=" +
+        encodeURIComponent(pago.referencia || estado.usuario || "") +
+        (pago.email
+          ? "&prefilled_email=" + encodeURIComponent(pago.email) : "");
+      btnPagar.hidden = false;
+    }
     $("lds-pro-sol-cerrar").addEventListener("click", function () { caja.remove(); });
     $("lds-pro-sol-enviar").addEventListener("click", function () {
       this.disabled = true;                       // evita el doble envío
@@ -1362,7 +1380,7 @@
     }
   }
 
-  function aplicarSesion(usuario, rol, identidad, prueba, pro) {
+  function aplicarSesion(usuario, rol, identidad, prueba, pro, pago) {
     estado.autenticado = true;
     estado.usuario = usuario;
     estado.rol = rol;
@@ -1376,6 +1394,7 @@
     estado.identidad = identidad || null;
     estado.prueba = (typeof prueba === "object" && prueba) || null;
     estado.pro = (typeof pro === "object" && pro) || null;
+    estado.pago = (typeof pago === "object" && pago) || estado.pago || null;
     pintarBanda(estado.prueba, estado.pro);
     if (estado.prueba && !estado.prueba.activa
         && estado.prueba.estado !== "cuenta") {
@@ -2224,7 +2243,7 @@
         api("/api/auth/session").then(function (r) {
           if (r.datos && r.datos.autenticado) {
             aplicarSesion(r.datos.usuario, r.datos.rol, r.datos.identidad,
-                          r.datos.prueba, r.datos.pro);
+                          r.datos.prueba, r.datos.pro, r.datos.pago);
           } else {
             mostrarLogin(); // oculta la app y muestra la pantalla propia
           }

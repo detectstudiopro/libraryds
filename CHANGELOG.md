@@ -1,5 +1,16 @@
 # CHANGELOG — LibraryDS
 
+## 4.5.7 — LibraryDS Pro 15 €/any, botó «Pagar»/«Pay» (27/12/2026)
+
+Albert: LibraryDS Pro **15 € / 365 dies**, com SoundDS i SkateDS.
+Producte/preu/Payment Link creats al compte DETECTSTUDIO (targeta i
+PayPal a la pàgina de pagament; a l'app només «Pagar» ca/es, «Pay» en).
+Botó al modal de sol·licitud Pro amb `client_reference_id` i correu
+preomplert. Paritat d'idiomes 1640/1640/1640 i clau `pro_pagar` també
+a `despliegue/generar_diccionarios_i18n.py`. Activació Pro manual en
+rebre l'avís fins que el webhook acrediti automàticament. Ningú cobrat
+per provar. Detall a `docs/PAGAMENTS.md`.
+
 ## Auditoria 27/12/2026 — producció al dia, desplegament clar, .bak fora
 
 Verificada l'auditoria externa punt per punt (errors seus: VPS
